@@ -15,7 +15,7 @@ Route::get('session', [SessionController::class, 'show']);
 Route::post('demo-login', [SessionController::class, 'login'])->middleware('throttle:60,1');
 Route::post('logout', [SessionController::class, 'logout']);
 
-Route::middleware(['auth:sanctum', EnsureActiveMember::class])->group(function () {
+Route::middleware(['auth:sanctum', EnsureActiveMember::class, 'throttle:marketplace'])->group(function () {
     Route::get('options', [ListingController::class, 'options']);
     Route::apiResource('listings', ListingController::class);
     Route::get('photos/{photo}', [ListingController::class, 'photo'])->name('photos.show');

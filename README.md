@@ -2,7 +2,7 @@
 
 A private campus marketplace for Norton University. The local v1.7 pilot includes a Next.js marketplace, Laravel API, Filament management system and PostgreSQL database. All four demo identities are fictional.
 
-[Open the local app](http://127.0.0.1:3000) · [Thesis and requirements](Phsar-Norton-Thesis-and-PRD.md) · [RBAC results by role](docs/rbac-evaluation.md) · [Pilot checks](docs/pilot-checks.md) · [Service guide](backend/README.md)
+[Open the local app](http://127.0.0.1:3000) · [Thesis and requirements](Phsar-Norton-Thesis-and-PRD.md) · [RBAC results by role](docs/rbac-evaluation.md) · [Pilot checks](docs/pilot-checks.md) · [Service guide](backend/README.md) · [Capacity checks](docs/backend-capacity.md)
 
 ## Try the demo
 
@@ -58,6 +58,8 @@ The scripts target macOS with Bash, PostgreSQL 17 client and server tools, PHP 8
 | `./scripts/postgres-local stop` | Stop this project’s database after stopping the app. Records persist. |
 | `./scripts/check` | With the app stopped, check PHP formatting, Laravel tests, lint and build, then run the role evaluation and browser suite with separate disposable databases and media directories. |
 | `./scripts/test-instance evaluation` | Repeat just the role evaluation and restore rehearsal using the existing build. Writes `.local/evaluation.md`. |
+| `./scripts/load-check` | Exercise a disposable marketplace with 1,000 synthetic students and up to 100 simultaneous student sessions. Requires the local PostgreSQL server and free loopback port 18763. |
+| `./scripts/load-check --baseline` | Measure the unpaginated catalog at commit `3a478d9` with three serial reads. |
 | `./scripts/restore-check` | Rehearse a restore of the local demo during a quiet period. Compares role records, requests, event history and private photo bytes, then discards the temporary copy. |
 
 The database uses a Unix socket under `.local/pg` and has TCP listening disabled. Only the local OS account can reach the directory. This trust configuration is for an isolated demo. Logs live under `.local/` and `backend/storage/logs/`. Run a single Laravel command using `bash -c 'source scripts/environment && cd backend && php artisan test'`.

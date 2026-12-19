@@ -14,9 +14,15 @@ final class Contacts
     }
 
     /** @return array<int,bool> Other member ID => whether I have blocked them. */
-    public static function blocks(int $memberId): array
+    public static function blocks(int $memberId, array $contacts): array
     {
-        $rows = DB::table('user_blocks')->where('blocker_id', $memberId)->orWhere('blocked_id', $memberId)->get();
+        if (! $contacts) {
+            return [];
+        }
+        $rows = DB::table('user_blocks')
+            ->where(fn ($outgoing) => $outgoing->where('blocker_id', $memberId)->whereIn('blocked_id', $contacts))
+            ->orWhere(fn ($incoming) => $incoming->where('blocked_id', $memberId)->whereIn('blocker_id', $contacts))
+            ->get();
         $blocked = [];
         foreach ($rows as $row) {
             if ($row->blocker_id === $memberId) {

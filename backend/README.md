@@ -16,6 +16,14 @@ Laravel 12 serves the marketplace REST API and Filament management pages. Follow
 
 Only the local seeder supplies academic details today. When Norton confirms its ID verification contract and permitted uses, map the verified student record on the server to `$user->syncVerifiedStudies($major, $studyYear)`. The method replaces both fields. Pass a major name and a positive integer representing the year of study, using `null` for each missing value. Confirm the meaning of any calendar year or cohort field before mapping it. Listing forms cannot set these fields. The profile returned to members excludes the Norton identifier.
 
+## Paging and traffic
+
+The collection endpoints for listings, donation requests, notifications and conversations return arrays of up to 24 records. A conversation returns the latest 50 messages in chronological order. When the `X-Has-More` header is `1`, keep the filters and increment `page` from 1. Prepend older message pages. The server applies access checks and filtering on every request. These are numbered pages over live records, so changes can move rows between reads. Clients should deduplicate by ID and refresh to reconcile changes.
+
+Use `listing_id` to look up requests or conversations for a listing, `open=1` to narrow requests to current ones, or `conversation_id` to open a thread outside the first page. The API restricts each lookup to the signed-in member. The browser requests older records on demand and coalesces private activity events.
+
+Authenticated marketplace requests share per-account budgets. The pilot defaults are 180 reads and 60 writes per minute. Set `MARKETPLACE_READS_PER_MINUTE` and `MARKETPLACE_WRITES_PER_MINUTE` on the backend to tune them. HTTP 429 includes `Retry-After`. These specific budgets exclude photos, management, session handling and channel authentication. A production rollout needs separate capacity planning for those routes. See [measured workload and limitations](../docs/backend-capacity.md).
+
 ## Operator lifecycle
 
 Run Artisan from `backend/` with the project PHP environment. The following examples use a placeholder local account number. Run them only for a confirmed membership change or an authorized recovery.
@@ -45,6 +53,6 @@ The service accepts at most 300 characters, checks for common identifiers and co
 
 ## Photos and recovery
 
-Each listing accepts up to five JPEG, PNG or WebP images of up to 5 MiB each. Replacement photos replace the whole set. Local uploads live under `storage/app/private` and use an authenticated response with caching disabled. For R2, configure a private bucket, `FILESYSTEM_DISK=s3`, endpoint, bucket and server credentials in the environment. Use region `auto`. Moving existing objects to another disk is a separate operation.
+Each listing accepts up to five JPEG, PNG or WebP images of up to 5 MiB each. Replacement photos replace the whole set. Local uploads live under `storage/app/private` and use an authenticated response with caching disabled. For new uploads larger than 640 pixels on the long side and up to 16 megapixels, the app attempts to generate a private WebP cover using GD. The listing feed uses it only when smaller. Other photos, larger inputs, existing files and failed conversions keep the original. Both versions require the same visibility and membership checks. Replacing a photo removes its old preview. For R2, configure a private bucket, `FILESYSTEM_DISK=s3`, endpoint, bucket and server credentials in the environment. Use region `auto`. Moving existing objects to another disk is a separate operation.
 
 The [restore rehearsal](../scripts/restore-check) uses a throwaway PostgreSQL database and a copy of local media. It does not keep a long-term backup. Agree on encrypted backup storage, retention and a named restore operator before using real data. [Evaluation evidence](../docs/rbac-evaluation.md) includes an open reservation in the recovery check.

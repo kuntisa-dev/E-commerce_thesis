@@ -8,6 +8,7 @@ use App\Models\Message;
 use App\Models\Notice;
 use App\Models\User;
 use App\Services\Contacts;
+use App\Support\ResultPage;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
@@ -18,12 +19,22 @@ class ConversationController
     {
         Gate::authorize('messages.read');
         $member = $request->user();
-        $blocks = Contacts::blocks($member->id);
+        $filters = $request->validate([
+            'listing_id' => 'sometimes|integer|min:1',
+            'conversation_id' => 'sometimes|integer|min:1',
+        ]);
+        $query = Conversation::forMember($member)
+            ->when($filters['listing_id'] ?? null, fn ($chats, $id) => $chats->where('listing_id', $id))
+            ->when($filters['conversation_id'] ?? null, fn ($chats, $id) => $chats->whereKey($id))
+            ->with(['listing.owner', 'member'])
+            ->addSelect(['last_message' => Message::select('body')->whereColumn('conversation_id', 'conversations.id')
+                ->latest('id')->limit(1)])
+            ->latest('updated_at')->latest('id');
+        $page = ResultPage::from($request, $query, limit: 24);
+        $contacts = $page->items->map(fn ($chat) => $chat->other($member)->id)->unique()->all();
+        $blocks = Contacts::blocks($member->id, $contacts);
 
-        return Conversation::forMember($member)
-            ->with(['listing.owner', 'member', 'lastMessage'])
-            ->latest('updated_at')->latest('id')->get()
-            ->map(fn ($chat) => $this->summary($chat, $member, $blocks));
+        return $page->respond($page->items->map(fn ($chat) => $this->summary($chat, $member, $chat->last_message, $blocks)));
     }
 
     public function store(Request $request, Listing $listing): array
@@ -38,17 +49,19 @@ class ConversationController
             abort_unless($this->open($current), 422, 'This listing is closed.');
             $chat = Conversation::firstOrCreate(['listing_id' => $current->id, 'member_id' => $member->id]);
             $chat->setRelation('listing', $current);
-            $this->append($request, $chat);
+            $message = $this->append($request, $chat);
 
-            return $this->summary($chat, $member, Contacts::blocks($member->id));
+            return $this->summary($chat, $member, $message->body, []);
         });
     }
 
-    public function history(Conversation $conversation)
+    public function history(Request $request, Conversation $conversation)
     {
         Gate::authorize('view', $conversation);
 
-        return $conversation->messages()->oldest('id')->get();
+        $page = ResultPage::from($request, $conversation->messages()->latest('id'), limit: 50);
+
+        return $page->respond($page->items->reverse()->values());
     }
 
     public function send(Request $request, Conversation $conversation): Message
@@ -74,7 +87,7 @@ class ConversationController
     {
         $member = $request->user();
         $other = $chat->other($member);
-        abort_if(isset(Contacts::blocks($member->id)[$other->id]), 403, 'Messages are unavailable for this contact.');
+        abort_if(Contacts::blocks($member->id, [$other->id]), 403, 'Messages are unavailable for this contact.');
         abort_if(! $other->isActive() || ! $this->open($chat->listing), 422, 'This conversation is closed.');
         $data = $request->validate(['body' => 'required|string|max:3000']);
         $message = $chat->messages()->create(['sender_id' => $member->id, ...$data]);
@@ -84,7 +97,7 @@ class ConversationController
         return $message;
     }
 
-    private function summary(Conversation $chat, User $member, array $blocks): array
+    private function summary(Conversation $chat, User $member, string $lastMessage, array $blocks): array
     {
         $other = $chat->other($member);
         $listing = $chat->listing;
@@ -96,7 +109,7 @@ class ConversationController
             'other' => $other,
             'blocked_by_me' => $blocks[$other->id] ?? false,
             'can_message' => ! isset($blocks[$other->id]) && $this->open($listing) && $other->isActive(),
-            'last_message' => $chat->lastMessage->body,
+            'last_message' => $lastMessage,
         ];
     }
 }

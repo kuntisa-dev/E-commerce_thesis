@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { type ReactNode, useLayoutEffect, useRef, useState } from "react";
 import {
   ArrowLeft,
   ArrowUpRight,
@@ -16,6 +16,7 @@ import {
   http,
   stamp,
   useAction,
+  usePagedResource,
   useResource,
 } from "@/lib/api";
 import { State, Avatar, Modal } from "./ui/shared";
@@ -25,11 +26,49 @@ import { Photo } from "./browse";
 import { Button } from "./ui/button";
 import { ChatForm } from "./chat-form";
 
+export function LoadMore({
+  query,
+  items,
+  beforeLoad,
+}: {
+  query: Pick<
+    ReturnType<typeof usePagedResource>,
+    | "hasNextPage"
+    | "isFetchingNextPage"
+    | "isFetchNextPageError"
+    | "fetchNextPage"
+  >;
+  items: "requests" | "notifications" | "conversations" | "messages";
+  beforeLoad?: () => void;
+}) {
+  if (!query.hasNextPage) return null;
+  return (
+    <Button
+      variant="outline"
+      className="mx-auto my-3 flex max-w-full"
+      aria-live="polite"
+      disabled={query.isFetchingNextPage}
+      onClick={() => {
+        beforeLoad?.();
+        void query.fetchNextPage();
+      }}
+    >
+      {query.isFetchingNextPage
+        ? "Loading…"
+        : query.isFetchNextPageError
+          ? "Retry loading " + items
+          : items === "messages"
+            ? "Load older messages"
+            : "Load more " + items}
+    </Button>
+  );
+}
+
 type ActivityProps = { user: User; openItem: (item: number) => void };
 export function Requests({ user, openItem }: ActivityProps) {
   const [release, setRelease] = useState<RequestItem>();
   const [pickup, setPickup] = useState<number>();
-  const query = useResource<RequestItem[]>("/requests", true, 15000);
+  const query = usePagedResource<RequestItem>("/requests", 15000);
   const current = query.data?.find(
     (r) => r.id === pickup && (r.status === "pending" || r.can_propose),
   );
@@ -164,6 +203,7 @@ export function Requests({ user, openItem }: ActivityProps) {
           </article>
         );
       })}
+      <LoadMore query={query} items="requests" />
       {current && (
         <PickupForm
           request={current}
@@ -202,7 +242,7 @@ type InboxProps = ActivityProps & {
   openChat: (id?: number) => void;
 };
 export function Messages(props: InboxProps) {
-  const chats = useResource<Chat[]>("/conversations", true, 15000);
+  const chats = usePagedResource<Chat>("/conversations", 15000);
   if (!chats.data?.length)
     return (
       <State
@@ -210,7 +250,13 @@ export function Messages(props: InboxProps) {
         empty="Message a seller or donor to start a conversation."
       />
     );
-  return <Inbox {...props} chats={chats.data} />;
+  return (
+    <Inbox
+      {...props}
+      chats={chats.data}
+      more={<LoadMore query={chats} items="conversations" />}
+    />
+  );
 }
 function Inbox({
   user,
@@ -218,14 +264,29 @@ function Inbox({
   openChat,
   openItem,
   chats,
-}: InboxProps & { chats: Chat[] }) {
+  more,
+}: InboxProps & { chats: Chat[]; more: ReactNode }) {
   // Realtime updates reorder the sidebar without changing the open thread.
   const [initialChat] = useState(chats[0].id);
-  const active = chats.find((c) => c.id === (selected ?? initialChat));
+  const id = selected ?? initialChat;
+  const listed = chats.find((c) => c.id === id);
+  const linked = useResource<Chat[]>(
+    "/conversations?conversation_id=" + id,
+    !listed,
+    15000,
+  );
+  // Keep the composer mounted while looking up a thread pushed off the page.
+  const [previous, setPrevious] = useState(listed);
+  if (listed && previous !== listed) setPrevious(listed);
+  const active =
+    listed ??
+    linked.data?.find((c) => c.id === id) ??
+    (linked.isPending && previous?.id === id ? previous : undefined);
+  const sidebar = active && !listed ? [active, ...chats] : chats;
   return (
     <div className={"inbox " + (selected ? "selected" : "")}>
       <aside aria-label="Conversations">
-        {chats.map((c) => (
+        {sidebar.map((c) => (
           <button
             key={c.id}
             onClick={() => openChat(c.id)}
@@ -243,18 +304,24 @@ function Inbox({
             </span>
           </button>
         ))}
+        {more}
       </aside>
       {active ? (
         <Thread
           key={active.id}
           user={user}
           chat={active}
+          selected={!!selected}
           back={() => openChat()}
           openItem={openItem}
         />
       ) : (
         <div className="p-8">
-          <p>This conversation is unavailable.</p>
+          {linked.isPending || linked.isError ? (
+            <State query={linked} />
+          ) : (
+            <p>This conversation is unavailable.</p>
+          )}
           <Button className="mt-5" onClick={() => openChat()}>
             All messages
           </Button>
@@ -268,7 +335,8 @@ function Thread({
   user,
   openItem,
   back,
-}: ActivityProps & { chat: Chat; back: () => void }) {
+  selected,
+}: ActivityProps & { chat: Chat; back: () => void; selected: boolean }) {
   const [report, setReport] = useState(false);
   const block = useAction(
     () =>
@@ -279,15 +347,26 @@ function Thread({
     () =>
       toast.success(chat.blocked_by_me ? "Member unblocked" : "Member blocked"),
   );
-  const history = useResource<Message[]>(
+  const history = usePagedResource<Message>(
     "/conversations/" + chat.id + "/messages",
-    true,
     12000,
+    true,
   );
   const scroll = useRef<HTMLDivElement>(null);
-  useEffect(() => {
+  const previousHeight = useRef(0);
+  const oldest = history.data?.[0]?.id;
+  const newest = history.data?.at(-1)?.id;
+  useLayoutEffect(() => {
     if (scroll.current) scroll.current.scrollTop = scroll.current.scrollHeight;
-  }, [history.data?.length]);
+  }, [newest, selected]);
+  useLayoutEffect(() => {
+    const log = scroll.current;
+    if (log && previousHeight.current && !history.isFetchingNextPage) {
+      // New rows were inserted above the reader. Keep the same row in view.
+      log.scrollTop += log.scrollHeight - previousHeight.current;
+      previousHeight.current = 0;
+    }
+  }, [oldest, history.isFetchingNextPage]);
   return (
     <section className="thread">
       <div className="flex items-center gap-2">
@@ -338,9 +417,17 @@ function Thread({
       <div
         className="history"
         ref={scroll}
+        style={{ overflowAnchor: "none" }}
         role="log"
         aria-label="Message history"
       >
+        <LoadMore
+          query={history}
+          items="messages"
+          beforeLoad={() => {
+            previousHeight.current = scroll.current?.scrollHeight ?? 0;
+          }}
+        />
         {history.data?.length ? (
           history.data.map((m) => (
             <div

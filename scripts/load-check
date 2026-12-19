@@ -1,0 +1,84 @@
+#!/usr/bin/env bash
+# Usage: ./scripts/load-check [--baseline]
+# Measure the working API or a few serial requests against its pre-pagination revision.
+set -euo pipefail
+source "$(dirname "$0")/environment"
+if [[ $# -gt 1 || $# == 1 && ${1:-} != --baseline ]]; then
+  echo "Usage: ./scripts/load-check [--baseline]" >&2
+  exit 2
+fi
+umask 077
+export APP_URL=http://127.0.0.1:18763 FRONTEND_URL=http://127.0.0.1:3000
+if (: > /dev/tcp/127.0.0.1/18763) 2>/dev/null; then
+  echo "Load check port 18763 is busy." >&2
+  exit 1
+fi
+# Use the private project socket. Never inherit a remote PG service, cached
+# Laravel config, or HTTP proxy from the invoking shell.
+unset PGHOSTADDR PGSERVICE PGSERVICEFILE PGDATABASE APP_CONFIG_CACHE APP_ROUTES_CACHE
+unset APP_SERVICES_CACHE APP_PACKAGES_CACHE APP_EVENTS_CACHE VIEW_COMPILED_PATH
+export NO_PROXY='*' no_proxy='*'
+if ! pg_isready -q -d postgres; then
+  echo "Start the project database with ./scripts/postgres-local first." >&2
+  exit 1
+fi
+export DB_CONNECTION=pgsql DB_HOST="$PGHOST" DB_PORT="$PGPORT" DB_USERNAME=phsar DB_PASSWORD='' DB_URL=''
+DB_DATABASE="phsar_load_$(openssl rand -hex 8)"
+export DB_DATABASE
+readonly DB_DATABASE
+readonly run="$ROOT/.local/$DB_DATABASE"
+export LARAVEL_STORAGE_PATH="$run/backend/storage"
+export LOG_CHANNEL=stderr APP_ENV=local APP_DEBUG=false APP_KEY="base64:$(openssl rand -base64 32)"
+export SESSION_DRIVER=database SESSION_COOKIE=load_session CACHE_STORE=database FILESYSTEM_DISK=local
+export BROADCAST_CONNECTION=null QUEUE_CONNECTION=database CATEGORY_SUGGESTIONS=off
+server=''
+mkdir "$run"
+createdb -U phsar_local -O phsar "$DB_DATABASE" || { rmdir "$run"; exit 1; }
+cleanup(){
+  trap - EXIT INT TERM
+  if [[ -n $server ]]; then
+    # Stop only this PHP process and its CLI workers.
+    pkill -TERM -P "$server" 2>/dev/null || true
+    kill -TERM "$server" 2>/dev/null || true
+    wait "$server" 2>/dev/null || true
+  fi
+  cd "$ROOT"
+  find "$run" -depth -delete
+  dropdb -U phsar_local --force "$DB_DATABASE"
+}
+trap cleanup EXIT
+trap 'exit 1' INT TERM
+mkdir -p "$LARAVEL_STORAGE_PATH"/{app/private,framework/cache/data,framework/sessions,framework/views,logs}
+if [[ ${1:-} == --baseline ]]; then
+  echo "Baseline at 3a478d9"
+  git archive 3a478d9 backend | tar -xf - -C "$run"
+else
+  echo "Current working tree"
+  mkdir -p "$run/backend"/{bootstrap/cache,database,public}
+  cp -R backend/{app,artisan,composer.json,config,resources,routes} "$run/backend"
+  cp -R backend/database/{migrations,seeders} "$run/backend/database"
+  cp backend/bootstrap/*.php "$run/backend/bootstrap"
+  cp backend/public/index.php "$run/backend/public"
+fi
+# Composer resolves application classes relative to vendor/composer. Keep that
+# directory in the snapshot and share just the installed dependency packages.
+ln -s "$ROOT/demo-media" "$run/demo-media"
+cd "$run/backend"
+mkdir vendor
+ln -s "$ROOT"/backend/vendor/* vendor/
+rm vendor/autoload.php vendor/composer
+cp -R "$ROOT"/backend/vendor/{autoload.php,composer} vendor/
+php "$ROOT/scripts/load-fixture.php"
+cd public
+echo "$DB_DATABASE" > "$DB_DATABASE.txt"
+PHP_CLI_SERVER_WORKERS=4 php -S 127.0.0.1:18763 ../vendor/laravel/framework/src/Illuminate/Foundation/resources/server.php > "$run/api.log" 2>&1 &
+server=$!
+if [[ $(curl -q --noproxy '*' -fs --retry 3 --retry-delay 1 --retry-connrefused --max-time 2 "$APP_URL/$DB_DATABASE.txt") != "$DB_DATABASE" ]]; then
+  cat "$run/api.log" >&2
+  exit 1
+fi
+cd "$ROOT"
+if ! node scripts/load-check.mjs "$@"; then
+  grep -m 3 -E "ERROR:|Fatal error" "$run/api.log" >&2 || true
+  exit 1
+fi

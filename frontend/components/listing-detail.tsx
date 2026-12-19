@@ -52,15 +52,18 @@ export function ListingDetail({
   const [confirm, setConfirm] = useState(false);
   const own = item?.owner.id === user.id;
   const donation = item?.type === "donation";
-  const threads = useResource<Chat[]>("/conversations", !!item && !own, 15000);
+  const threads = useResource<Chat[]>(
+    "/conversations?listing_id=" + id,
+    !!item && !own,
+    15000,
+  );
   const contact = threads.data?.find(
-    (c) =>
-      c.other.id === item?.owner.id && (c.blocked_by_me || c.listing_id === id),
+    (c) => c.other.id === item?.owner.id && c.listing_id === id,
   );
   const incoming = useResource<RequestItem[]>(
-    "/requests",
-    !!item && donation,
-    !own ? 10000 : 0,
+    "/requests?listing_id=" + id + "&open=1",
+    donation && !own,
+    10000,
   );
   const active = incoming.data?.find(
     (r) =>
@@ -306,6 +309,8 @@ export function ListingDetail({
                         </Button>
                       )}
                     </>
+                  ) : incoming.isError ? (
+                    <State query={incoming} />
                   ) : (
                     <Button
                       className="w-full"
@@ -330,12 +335,17 @@ export function ListingDetail({
                   >
                     View conversation
                   </Button>
+                ) : item.blocked_by_me ? (
+                  <p role="status">You blocked this member.</p>
+                ) : !threads.data && threads.isError ? (
+                  <State query={threads} />
                 ) : message ? (
                   <ChatForm listing={id} openChat={openChat} />
                 ) : (
                   <Button
                     variant={donation ? "outline" : "default"}
                     className="w-full"
+                    disabled={!threads.data}
                     onClick={() => setMessage(true)}
                   >
                     <MessageCircle size={18} />

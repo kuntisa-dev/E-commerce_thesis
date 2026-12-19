@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\Listing;
 use App\Models\Notice;
 use App\Services\Moderation;
+use App\Support\ResultPage;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
 
@@ -14,7 +15,10 @@ class MemberController
     {
         Gate::authorize('profiles.view');
 
-        return Notice::where('user_id', $request->user()->id)->latest('id')->get();
+        $query = Notice::where('user_id', $request->user()->id)->latest('id');
+        $page = ResultPage::from($request, $query, limit: 24);
+
+        return $page->respond($page->items);
     }
 
     public function read(Request $request)

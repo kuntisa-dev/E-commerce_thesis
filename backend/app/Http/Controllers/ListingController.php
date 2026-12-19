@@ -6,7 +6,9 @@ use App\Http\Resources\ListingResource;
 use App\Models\Listing;
 use App\Models\ListingImage;
 use App\Models\User;
+use App\Services\CoverPreview;
 use App\Services\MajorDirectory;
+use App\Support\ResultPage;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
@@ -23,8 +25,10 @@ class ListingController
         Gate::authorize('listings.view');
         Gate::authorize('profiles.view');
         // Derive choices only from current, discoverable posts, never the full member directory.
-        $students = User::where('role', 'student')->whereIn('id', Listing::open()->select('owner_id'));
-        $majors = (clone $students)->whereNotNull('major')->distinct()->orderBy('major')->pluck('major');
+        $studies = User::active()->where('role', 'student')
+            ->whereIn('id', Listing::discoverable()->select('owner_id'))
+            ->distinct()->toBase()->get(['major', 'study_year']);
+        $majors = $studies->pluck('major')->filter(fn ($value) => $value !== null)->uniqueStrict()->sort()->values();
         $categories = DB::table('categories')->where('active', true)->orderBy('name')->pluck('id', 'name');
 
         $rooms = DB::table('pickup_locations')->where('active', true)->orderBy('name')->get(['name', 'instructions']);
@@ -32,7 +36,7 @@ class ListingController
         return [
             'majors' => $majors,
             'major_directory' => $directory->choices($majors),
-            'study_years' => (clone $students)->whereNotNull('study_year')->distinct()->orderBy('study_year')->pluck('study_year'),
+            'study_years' => $studies->pluck('study_year')->filter()->unique()->sort()->values(),
             'categories' => $categories->keys()->map(fn ($name) => (string) $name),
             'category_ids' => (object) $categories->all(),
             'locations' => $rooms->pluck('name'),
@@ -58,12 +62,14 @@ class ListingController
             'sort' => 'nullable|in:newest,price_asc,price_desc,category,poster,study_year,major',
         ]);
         $member = $request->user();
-        $query = Listing::forViewer($member);
+        // Reuse the active owner for search, study filters and sorting. Only hydrate this page.
+        $owners = User::active()->select('id', 'name', 'role', 'major', 'study_year');
+        $query = Listing::forViewer($member)->joinSub($owners, 'poster', 'poster.id', '=', 'listings.owner_id');
 
         if ($request->scope === 'mine') {
             $query->where('owner_id', $member->id);
         } else {
-            $query->open();
+            $query->discoverable();
             if ($request->scope === 'saved') {
                 Gate::authorize('favorites.manage');
                 $query->whereHas('savedBy', fn ($users) => $users->whereKey($member->id));
@@ -77,15 +83,13 @@ class ListingController
         }
 
         if (isset($filters['major']) || isset($filters['study_year'])) {
-            $query->whereHas('owner', function ($owner) use ($filters, $directory) {
-                $owner->active()->where('role', 'student');
-                if (isset($filters['major'])) {
-                    $owner->whereIn(DB::raw('LOWER(major)'), $directory->equivalents($filters['major']));
-                }
-                if (isset($filters['study_year'])) {
-                    $owner->where('study_year', $filters['study_year']);
-                }
-            });
+            $query->where('poster.role', 'student');
+            if (isset($filters['major'])) {
+                $query->whereIn(DB::raw('LOWER(poster.major)'), $directory->equivalents($filters['major']));
+            }
+            if (isset($filters['study_year'])) {
+                $query->where('poster.study_year', $filters['study_year']);
+            }
         }
         if (isset($filters['q'])) {
             $pattern = '%'.$filters['q'].'%';
@@ -95,10 +99,10 @@ class ListingController
             $category = $shortcut ? $filters['q'].'%' : $pattern;
             $query->where(fn ($match) => $match->whereLike('title', $pattern)
                 ->orWhereLike('category', $category)
-                ->orWhereHas('owner', fn ($owner) => $owner->whereLike('name', $pattern)
-                    ->orWhere(fn ($student) => $student->where('role', 'student')
-                        ->where(fn ($study) => $study->whereIn(DB::raw('LOWER(major)'), $terms)
-                            ->when(! $shortcut, fn ($partial) => $partial->orWhereLike('major', $pattern))))));
+                ->orWhereLike('poster.name', $pattern)
+                ->orWhere(fn ($student) => $student->where('poster.role', 'student')
+                    ->where(fn ($study) => $study->whereIn(DB::raw('LOWER(poster.major)'), $terms)
+                        ->when(! $shortcut, fn ($partial) => $partial->orWhereLike('poster.major', $pattern)))));
         }
         // Donations have a null stored price and count as free in discovery.
         if (($filters['min_price'] ?? 0) > 0) {
@@ -112,20 +116,16 @@ class ListingController
             $query->orderBy(DB::raw('COALESCE(price, 0)'), $sort === 'price_asc' ? 'asc' : 'desc');
         } elseif ($sort === 'category') {
             $query->orderByRaw('LOWER(category)');
-        } elseif (in_array($sort, ['poster', 'study_year', 'major'], true)) {
-            $key = match ($sort) {
-                'poster' => 'LOWER(name)',
-                'major' => 'LOWER(major)',
-                'study_year' => 'study_year',
-            };
-            $owner = User::selectRaw($key)->whereColumn('users.id', 'listings.owner_id');
-            if ($sort !== 'poster') {
-                $owner->where('role', 'student')->active();
-            }
-            $query->selectSub($owner, 'poster_sort')->orderByRaw('poster_sort ASC NULLS LAST');
+        } elseif ($sort === 'poster') {
+            $query->orderByRaw('LOWER(poster.name)');
+        } elseif ($sort === 'study_year' || $sort === 'major') {
+            $key = $sort === 'study_year' ? 'poster.study_year' : 'LOWER(poster.major)';
+            $query->orderByRaw("CASE WHEN poster.role = 'student' THEN $key END ASC NULLS LAST");
         }
 
-        return ListingResource::collection($query->latest()->latest('id')->get());
+        $page = ResultPage::from($request, $query->latest('listings.created_at')->latest('listings.id'));
+
+        return $page->respond(ListingResource::collection($page->items));
     }
 
     public function show(Request $request, Listing $listing): ListingResource
@@ -137,13 +137,16 @@ class ListingController
         return new ListingResource($item);
     }
 
-    public function photo(ListingImage $photo)
+    public function photo(Request $request, ListingImage $photo)
     {
         Gate::authorize('listings.view');
         $listing = $photo->listing;
         abort_unless($listing->visibleToMembers(), 404);
 
-        return Storage::response($photo->path);
+        $path = $request->boolean('preview') ? $photo->preview_path : $photo->path;
+        abort_unless($path, 404);
+
+        return Storage::response($path);
     }
 
     public function store(Request $request)
@@ -183,12 +186,16 @@ class ListingController
         ]);
 
         $paths = [];
+        $preview = null;
         try {
             foreach ($request->file('photos', []) as $photo) {
                 $paths[] = Storage::putFile('listings', $photo);
+                if (count($paths) === 1) {
+                    $preview = rescue(fn () => CoverPreview::store($photo, $paths[0]));
+                }
             }
 
-            [$saved, $oldPaths] = DB::transaction(function () use ($listing, $editing, $attributes, $paths, $request) {
+            [$saved, $oldPaths] = DB::transaction(function () use ($listing, $editing, $attributes, $paths, $preview, $request) {
                 $current = $editing ? Listing::lockForUpdate()->findOrFail($listing->id) : $listing;
                 abort_if($current->isClosed() || $current->moderation_status !== 'visible', 422, 'This listing is closed.');
 
@@ -213,10 +220,11 @@ class ListingController
 
                 $old = [];
                 if ($paths) {
-                    $old = $current->photos()->pluck('path')->all();
+                    $old = $current->photos()->get(['path', 'preview_path'])
+                        ->flatMap(fn ($image) => [$image->path, $image->preview_path])->filter()->values()->all();
                     $current->photos()->delete();
-                    foreach ($paths as $path) {
-                        $current->photos()->create(compact('path'));
+                    foreach ($paths as $index => $path) {
+                        $current->photos()->create(['path' => $path, 'preview_path' => $index === 0 ? $preview : null]);
                     }
                 }
 
@@ -224,7 +232,7 @@ class ListingController
             });
         } catch (Throwable $error) {
             if ($paths) {
-                Storage::delete($paths);
+                Storage::delete(array_filter([...$paths, $preview]));
             }
             throw $error;
         }

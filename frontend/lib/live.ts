@@ -1,6 +1,6 @@
 import { useEffect } from "react";
 import { useQueryClient } from "@tanstack/react-query";
-import { http } from "./api";
+import { http, refreshActivity } from "./api";
 
 export function useLiveUpdates(
   member: number,
@@ -35,6 +35,7 @@ export function useLiveUpdates(
             },
           }),
         });
+        let pending: ReturnType<typeof setTimeout> | undefined;
         echo
           .private("members." + member)
           .subscribed(async () => {
@@ -42,10 +43,17 @@ export function useLiveUpdates(
             if ((await refreshSession()) === member && !disposed)
               await cache.invalidateQueries({ queryKey: ["market"] });
           })
-          .listen(".activity", () =>
-            cache.invalidateQueries({ queryKey: ["market"] }),
-          );
-        cleanup = () => echo.disconnect();
+          .listen(".activity", () => {
+            if (pending) return;
+            pending = setTimeout(() => {
+              pending = undefined;
+              if (!disposed) void refreshActivity(cache);
+            }, 1000);
+          });
+        cleanup = () => {
+          clearTimeout(pending);
+          echo.disconnect();
+        };
       },
     );
     return () => {

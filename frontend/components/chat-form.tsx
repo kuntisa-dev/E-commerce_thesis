@@ -27,6 +27,7 @@ export function ChatForm({
       setBody("");
       if (!chat) openChat?.(result.id);
     },
+    ["/conversations"],
   );
   return (
     <form

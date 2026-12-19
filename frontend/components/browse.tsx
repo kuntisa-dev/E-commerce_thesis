@@ -29,11 +29,11 @@ import { motion } from "motion/react";
 import {
   type Listing,
   type Options,
-  http,
   price,
   posterDetails,
-  useAction,
+  useFavorite,
   useResource,
+  usePagedResource,
 } from "@/lib/api";
 import { Avatar, Modal, State } from "./ui/shared";
 import { Button } from "./ui/button";
@@ -77,12 +77,7 @@ export function Photo({ src, title }: { src?: string; title: string }) {
   );
 }
 export function Save({ item }: { item: Listing }) {
-  const save = useAction(() =>
-    http.request({
-      method: item.saved ? "DELETE" : "POST",
-      url: "/listings/" + item.id + "/favorite",
-    }),
-  );
+  const save = useFavorite(item);
   return (
     <Button
       variant="ghost"
@@ -309,7 +304,7 @@ export function Browse({
     scope: scope === "browse" ? "" : scope,
   }))
     if (value) params.set(name, value);
-  const listings = useResource<Listing[]>("/listings?" + params, true, 30000);
+  const listings = usePagedResource<Listing>("/listings?" + params, 30000);
   const reset = () => {
     setFilters(clear);
     setType("");
@@ -438,69 +433,87 @@ export function Browse({
         </div>
       )}
       {listings.data?.length ? (
-        <motion.section
-          className="listings"
-          aria-label="Listings"
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
-          transition={{ duration: 0.18 }}
-        >
-          {listings.data.map((item) => (
-            <article key={item.id} className="listing-card">
-              <div className="photo">
-                <Photo src={item.photos[0]} title={item.title} />
-                <CategoryLabel name={item.category} />
-              </div>
-              <div className="card-desc">
-                <div className="flex justify-between gap-2 items-center">
-                  <strong className="price">{price(item)}</strong>
-                  <span className="text-xs text-muted font-semibold">
-                    {item.condition}
+        <>
+          <motion.section
+            className="listings"
+            aria-label="Listings"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            transition={{ duration: 0.18 }}
+          >
+            {listings.data.map((item) => (
+              <article key={item.id} className="listing-card">
+                <div className="photo">
+                  <Photo src={item.photos[0]} title={item.title} />
+                  <CategoryLabel name={item.category} />
+                </div>
+                <div className="card-desc">
+                  <div className="flex justify-between gap-2 items-center">
+                    <strong className="price">{price(item)}</strong>
+                    <span className="text-xs text-muted font-semibold">
+                      {item.condition}
+                    </span>
+                  </div>
+                  <h2>
+                    <button
+                      className="full-hit"
+                      onClick={() => openItem(item.id)}
+                    >
+                      {item.title}
+                    </button>
+                  </h2>
+                  <div className="card-pickup">
+                    <MapPin size={15} />
+                    {item.location}
+                    {item.type === "donation" &&
+                      item.status === "available" &&
+                      item.moderation_status === "visible" && (
+                        <span> · {item.available_quantity} left</span>
+                      )}
+                  </div>
+                </div>
+                <div className={"card-poster poster-" + item.owner.role}>
+                  <Avatar name={item.owner.name} />
+                  <div>
+                    <strong>
+                      <span className="sr-only">Posted by </span>
+                      {item.owner.name}
+                    </strong>
+                    <span>{posterDetails(item.owner)}</span>
+                  </div>
+                </div>
+                {(item.status !== "available" ||
+                  item.moderation_status === "removed") && (
+                  <span className="badge status">
+                    {item.moderation_status === "removed"
+                      ? "Removed"
+                      : item.status}
                   </span>
-                </div>
-                <h2>
-                  <button
-                    className="full-hit"
-                    onClick={() => openItem(item.id)}
-                  >
-                    {item.title}
-                  </button>
-                </h2>
-                <div className="card-pickup">
-                  <MapPin size={15} />
-                  {item.location}
-                  {item.type === "donation" &&
-                    item.status === "available" &&
-                    item.moderation_status === "visible" && (
-                      <span> · {item.available_quantity} left</span>
-                    )}
-                </div>
-              </div>
-              <div className={"card-poster poster-" + item.owner.role}>
-                <Avatar name={item.owner.name} />
-                <div>
-                  <strong>
-                    <span className="sr-only">Posted by </span>
-                    {item.owner.name}
-                  </strong>
-                  <span>{posterDetails(item.owner)}</span>
-                </div>
-              </div>
-              {(item.status !== "available" ||
-                item.moderation_status === "removed") && (
-                <span className="badge status">
-                  {item.moderation_status === "removed"
-                    ? "Removed"
-                    : item.status}
-                </span>
-              )}
-              {item.moderation_status === "visible" &&
-                ["available", "reserved"].includes(item.status) && (
-                  <Save item={item} />
                 )}
-            </article>
-          ))}
-        </motion.section>
+                {item.moderation_status === "visible" &&
+                  ["available", "reserved"].includes(item.status) && (
+                    <Save item={item} />
+                  )}
+              </article>
+            ))}
+          </motion.section>
+          {listings.hasNextPage && (
+            <div className="mt-8 text-center">
+              <Button
+                variant="outline"
+                disabled={listings.isFetchingNextPage}
+                onClick={() => listings.fetchNextPage()}
+              >
+                {listings.isFetchingNextPage
+                  ? "Loading…"
+                  : listings.isFetchNextPageError
+                    ? "Retry loading listings"
+                    : "Load more listings"}
+                <ChevronDown size={16} aria-hidden="true" />
+              </Button>
+            </div>
+          )}
+        </>
       ) : (
         <div className="text-center">
           <State

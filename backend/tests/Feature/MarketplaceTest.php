@@ -54,6 +54,29 @@ class MarketplaceTest extends TestCase
         ])->assertCreated()->json('id');
     }
 
+    public function test_browse_uses_a_small_private_cover_without_replacing_the_original(): void
+    {
+        $this->login();
+        $result = $this->post('/api/listings', $this->sale() + ['photos' => [UploadedFile::fake()->image('phone.jpg', 1600, 1200)]])->assertCreated();
+        $id = $result->json('id');
+        $original = $result->json('photos.0');
+        $preview = $this->getJson('/api/listings?q=red+headphones')->assertOk()->json('0.photos.0');
+        $this->assertNotSame($original, $preview);
+        $small = $this->get($preview)->assertOk()->assertHeaderContains('Cache-Control', 'no-store')->streamedContent();
+        $large = $this->get($original)->assertOk()->streamedContent();
+        $this->assertSame([640, 480], array_slice(getimagesizefromstring($small), 0, 2));
+        $this->assertSame([1600, 1200], array_slice(getimagesizefromstring($large), 0, 2));
+        $this->assertLessThan(strlen($large), strlen($small));
+        $this->getJson("/api/listings/$id")->assertJsonPath('photos.0', $original);
+        $this->postJson('/api/logout')->assertSuccessful();
+        Auth::forgetGuards();
+        $this->get($preview)->assertUnauthorized();
+        $this->login();
+        $this->post("/api/listings/$id", ['_method' => 'PATCH', 'photos' => [UploadedFile::fake()->image('small.jpg')]])->assertOk();
+        $this->get($preview)->assertNotFound();
+        $this->assertCount(1, Storage::allFiles('listings'));
+    }
+
     public function test_visitors_cannot_browse_or_fetch_a_photo_after_logout(): void
     {
         $this->getJson('/api/session')->assertExactJson(['user' => null, 'demo' => true, 'category_suggestions' => false]);

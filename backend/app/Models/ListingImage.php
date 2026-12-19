@@ -9,7 +9,7 @@ class ListingImage extends Model
 {
     public $timestamps = false;
 
-    protected $fillable = ['path'];
+    protected $fillable = ['path', 'preview_path'];
 
     public function listing(): BelongsTo
     {

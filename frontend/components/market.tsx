@@ -21,7 +21,7 @@ import {
   http,
   server,
   useAction,
-  useResource,
+  usePagedResource,
   errorText,
   stamp,
   posterDetails,
@@ -32,7 +32,7 @@ import { Button } from "./ui/button";
 import { Browse } from "./browse";
 import { ListingDetail } from "./listing-detail";
 import { ListingForm } from "./listing-form";
-import { Requests, Messages } from "./activity";
+import { Requests, Messages, LoadMore } from "./activity";
 import "./market.css";
 
 const pages = [
@@ -62,9 +62,15 @@ export default function Market({
   const [{ page, id }, setRoute] = useState(parseHash);
   const [editing, setEditing] = useState<Listing | null>();
   const [alerts, setAlerts] = useState(false);
-  const notices = useResource<Notice[]>("/notifications", true, 25000);
+  const notices = usePagedResource<Notice>("/notifications", 25000);
   const unread = notices.data?.filter((n) => !n.read_at).length || 0;
-  const read = useAction(() => http.post("/notifications/read"));
+  const unreadLabel =
+    notices.hasNextPage && unread === notices.data?.length
+      ? "at least " + unread
+      : unread;
+  const read = useAction(() => http.post("/notifications/read"), undefined, [
+    "/notifications",
+  ]);
   const signOut = useMutation({
     mutationFn: logout,
     onError: (e) => toast.error(errorText(e)),
@@ -119,7 +125,7 @@ export default function Market({
               size="icon"
               variant="ghost"
               className="relative"
-              aria-label={"Notifications, " + unread + " unread"}
+              aria-label={"Notifications, " + unreadLabel + " unread"}
               onClick={() => setAlerts(true)}
             >
               <Bell size={21} />
@@ -257,6 +263,7 @@ export default function Market({
           ) : (
             <State query={notices} empty="You’re all caught up." />
           )}
+          <LoadMore query={notices} items="notifications" />
         </Modal>
       )}
     </div>

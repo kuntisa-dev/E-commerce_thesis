@@ -37,9 +37,14 @@ class Listing extends Model
         return $this->hasMany(DonationRequest::class);
     }
 
+    public function scopeDiscoverable(Builder $query): void
+    {
+        $query->where('moderation_status', 'visible')->whereIn('status', ['available', 'reserved']);
+    }
+
     public function scopeOpen(Builder $query): void
     {
-        $query->where('moderation_status', 'visible')->whereIn('status', ['available', 'reserved'])->whereHas('owner', fn ($owner) => $owner->active());
+        $query->discoverable()->whereHas('owner', fn ($owner) => $owner->active());
     }
 
     public function scopeForViewer(Builder $query, User $viewer): void
