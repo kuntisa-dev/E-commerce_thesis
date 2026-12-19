@@ -1,62 +1,65 @@
 # Phsar Norton
 
-A private campus marketplace for Norton University. One member account can sell, buy, give items away and request donations. Members arrange handoff and payment themselves.
+A private campus marketplace for Norton University. The local v1.7 pilot includes a Next.js marketplace, Laravel API, Filament management system and PostgreSQL database. All four demo identities are fictional.
 
-## Open the local demo
+[Open the local app](http://127.0.0.1:3000) · [Thesis and requirements](Phsar-Norton-Thesis-and-PRD.md) · [RBAC results by role](docs/rbac-evaluation.md) · [Pilot checks](docs/pilot-checks.md) · [Service guide](backend/README.md)
 
-The initial setup has been run on this Mac. Visit [Phsar Norton](http://127.0.0.1:3000) while the services are running. To restart from the project root, use the following command.
+## Try the demo
 
-```sh
-./scripts/serve start
-```
+Start the built app from the repository root with `./scripts/serve start`. Open **http://127.0.0.1:3000** and select **Sign in**. Choose an account at `/login` to open `/home`. Use a private window or a separate browser profile for a second member. Tabs in the same profile share one account. Select your initials to sign out.
 
-Use the exact address above. The website and API share cookies on `127.0.0.1`. Select **Get started** or **Sign in**, then choose a role. Use a private window or another browser profile for the second person. Tabs in the same profile share the current account.
-
-| Account | Try it |
+| Demo account | What to try |
 | --- | --- |
-| Student · Dara Sok | Find the silver laptop, save it, message the seller and request a Python book. |
-| Lecturer · Sopheak Lim | Reply in Messages. Open the laptop from My listings and update its availability. |
-| Staff · Malis Chan | Approve a request from Requests, then record the handoff or release the reservation. |
-| Administrator · Rina Kim | Open the account menu and select Moderation to review reports, listings, members and action history. |
+| Student · Dara Sok | Search for the $450 laptop. Save it, message its owner, then request a free Python book. |
+| Lecturer · Sopheak Lim | Answer in Messages and update the laptop’s availability in My listings. |
+| Staff · Malis Chan | Open Requests and approve a Python book pickup. Confirm collection or release the copy. |
+| Administrator · Rina Kim | Open the account menu and choose **Management System**. Inspect reports, grant access, manage pickup locations and review audit history. |
 
-Choose the initials at the top right to sign out. Demo accounts are shared local identities. Anyone with access to this running demo can choose any role, including administrator. Keep it on loopback and use synthetic data.
+Anyone with access to this local server can choose any demo identity. Keep the servers on loopback and use synthetic data. Use the numeric ID shown in Users for console operations. An account’s student, lecturer or staff affiliation never grants management access.
 
-## Local commands
+### Demonstrate temporary access
 
-| Command | Purpose |
+1. As Administrator, open **Users** in [Management System](http://127.0.0.1:8000/admin) and view Sopheak Lim. Select **Report Reviewer**, choose an end time in Cambodia and enter a reason.
+2. Select **Preview access**. Check the affected account and its new `panel.access` and `reports.review` permissions. Choose **Save changes**.
+3. In the lecturer’s session, refresh the marketplace and open Management System. The reviewer can inspect reports. Account controls and role administration remain restricted.
+4. Grant **Moderator** as well. Preview revoking **Report Reviewer**. Moderator still grants the shared permissions. Revoke Moderator and check the same management URL again. Marketplace access remains.
+5. Use **Audit history** as Administrator to filter the recorded decisions. Use **Roles** to create an empty custom role and change its permissions, and **Permissions** to inspect the registered keys and edit their descriptions.
+
+### Demonstrate pickup and correction
+
+- Approval reserves one copy. The default deadline is 72 hours after approval and the donor can adjust it. The app stores UTC and shows Cambodia time. Either party can release a reservation. Only the donor records collection. The scheduler releases overdue copies every minute.
+- Approve a book, then deactivate **DCS Room** under **Settings**. The reservation pauses and still holds its copy. In Requests, the donor proposes another pickup. The recipient reviews and accepts it. A superseded proposal cannot be accepted.
+- To demonstrate a reversible removal, grant **Moderator** to the lecturer. Have the student report the staff member’s books. As lecturer, review the report, remove the listing with a reason and resolve the report. The owner requests review from **My listings**. As Administrator, review the appeal in **Reports and listings**. Reversing a removal retains the prior sale or donation status. Paused handoffs need a new proposal and acceptance.
+- If no independent reviewer qualifies, the case remains open and flagged for escalation. No external message is sent. A university escalation contact still needs to be designated.
+- Block a member in Messages to stop new messages in both directions. Existing history and reporting stay available. Only participants can read that conversation.
+
+## Install and operate locally
+
+The scripts target macOS with Bash, PostgreSQL 17 client and server tools, PHP 8.4 with intl, GD, PDO PostgreSQL and SQLite, Composer 2, Node.js 22 or newer, npm, OpenSSL and curl. Browser checks use Google Chrome. To use Playwright’s Chromium, run `npx playwright install chromium` from `frontend/` and set `PW_CHANNEL=chromium` when running the checks.
+
+1. Put PostgreSQL tools on PATH or set `PG_BIN` to their bin directory. The default is `/opt/homebrew/opt/postgresql@17/bin`.
+2. Check `php -m`. For the original Homebrew PHP 8.4.15 installation, `./scripts/build-intl` compiles its missing intl extension into `.local/`. The scripts load that extension only in the project processes.
+3. Run `./scripts/setup` once to install locked dependencies, initialize the private database, create local configuration, seed the fictional accounts and build Next.js. This Mac is already configured.
+4. Run `./scripts/serve start`. Use the exact host `127.0.0.1` on port 3000 so the website and API share cookies. Laravel listens on 8000 and Reverb on 8080.
+
+| Command from project root | Purpose |
 | --- | --- |
-| `./scripts/setup` | Prepare the database and environment files, install locked dependencies, migrate, seed and build. Existing credentials and records are preserved. |
-| `./scripts/serve` | Start Next.js in development mode, Laravel, Reverb and the queue worker. |
-| `./scripts/serve start` | Start the same services using the built frontend. |
-| `./scripts/serve stop` | Shut down the running website, API, WebSocket server and worker from another terminal. |
-| `./scripts/check` | With the app stopped, run formatting checks, Laravel tests, lint, build and Playwright against a disposable local database and media directory. |
-| `./scripts/mysql-local stop` | Stop the private database after stopping the other processes. Its records persist. |
+| `./scripts/serve` | Run the Next.js development server, Laravel, Reverb, queue worker and scheduler. |
+| `./scripts/serve start` | Run the same services using the production frontend build. The backend stays in local demo mode. |
+| `./scripts/serve stop` | Stop the app processes. Ctrl+C in the original terminal also works. |
+| `./scripts/postgres-local stop` | Stop this project’s database after stopping the app. Records persist. |
+| `./scripts/check` | With the app stopped, check PHP formatting, Laravel tests, lint and build, then run the role evaluation and browser suite with separate disposable databases and media directories. |
+| `./scripts/test-instance evaluation` | Repeat just the role evaluation and restore rehearsal using the existing build. Writes `.local/evaluation.md`. |
+| `./scripts/restore-check` | Rehearse a restore of the local demo during a quiet period. Compares role records, requests, event history and private photo bytes, then discards the temporary copy. |
 
-Press **Ctrl+C** in the server terminal to stop web, API, worker and WebSocket processes. MySQL stays available until stopped separately. App logs live under `.local/` and `backend/storage/logs/`.
+The database uses a Unix socket under `.local/pg` and has TCP listening disabled. Only the local OS account can reach the directory. This trust configuration is for an isolated demo. Logs live under `.local/` and `backend/storage/logs/`. Run a single Laravel command using `bash -c 'source scripts/environment && cd backend && php artisan test'`.
 
-## Setup on another machine
+**Upgrading from v1** uses a separate PostgreSQL cluster with a fresh fictional catalog. Previous MySQL records stay in `.local/mysql-data` and are not imported. On this Mac the previous configuration is preserved at `.local/mysql-v1.env`. On another v1 checkout, stop the old services and save a private copy of `backend/.env`. Keep existing keys and change the database block to match `scripts/configure-local`, using the absolute project path to `.local/pg` for `DB_HOST`. Run setup against the new cluster. Never point migrations at the old demo.
 
-The Bash helper scripts target macOS with MySQL Community Server, PHP 8.4 with intl, GD, PDO MySQL and SQLite, Composer 2, Node.js 22 or newer, npm, OpenSSL and curl. Chrome is used for browser checks. To use bundled Chromium instead, run `npx playwright install chromium` in `frontend/`, then use `PW_CHANNEL=chromium ./scripts/check` from the root.
+## What remains before a campus pilot
 
-1. Make sure the MySQL binaries are in `/usr/local/mysql/bin` or on PATH. For another installation, export `MYSQL_BIN` pointing at the directory containing `mysqld`, `mysql` and `mysqladmin`.
-2. Check PHP with `php -m`. On the original Homebrew PHP 8.4.15 build only, `./scripts/build-intl` compiles the missing intl module into `.local/` using the matching PHP source, ICU 78, phpize, pkg-config, autoconf and the command line tools. The helper scripts load it per process. This Mac already has the local module.
-3. Run `./scripts/setup` and then `./scripts/serve start`. The wrapper expects ports 3000, 8000 and 8080 to be free. The private MySQL instance uses a Unix socket inside the owner-only `.local/` directory with networking disabled. Its database users have no passwords. Never reuse these settings for a networked database.
-4. If moving an existing installation, update the absolute `DB_SOCKET` path in `backend/.env` and, if needed, the local extension path in `.local/php/intl.ini`. Never commit credentials, databases, runtime uploads or server logs.
+Norton still needs to confirm its sign-in contract, stable identifiers, eligibility changes, operator assignments and recovery contact. Demo sign-in fails closed outside local and testing environments. No university passwords are collected. Private photos use local storage. An approved private R2 bucket needs separate configuration and testing.
 
-For individual PHP commands on this Mac, run `bash -c 'source scripts/environment && cd backend && php artisan test'`. The backend tests use SQLite in memory. The [browser tests](frontend/tests) exercise MySQL concurrency, real sessions, private photo access, live Reverb delivery, member workflows, responsive layouts and automated accessibility checks. Running `npm test` directly in the frontend writes to whichever local API is running. Prefer `./scripts/check` for isolation.
+**Suggest category** uses deterministic local examples for English, Khmer and mixed-language text. It has no model provider or API key. Acceptance, correction, dismissal and failure handling can be tested independently of live AI accuracy. See the [service switches](backend/README.md#category-experiment).
 
-## Implementation
-
-- [Next.js client](frontend/app) uses the App Router, TypeScript, Tailwind CSS, shadcn/ui button styles, Radix, Lucide, Motion, Axios, TanStack Query and Laravel Echo. English copy and sample campus locations are used throughout.
-- [Laravel API](backend/README.md) owns membership, listings, private photos, favorites, donation decisions, conversations, activity notifications and Filament moderation. Sanctum authenticates sessions. Reverb pushes change events over private channels. Data is refreshed from MySQL.
-- [Demo imagery](docs/artwork.md) is synthetic. The public page loads only the campus illustration. The local seeder copies sample photographs from `demo-media/` into private storage.
-- Approval reserves one copy. The requester can cancel a pending request. Either party can release an approved reservation before collection. The donor confirms collection. There is no automatic expiry. A suspension does not by itself cancel a reservation.
-- Sales accept USD and KHR. Sorting and price filters use the entered amount without conversion. Replacement photos replace the entire old set.
-
-## Before campus deployment
-
-Norton’s identity contract and provider credentials are still needed. Demo login and demo seeding are disabled outside local and test environments. Connect the approved university flow, match stable IDs and active affiliation, and keep administrator privileges independent. Norton passwords are never collected.
-
-The local installation uses a private filesystem. The [backend configuration](backend/.env.example) supports a private Cloudflare R2 bucket via the S3 driver. Configure and test it before switching storage. Verify campus rooms and hours, reservation policy, moderator assignments, retention, backups and hosting with the university. The local PHP server is for development.
-
-See the [product requirements](Phsar-Norton-PRD.md) and [implementation plan](docs/superpowers/plans/2026-12-19-phsar-norton.md).
+The 72-hour default, member-to-member pickup, escalation process, retention, backup schedule and operational ownership still need campus approval. Members arrange payments themselves. Staffed desks, shipping and live external integrations are outside this pilot. See the [implementation plan](docs/superpowers/plans/2026-12-19-pilot.md) and [demo artwork notes](docs/artwork.md).

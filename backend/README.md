@@ -1,19 +1,44 @@
 # Phsar Norton service
 
-Laravel 12 serves the marketplace API, private photos and the Filament moderation panel. Follow the [workspace setup](../README.md) for MySQL, PHP, Reverb and the Next.js client. Composer publishes Filament assets during installation.
+Laravel 12 serves the marketplace REST API and Filament management pages. Follow the [workspace setup](../README.md) for PostgreSQL, PHP, Reverb and the Next.js client. Composer publishes Filament assets during installation.
 
-## Sessions and moderation
+## Authentication and authorization
 
-Use the local account chooser on the website. Only the seeded demo identities can sign in. Both demo login and seeding are disabled outside local and test environments. The administrator uses a staff account with a separate administrator flag. Open the account menu and choose **Moderation** to review reports, remove listings, suspend or restore access and inspect the audit history. The panel shares the website session.
+- Browser requests use Sanctum sessions and CSRF protection. Direct photo requests also use the web middleware stack. Mutations send the token issued by `/sanctum/csrf-cookie`. The browser uses the session exclusively.
+- [Permissions](app/Services/Permissions.php) defines the action catalog and resolves the roles granting each key. Authorization checks start and end times on every request. Expired rows remain available for review. Management actions require panel entry and their own permission. [Policies](app/Policies) enforce owner and conversation boundaries. The built-in Administrator role does not override marketplace policies.
+- Only the signed-in account receives its own panel access flag. Operator lookup uses a name or an exact Norton identifier. The read-only audit history records decisions without copying conversations. Keep private details out of free-form reasons.
+- Sessions use the database driver. Private Reverb subscriptions are authorized at `POST /api/broadcasting/auth` and signed with the member’s local ID. Suspension deletes stored sessions and requests socket termination after commit. The content-free `activity` event tells clients to fetch records again. Clients recheck membership and refresh data when reconnecting.
+- Management requests use Filament and Livewire under the same session. `GET /api/management/session` verifies current access when a user returns to an open panel tab. The panel hides previous data until that check succeeds.
 
-Browser requests use Sanctum with the session cookie and CSRF protection. The API routes live in [routes/api.php](routes/api.php) and run through the web middleware stack so direct photo requests are authenticated too. Mutations use the token issued by `/sanctum/csrf-cookie`. Private Reverb subscriptions use `POST /api/broadcasting/auth`. The `activity` event tells the recipient to refresh their data after a committed change. It carries no message or pickup content.
+## Operator lifecycle
 
-## Photos
+Run Artisan from `backend/` with the project PHP environment. The following examples use a placeholder local account number. Run them only for a confirmed membership change or an authorized recovery.
 
-Local uploads stay under `storage/app/private`. For R2, use a private bucket, set `FILESYSTEM_DISK=s3`, set `AWS_ENDPOINT` to the account's S3 endpoint and supply the bucket name and credentials in the environment. Use region `auto`. Moving existing objects between disks is a separate operation. Photo access always goes through an authenticated response with caching disabled.
+```sh
+php artisan access:membership 7 depart "Confirmed departure"
+php artisan access:membership 7 verify "Membership confirmed again"
+php artisan access:administrator 7
+php artisan donations:expire
+```
 
-Each listing accepts up to five JPEG, PNG or WebP images of up to 5 MiB each. Set PHP's `upload_max_filesize` to at least `5M` and `post_max_size` to at least `30M`. Sending new photos replaces the previous set. Omitting the field leaves the photos unchanged.
+Departure revokes elevated assignments, closes sessions, hides active listings and pauses affected reservations. Verification restores ordinary membership and leaves any local suspension in place. Provisioning works only for an active member when there is no active administrator. The demo seeder provisions its first administrator once. Re-running setup cannot restore a revoked grant.
 
-## Checks
+The local launcher starts the scheduler and a queue worker. In a deployment, run the scheduler every minute and supervise Reverb and the queue. The proposed operations owner checks `php artisan queue:failed` and the worker logs, investigates the cause and retries an individual job only after checking its effects. The designated access administrator reviews expiring duties and grants renewals with a new reason. Norton must confirm these responsibilities before launch.
 
-Run `php artisan test` from this directory. PHPUnit forces an isolated SQLite database in memory and tests use temporary photo storage. Run `vendor/bin/pint --test` to check formatting. Confirm concurrent approvals separately on MySQL because SQLite does not provide row-level locking.
+## Reservations and moderation
+
+[Handoffs](app/Services/Handoffs.php) locks the parent listing before decisions. A partial unique index covers pending, approved and paused requests. Stock equals total minus approved, paused and collected copies. Repeated actions cannot allocate a second copy. The request event history preserves original and proposed locations and deadlines. The donor can release an approved copy before handoff, continuing the earlier demo behavior.
+
+[Moderation](app/Services/Moderation.php) groups repeat submissions into the current open case for that subject. A separate moderation field keeps removal independent of sold, withdrawn and completed states. A different eligible operator reviews the owner’s appeal. The operator, reasons and before and after values are recorded in the shared audit log for access, directory and moderation changes.
+
+## Category experiment
+
+Set `CATEGORY_SUGGESTIONS` in the backend environment and restart the app. Modes are `off`, `sample`, `invalid` and `timeout`. The local setup uses `sample`. All modes are disabled in production. Try “Python textbook, third edition, pencil notes” and review the exact text before requesting a suggestion. A suggestion never publishes a listing.
+
+The service accepts at most 300 characters, checks for common identifiers and contact details, and accepts only an active category ID. Use synthetic text only. The local limit is ten requests per member per minute. Anonymous attempt rows contain an outcome, duration, timestamp and zero cost. No model calls occur. Provider retention, budgets, administrative spending controls and model accuracy measurements belong to a later live trial.
+
+## Photos and recovery
+
+Each listing accepts up to five JPEG, PNG or WebP images of up to 5 MiB each. Replacement photos replace the whole set. Local uploads live under `storage/app/private` and use an authenticated response with caching disabled. For R2, configure a private bucket, `FILESYSTEM_DISK=s3`, endpoint, bucket and server credentials in the environment. Use region `auto`. Moving existing objects to another disk is a separate operation.
+
+The [restore rehearsal](../scripts/restore-check) uses a throwaway PostgreSQL database and a copy of local media. It does not keep a long-term backup. Agree on encrypted backup storage, retention and a named restore operator before using real data. [Evaluation evidence](../docs/rbac-evaluation.md) includes an open reservation in the recovery check.
