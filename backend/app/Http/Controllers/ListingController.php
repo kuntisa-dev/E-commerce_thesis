@@ -6,6 +6,7 @@ use App\Http\Resources\ListingResource;
 use App\Models\Listing;
 use App\Models\ListingImage;
 use App\Models\User;
+use App\Services\MajorDirectory;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
@@ -17,18 +18,20 @@ use Throwable;
 
 class ListingController
 {
-    public function options(): array
+    public function options(MajorDirectory $directory): array
     {
         Gate::authorize('listings.view');
         Gate::authorize('profiles.view');
         // Derive choices only from current, discoverable posts, never the full member directory.
         $students = User::where('role', 'student')->whereIn('id', Listing::open()->select('owner_id'));
+        $majors = (clone $students)->whereNotNull('major')->distinct()->orderBy('major')->pluck('major');
         $categories = DB::table('categories')->where('active', true)->orderBy('name')->pluck('id', 'name');
 
         $rooms = DB::table('pickup_locations')->where('active', true)->orderBy('name')->get(['name', 'instructions']);
 
         return [
-            'majors' => (clone $students)->whereNotNull('major')->distinct()->orderBy('major')->pluck('major'),
+            'majors' => $majors,
+            'major_directory' => $directory->choices($majors),
             'study_years' => (clone $students)->whereNotNull('study_year')->distinct()->orderBy('study_year')->pluck('study_year'),
             'categories' => $categories->keys()->map(fn ($name) => (string) $name),
             'category_ids' => (object) $categories->all(),
@@ -37,7 +40,7 @@ class ListingController
         ];
     }
 
-    public function index(Request $request)
+    public function index(Request $request, MajorDirectory $directory)
     {
         Gate::authorize('listings.view');
         Gate::authorize('profiles.view');
@@ -74,21 +77,28 @@ class ListingController
         }
 
         if (isset($filters['major']) || isset($filters['study_year'])) {
-            $query->whereHas('owner', function ($owner) use ($filters) {
+            $query->whereHas('owner', function ($owner) use ($filters, $directory) {
                 $owner->active()->where('role', 'student');
-                foreach (['major', 'study_year'] as $field) {
-                    if (isset($filters[$field])) {
-                        $owner->where($field, $filters[$field]);
-                    }
+                if (isset($filters['major'])) {
+                    $owner->whereIn(DB::raw('LOWER(major)'), $directory->equivalents($filters['major']));
+                }
+                if (isset($filters['study_year'])) {
+                    $owner->where('study_year', $filters['study_year']);
                 }
             });
         }
         if (isset($filters['q'])) {
             $pattern = '%'.$filters['q'].'%';
+            $terms = $directory->equivalents($filters['q']);
+            // Shortcuts like CS should not match the end of the category Electronics.
+            $shortcut = count($terms) > 1 && preg_match('/^[a-z.]{2,5}$/i', $filters['q']);
+            $category = $shortcut ? $filters['q'].'%' : $pattern;
             $query->where(fn ($match) => $match->whereLike('title', $pattern)
-                ->orWhereLike('category', $pattern)
+                ->orWhereLike('category', $category)
                 ->orWhereHas('owner', fn ($owner) => $owner->whereLike('name', $pattern)
-                    ->orWhere(fn ($student) => $student->where('role', 'student')->whereLike('major', $pattern))));
+                    ->orWhere(fn ($student) => $student->where('role', 'student')
+                        ->where(fn ($study) => $study->whereIn(DB::raw('LOWER(major)'), $terms)
+                            ->when(! $shortcut, fn ($partial) => $partial->orWhereLike('major', $pattern))))));
         }
         // Donations have a null stored price and count as free in discovery.
         if (($filters['min_price'] ?? 0) > 0) {

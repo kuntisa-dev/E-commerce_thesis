@@ -82,6 +82,32 @@ class ListingDiscoveryTest extends TestCase
         $this->getJson('/api/options')->assertJsonPath('majors', [])->assertJsonPath('study_years', []);
     }
 
+    public function test_major_search_supports_shortcuts_and_keeps_the_public_catalog_separate_from_activity(): void
+    {
+        $student = User::whereDemoRole('student')->firstOrFail();
+        $student->syncVerifiedStudies('Computer Science', 3);
+        $options = $this->getJson('/api/options')->assertOk()->assertJsonPath('majors', ['Computer Science']);
+        $options->assertJsonPath('major_directory.0.name', 'Computer Science')
+            ->assertJsonPath('major_directory.0.available', true)
+            ->assertJsonPath('major_directory.1.available', false);
+        $this->assertContains('CS', $options->json('major_directory.0.aliases'));
+        foreach (['cs', 'Computer Science', 'C.S.', 'វិទ្យាសាស្ត្រកុំព្យូទ័រ'] as $major) {
+            $this->getJson('/api/listings?category=Bags&major='.urlencode($major))->assertOk()
+                ->assertJsonCount(1)->assertJsonPath('0.owner.major', 'Computer Science');
+        }
+        $this->getJson('/api/listings?q=CS&category=Bags')->assertJsonCount(1);
+        $this->getJson('/api/listings?q=CE&category=Bags')->assertJsonCount(0);
+        $this->getJson('/api/listings?major=CS&study_year=2')->assertJsonCount(0);
+        $student->syncVerifiedStudies('CS', 3);
+        $this->getJson('/api/listings?major=Computer+Science&category=Bags')->assertJsonCount(1);
+        $this->getJson('/api/options')->assertJsonPath('major_directory.0.name', 'Computer Science');
+        $student->syncVerifiedStudies('New Program', 3);
+        $this->getJson('/api/options')->assertJsonPath('major_directory.0.name', 'New Program');
+        $this->getJson('/api/listings?major=New+Program&category=Bags')->assertJsonCount(1);
+        $student->update(['suspended_at' => now()]);
+        $this->getJson('/api/options')->assertJsonMissing(['New Program'])->assertJsonPath('major_directory.0.available', false);
+    }
+
     public function test_directory_sort_orders_students_first_and_keeps_unknown_values_last(): void
     {
         $user = User::create(['name' => 'Abby Lee', 'university_id' => 'fixture-abby', 'role' => 'student',

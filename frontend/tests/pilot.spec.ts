@@ -524,10 +524,83 @@ test("a long major fits the card and active filter on a phone without a study ye
   await expect(page.getByRole("article")).toContainText(major);
   await button(page, "Filters").click();
   const dialog = page.getByRole("dialog");
-  await dialog.getByLabel("Major").selectOption(major);
+  await dialog.getByRole("button", { name: "Choose major" }).click();
+  await page.getByRole("option", { name: major, exact: true }).click();
   await button(page, "Apply filters").click();
   await expect(button(page, major)).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(
     320,
   );
+});
+
+test("mobile major search handles similar names, no matches, cancel and keyboard selection", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 320, height: 680 });
+  await fixtures(page, {
+    listings: [book],
+    options: {
+      ...options,
+      majors: [
+        "Computer Science",
+        "Data Science and Engineering",
+        "A new major",
+      ],
+    },
+  });
+  await page.goto("/home");
+  const trigger = page.getByRole("button", { name: "Filter by major" });
+  await expect(trigger).toBeVisible({ timeout: 3000 });
+  await trigger.click();
+  const input = page.getByRole("combobox", { name: "Search majors" });
+  await input.fill("zzzzz");
+  await expect(page.getByText("No matching majors")).toBeVisible();
+  await input.fill("science");
+  const choices = page.getByRole("option");
+  await expect(choices).toHaveCount(2);
+  await input.press("ArrowDown");
+  await input.press("Enter");
+  await expect(
+    page.getByRole("button", {
+      name: "Data Science and Engineering",
+      exact: true,
+    }),
+  ).toBeVisible();
+  await trigger.click();
+  await input.fill("new");
+  await expect(page.getByRole("option", { name: "A new major" })).toBeVisible();
+  await input.press("Escape");
+  await expect(
+    page.getByRole("button", {
+      name: "Data Science and Engineering",
+      exact: true,
+    }),
+  ).toBeVisible();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(
+    320,
+  );
+});
+
+test("exact shortcuts avoid unrelated majors with listings", async ({
+  page,
+}) => {
+  await fixtures(page, {
+    listings: [book],
+    options: {
+      ...options,
+      major_directory: [
+        { name: "Electronics", aliases: [], available: true },
+        { name: "Computer Science", aliases: ["CS"], available: false },
+      ],
+    },
+  });
+  await page.goto("/home");
+  await page.getByRole("button", { name: "Filter by major" }).click();
+  const input = page.getByRole("combobox", { name: "Search majors" });
+  await input.fill("cs");
+  await expect(page.getByRole("option")).toHaveCount(1, { timeout: 1200 });
+  await input.press("Enter");
+  await expect(
+    page.getByRole("button", { name: "Computer Science", exact: true }),
+  ).toBeVisible();
 });

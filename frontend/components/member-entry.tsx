@@ -11,6 +11,7 @@ import { Toaster } from "sonner";
 import dynamic from "next/dynamic";
 import { useRouter } from "next/navigation";
 import Login from "./login";
+import { browseQueryString, readBrowseQuery } from "@/lib/browse-query";
 import { http, csrf, type Session } from "@/lib/api";
 import Welcome from "@/components/welcome";
 
@@ -67,6 +68,7 @@ function App({ page }: EntryProps) {
   async function changeUser(role?: string) {
     await csrf();
     const result = await http.post(role ? "/demo-login" : "/logout", { role });
+    if (!role) window.history.replaceState(null, "", "/home");
     await cache.cancelQueries({ queryKey: ["session"] });
     cache.setQueryData(["session"], {
       user: role ? result.data : null,
@@ -79,8 +81,11 @@ function App({ page }: EntryProps) {
   const user = session.isError ? null : session.data?.user;
   useEffect(() => {
     if (session.isPending) return;
-    if (user && page !== "home") router.replace("/home");
-    if (!user && page === "home") router.replace("/login");
+    const query = browseQueryString(
+      readBrowseQuery(new URLSearchParams(location.search)),
+    );
+    if (user && page !== "home") router.replace("/home" + query);
+    if (!user && page === "home") router.replace("/login" + query);
   }, [page, session.isPending, user, router]);
   if (page === "landing") return <Welcome />;
   if (page === "login" && !user)

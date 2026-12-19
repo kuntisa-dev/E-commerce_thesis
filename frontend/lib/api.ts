@@ -74,7 +74,13 @@ export type RequestItem = {
   status: string;
   created_at: string;
 };
+export type MajorChoice = {
+  name: string;
+  aliases: string[];
+  available: boolean;
+};
 export type Options = {
+  major_directory?: MajorChoice[];
   categories: string[];
   majors: string[];
   study_years: number[];

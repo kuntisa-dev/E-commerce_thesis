@@ -21,7 +21,9 @@ Anyone with access to this local server can choose any demo identity. Keep the s
 
 On **Browse**, search for a name such as **Dara Sok** or a major such as **Architecture**. Choose **Bags** from **All categories**, then open **Filters** and select **Year 3**. The green backpack shows the poster’s name, year of study and major. The **Newest first** menu also sorts by category, poster name, study year or major.
 
-These details come from fictional membership records. Students with no supplied academic details appear as **Student**. Lecturers and staff show their role and department. Norton still needs to confirm which fields the ID service provides and permits members to see.
+Select **All majors** beside search to look up a program by name, shortcut or Khmer keyword. The picker shows majors with listings first. Bookmark the page to reuse a major, study year, category and sort order after signing in. See the [major search guide and sources](docs/major-search.md).
+
+The poster details come from fictional membership records. Students with no supplied academic details appear as **Student**. Lecturers and staff show their role and department. Norton still needs to confirm which fields the ID service provides and permits members to see.
 
 ### Demonstrate temporary access
 

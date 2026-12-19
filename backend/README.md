@@ -12,7 +12,7 @@ Laravel 12 serves the marketplace REST API and Filament management pages. Follow
 
 ## Listing discovery and student profiles
 
-`GET /api/listings` searches titles, categories, poster names and student majors with `q`. Combine `category`, `study_year` and `major` for exact filters. `GET /api/options` derives study years and majors from active students with open listings. Additional `sort` values are `category`, `poster`, `study_year` and `major`. Missing values sort last and ties use newest first.
+`GET /api/listings` searches titles, categories, poster names and student majors with `q`. Combine `category`, `study_year` and `major` for exact filters. `GET /api/options` derives study years and majors from active students with open listings. It also returns `major_directory` with searchable names, aliases and an availability flag. Exact major filters accept equivalent names and shortcuts from the [search vocabulary](../docs/major-search.md). Additional `sort` values are `category`, `poster`, `study_year` and `major`. Missing values sort last and ties use newest first.
 
 Only the local seeder supplies academic details today. When Norton confirms its ID verification contract and permitted uses, map the verified student record on the server to `$user->syncVerifiedStudies($major, $studyYear)`. The method replaces both fields. Pass a major name and a positive integer representing the year of study, using `null` for each missing value. Confirm the meaning of any calendar year or cohort field before mapping it. Listing forms cannot set these fields. The profile returned to members excludes the Norton identifier.
 

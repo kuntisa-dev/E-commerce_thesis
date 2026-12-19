@@ -18,6 +18,13 @@ import {
   Tag,
 } from "lucide-react";
 import Image from "next/image";
+import { useSearchParams } from "next/navigation";
+import {
+  browseQueryString,
+  readBrowseQuery,
+  sortLabels,
+} from "@/lib/browse-query";
+import { MajorPicker } from "./major-picker";
 import { motion } from "motion/react";
 import {
   type Listing,
@@ -155,6 +162,7 @@ function FilterDialog({
 }) {
   const options = useResource<Options>("/options");
   const [invalid, setInvalid] = useState(false);
+  const [major, setMajor] = useState(value.major);
   return (
     <Modal title="Filters" close={close}>
       {!options.data ? (
@@ -193,13 +201,15 @@ function FilterDialog({
                 ))}
               </select>
             </label>
-            <Select
-              name="major"
-              label="Major"
-              empty="All majors"
-              options={options.data.majors ?? []}
-              initial={value.major}
-            />
+            <div className="field">
+              Major
+              <input type="hidden" name="major" value={major} />
+              <MajorPicker
+                options={options.data}
+                value={major}
+                onChange={setMajor}
+              />
+            </div>
           </div>
           <Select
             name="location"
@@ -266,12 +276,25 @@ export function Browse({
   scope: "browse" | "mine" | "saved";
   openItem: (id: number) => void;
 }) {
-  const options = useResource<Options>("/options");
+  const options = useResource<Options>("/options", true, 30000);
   const [query, setQuery] = useState("");
   const [term, setTerm] = useState("");
   const [type, setType] = useState("");
-  const [filters, setFilters] = useState(clear);
-  const [sort, setSort] = useState("newest");
+  const searchParams = useSearchParams();
+  const [local, setLocal] = useState({ ...clear, sort: "newest" });
+  const { sort, ...filters } =
+    scope === "browse" ? { ...local, ...readBrowseQuery(searchParams) } : local;
+  function setFilters(next: Filters, order = sort) {
+    const selected = { ...next, sort: order };
+    setLocal(selected);
+    if (scope === "browse") {
+      window.history.replaceState(
+        null,
+        "",
+        location.pathname + browseQueryString(selected) + location.hash,
+      );
+    }
+  }
   const [show, setShow] = useState(false);
   const count = Object.values(filters).filter(Boolean).length;
   useEffect(() => {
@@ -311,7 +334,7 @@ export function Browse({
             type="search"
             maxLength={120}
             value={query}
-            placeholder="Search items, people or majors"
+            placeholder="Search listings"
             aria-label="Search listings"
             onChange={(e) => setQuery(e.target.value)}
           />
@@ -319,6 +342,14 @@ export function Browse({
             <button aria-label="Clear search" onClick={() => setQuery("")}>
               <X size={19} />
             </button>
+          )}
+          {options.data && (
+            <MajorPicker
+              inline
+              options={options.data}
+              value={filters.major}
+              onChange={(major) => setFilters({ ...filters, major })}
+            />
           )}
         </div>
       </div>
@@ -370,15 +401,13 @@ export function Browse({
             <select
               aria-label="Sort listings"
               value={sort}
-              onChange={(e) => setSort(e.target.value)}
+              onChange={(e) => setFilters(filters, e.target.value)}
             >
-              <option value="newest">Newest first</option>
-              <option value="category">Category A–Z</option>
-              <option value="poster">Poster A–Z</option>
-              <option value="study_year">Study year</option>
-              <option value="major">Major A–Z</option>
-              <option value="price_asc">Lowest price</option>
-              <option value="price_desc">Highest price</option>
+              {Object.entries(sortLabels).map(([key, label]) => (
+                <option key={key} value={key}>
+                  {label}
+                </option>
+              ))}
             </select>
             <ChevronDown size={15} />
           </label>

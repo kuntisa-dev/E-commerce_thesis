@@ -494,7 +494,8 @@ test("marketplace cards show the poster and sort or filter by category and studi
   await page.getByRole("button", { name: /Filters/ }).click();
   const dialog = page.getByRole("dialog");
   await dialog.getByLabel("Study year").selectOption("3");
-  await dialog.getByLabel("Major").selectOption("Architecture");
+  await dialog.getByRole("button", { name: "Choose major" }).click();
+  await page.getByRole("option", { name: "Architecture", exact: true }).click();
   await dialog.getByRole("button", { name: "Apply filters" }).click();
   const search = page.waitForResponse((response) => {
     const url = new URL(response.url());
@@ -516,4 +517,56 @@ test("marketplace cards show the poster and sort or filter by category and studi
   await cards.getByRole("heading").click();
   await expect(dialog).toContainText("Year 3 · Architecture");
   await expect(dialog).not.toContainText("demo-student");
+});
+
+test("a major shortcut filters Browse and a bookmarked query survives sign in", async ({
+  page,
+}) => {
+  await signIn(page, "Lecturer");
+  await page.getByRole("button", { name: "Filter by major" }).click();
+  const picker = page.getByRole("dialog", { name: "Choose a major" });
+  const input = picker.getByRole("combobox", { name: "Search majors" });
+  await expect(picker.getByRole("option").nth(1)).toHaveAccessibleName(
+    "Architecture",
+  );
+  await input.fill("CS");
+  await expect(picker.getByRole("option").first()).toHaveAccessibleName(
+    "Computer Science CS",
+  );
+  await expect(picker.getByText("No listings yet")).toBeVisible();
+  await input.fill("វិទ្យាសាស្ត្រកុំព្យូទ័រ");
+  await expect(
+    picker.getByRole("option", { name: "Computer Science CS", exact: true }),
+  ).toBeVisible();
+  await input.fill("arch");
+  await input.press("Enter");
+  await expect(page.getByRole("article").first()).toContainText("Dara Sok");
+  await page
+    .getByRole("combobox", { name: "Sort listings" })
+    .selectOption("major");
+  const searched = page.waitForResponse(
+    (response) => new URL(response.url()).searchParams.get("q") === "Dara Sok",
+  );
+  await page.getByRole("searchbox").fill("Dara Sok");
+  expect((await searched).ok()).toBe(true);
+  await expect(page.getByRole("article").first()).toContainText("Architecture");
+  const url = new URL(page.url());
+  expect(Object.fromEntries(url.searchParams)).toEqual({
+    major: "Architecture",
+    sort: "major",
+  });
+  await page.getByRole("button", { name: "Account menu" }).click();
+  await page.getByText("Sign out", { exact: true }).click();
+  await expect(page).toHaveURL("/login");
+  await page.goto(url.href);
+  await page.getByRole("button", { name: /Student/ }).click();
+  await expect(
+    page.getByRole("combobox", { name: "Sort listings" }),
+  ).toHaveValue("major");
+  await expect(page.getByRole("article").first()).toContainText("Architecture");
+  await page.getByRole("button", { name: "Architecture", exact: true }).click();
+  await expect(page).not.toHaveURL(/major=Architecture/);
+  await expect(
+    page.getByRole("heading", { name: "13-inch silver laptop" }),
+  ).toBeVisible();
 });

@@ -53,6 +53,11 @@ test("public and signed-in screens fit phone through desktop and expose accessib
   await page.getByRole("heading", { name: /silver laptop/i }).waitFor();
   await widthChecks(page);
   await accessibility(page);
+  await page.getByRole("button", { name: "Filter by major" }).click();
+  await page.getByRole("combobox", { name: "Search majors" }).waitFor();
+  await widthChecks(page);
+  await accessibility(page);
+  await page.keyboard.press("Escape");
   await page.getByRole("button", { name: "Post item" }).click();
   await page.getByRole("combobox", { name: "Category" }).waitFor();
   await accessibility(page);
