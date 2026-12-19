@@ -1,0 +1,25 @@
+#!/usr/bin/env bash
+# Optional, specific to the Homebrew PHP 8.4.15 build on the development Mac.
+set -euo pipefail
+cd "$(dirname "$0")/.."
+if [[ "$(php -r 'echo PHP_VERSION;')" != '8.4.15' ]]; then
+ echo 'Enable intl for your installed version of PHP.' >&2
+ exit 1
+fi
+mkdir -p .local/php
+cd .local
+source_archive=php-8.4.15.tar.xz
+curl -fsSL --retry 2 "https://www.php.net/distributions/$source_archive" -o "$source_archive"
+echo "a060684f614b8344f9b34c334b6ba8db1177555997edb5b1aceab0a4b807da7e  $source_archive" | shasum -a 256 -c -
+tar xf "$source_archive" php-8.4.15/ext/intl
+(
+ cd php-8.4.15/ext/intl
+ export PKG_CONFIG_PATH="$(brew --prefix icu4c@78)/lib/pkgconfig"
+ export CXXFLAGS="-std=c++17"
+ phpize
+ ./configure
+ make -j4
+)
+cp php-8.4.15/ext/intl/modules/intl.so intl.so
+printf 'extension="%s/intl.so"\n' "$PWD" > php/intl.ini
+PHP_INI_SCAN_DIR=":$PWD/php" php --ri intl

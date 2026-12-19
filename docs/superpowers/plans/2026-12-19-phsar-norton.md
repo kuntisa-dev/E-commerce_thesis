@@ -39,22 +39,22 @@ POST /listings/{id}/conversations {body} returns Conversation. GET /conversation
 
 Files in backend/ only. Laravel routes/api.php, app/Models, app/Http, app/Filament, app/Events, database/{migrations,seeders}, tests/Feature. Produces the full API above and /admin.
 
-- [ ] Write feature tests for P1–P7 against the API above. Include assertUnauthorized() for direct photo, assertForbidden() for another member's edit and conversation, assertUnprocessable() for zero prices and quantities. Check login persistence, suspended access, favorites, reports, notifications and donation transitions including final-copy refusal and cancellation.
-- [ ] Run php artisan test to see missing behavior, then implement the contract, database constraints, row locking, private storage (R2 configurable), after-commit events and authorized Filament moderation with audit history.
-- [ ] Seed local demos with the PRD laptop at USD 450 from a lecturer, 3 Python books from staff, other goods and sample pickup rooms. Include at least one listing per member. Read optional photos from ../demo-media/{laptop,books,headphones,backpack,camera,calculator,bottle,keyboard,bike,lamp,chair,shoes}.webp at seed time, copy to protected disk. Ensure missing photos do not break tests. No personal data.
-- [ ] Verify php artisan test passes on isolated test DB, review diff and commit backend.
+- [x] Write feature tests for P1–P7 against the API above. Include assertUnauthorized() for direct photo, assertForbidden() for another member's edit and conversation, assertUnprocessable() for zero prices and quantities. Check login persistence, suspended access, favorites, reports, notifications and donation transitions including final-copy refusal and cancellation.
+- [x] Run php artisan test to see missing behavior, then implement the contract, database constraints, row locking, private storage (R2 configurable), after-commit events and authorized Filament moderation with audit history.
+- [x] Seed local demos with the PRD laptop at USD 450 from a lecturer, 3 Python books from staff, other goods and sample pickup rooms. Include at least one listing per member. Read optional photos from ../demo-media/{laptop,books,headphones,backpack,camera,calculator,bottle,keyboard,bike,lamp,chair,shoes}.webp at seed time, copy to protected disk. Ensure missing photos do not break tests. No personal data.
+- [x] Verify php artisan test passes on isolated test DB, review diff and commit backend.
 
 ### Task 2: Web application and assets
 
 Files in frontend/app, frontend/components, frontend/lib, frontend/tests, demo-media. Consumes the API above.
 
-- [ ] Specify visitor, demo, search, save, message, post and donate behavior in browser tests. Run against a blank scaffold to see missing UI.
-- [ ] Implement the introduction, account chooser, marketplace, details, form, requests, saved items, messages, reports and alerts. Use accessible dialogs, visible focus, mobile layout, responsive artwork and reduced motion support.
-- [ ] Run npm run build, lint, browser tests and viewport checks. Commit the client and synthetic demonstration photos.
+- [x] Specify visitor, demo, search, save, message, post and donate behavior in browser tests. Run against a blank scaffold to see missing UI.
+- [x] Implement the introduction, account chooser, marketplace, details, form, requests, saved items, messages, reports and alerts. Use accessible dialogs, visible focus, mobile layout, responsive artwork and reduced motion support.
+- [x] Run npm run build, lint, browser tests and viewport checks. Commit the client and synthetic demonstration photos.
 
 ### Task 3: Integration and local startup
 
 Files in scripts/ and README.md. Consumes both apps and local PHP, MySQL and Node.
 
-- [ ] Verify dependencies and isolate MySQL data. Provide reproducible install, launch, test and stop instructions.
-- [ ] Run live checks for session and media access, competing approvals, realtime activity and admin permissions. Confirm the local demo opens, review all changes and commit documentation and scripts.
+- [x] Verify dependencies and isolate MySQL data. Provide reproducible install, launch, test and stop instructions.
+- [x] Run live checks for session and media access, competing approvals, realtime activity and admin permissions. Confirm the local demo opens, review all changes and commit documentation and scripts.

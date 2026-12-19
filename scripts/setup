@@ -1,0 +1,20 @@
+#!/usr/bin/env bash
+set -euo pipefail
+source "$(dirname "$0")/environment"
+if ! php -m | grep -qi '^intl$'; then
+ echo "PHP needs intl. For the project's Homebrew PHP 8.4.15 build, run ./scripts/build-intl first." >&2
+ exit 1
+fi
+./scripts/mysql-local
+./scripts/configure-local
+(
+ cd backend
+ composer install --no-interaction --prefer-dist
+ php artisan migrate --seed
+)
+(
+ cd frontend
+ npm ci --no-audit --no-fund
+ npm run build
+)
+echo 'Local setup finished. Start with ./scripts/serve start'

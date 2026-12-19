@@ -1,0 +1,27 @@
+#!/usr/bin/env bash
+# Dedicated local instance. No TCP listener or access to the host's installed database.
+set -euo pipefail
+cd "$(dirname "$0")/.."
+export PATH="${MYSQL_BIN:-/usr/local/mysql/bin}:$PATH"
+umask 077
+mkdir -p .local
+chmod 700 .local
+SOCKET="$PWD/.local/mysql.sock"
+DATA="$PWD/.local/mysql-data"
+client=(--no-defaults --socket="$SOCKET" --user=root)
+if [[ ${1:-} == stop ]]; then
+  mysqladmin "${client[@]}" shutdown
+  exit
+fi
+if ! mysqladmin "${client[@]}" ping >/dev/null 2>&1; then
+  if [[ ! -d "$DATA/mysql" ]]; then
+    mysqld --no-defaults --initialize-insecure --datadir="$DATA" --log-error="$PWD/.local/mysql.log"
+  fi
+  mysqld --no-defaults --datadir="$DATA" --socket="$SOCKET" --mysqlx=OFF --skip-networking \
+    --secure-file-priv=NULL --pid-file="$PWD/.local/mysql.pid" --log-error="$PWD/.local/mysql.log" --daemonize
+fi
+mysql "${client[@]}" <<'SQL'
+CREATE DATABASE IF NOT EXISTS phsar_norton CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+CREATE USER IF NOT EXISTS 'phsar'@'localhost' IDENTIFIED BY '';
+GRANT ALL PRIVILEGES ON phsar_norton.* TO 'phsar'@'localhost';
+SQL

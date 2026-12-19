@@ -1,0 +1,44 @@
+#!/usr/bin/env bash
+# Start the local app in the foreground. Shut down the group on Ctrl+C.
+set -eu
+source "$(dirname "$0")/environment"
+./scripts/mysql-local
+pids=()
+cleanup(){
+  trap - EXIT TERM INT
+  # php -S forks independent workers. Save their IDs before stopping their parent.
+  workers=()
+  if [[ -n "${api:-}" ]]; then
+    while read -r child; do workers+=("$child"); done < <(pgrep -P "$api" || true)
+  fi
+  for pid in "${pids[@]}"; do kill "$pid" 2>/dev/null || true; done
+  for pid in "${workers[@]:-}"; do [[ -z "$pid" ]] || kill "$pid" 2>/dev/null || true; done
+  wait 2>/dev/null || true
+}
+trap cleanup EXIT
+trap 'exit 0' TERM INT
+cd "$ROOT/backend"
+php artisan reverb:start --host=127.0.0.1 --port=8080 > "$ROOT/.local/reverb.log" 2>&1 &
+pids+=("$!")
+php artisan queue:work --sleep=1 --tries=3 > "$ROOT/.local/queue.log" 2>&1 &
+pids+=("$!")
+cd public
+PHP_CLI_SERVER_WORKERS=4 php -d upload_max_filesize=5M -d post_max_size=30M -S 127.0.0.1:8000 \
+ ../vendor/laravel/framework/src/Illuminate/Foundation/resources/server.php > "$ROOT/.local/api.log" 2>&1 &
+api=$!
+pids+=("$api")
+cd "$ROOT/frontend"
+if [[ ${1:-} != --api-only ]]; then
+ node node_modules/next/dist/bin/next "${1:-dev}" -H 127.0.0.1 &
+ pids+=("$!")
+fi
+echo "Phsar Norton · http://127.0.0.1:3000 · logs in .local"
+while true; do
+ sleep 2
+ for pid in "${pids[@]}"; do
+  if ! kill -0 "$pid" 2>/dev/null; then
+   echo "A service stopped. Check .local for errors." >&2
+   exit 1
+  fi
+ done
+done

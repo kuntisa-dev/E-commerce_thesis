@@ -1,0 +1,7 @@
+#!/usr/bin/env bash
+cd "$(dirname "${BASH_SOURCE[0]}")/.."
+ROOT="$PWD"
+if [[ -f "$ROOT/.local/intl.so" ]] && ! php -m | grep -qi '^intl$'; then
+ export PHP_INI_SCAN_DIR="${PHP_INI_SCAN_DIR:-}:$ROOT/.local/php"
+fi
+export NEXT_TELEMETRY_DISABLED=1

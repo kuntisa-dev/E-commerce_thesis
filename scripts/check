@@ -1,0 +1,41 @@
+#!/usr/bin/env bash
+# Use disposable test records so browser tests cannot change the demo catalog.
+set -euo pipefail
+source "$(dirname "$0")/environment"
+export PATH="${MYSQL_BIN:-/usr/local/mysql/bin}:$PATH"
+unset NO_COLOR
+for port in 3000 8000 8080; do
+ if (echo >"/dev/tcp/127.0.0.1/$port") 2>/dev/null; then
+   echo "Port $port is busy. Stop the local app before running the test suite." >&2
+   exit 1
+ fi
+done
+./scripts/mysql-local
+(cd backend && vendor/bin/pint --test && php artisan test)
+(cd frontend && npm run lint && npm run build)
+export DB_CONNECTION=mysql DB_SOCKET="$ROOT/.local/mysql.sock" DB_USERNAME=phsar DB_PASSWORD=''
+export DB_DATABASE="phsar_test_$(openssl rand -hex 8)"
+export FILESYSTEM_DISK=local APP_ENV=local DB_URL=''
+export LARAVEL_STORAGE_PATH="$ROOT/.local/$DB_DATABASE"
+mkdir -p "$LARAVEL_STORAGE_PATH"/{app/private,framework/cache/data,framework/sessions,framework/views,logs}
+mysql_test=(mysql --no-defaults --socket="$DB_SOCKET" --user=root)
+"${mysql_test[@]}" -e "CREATE DATABASE $DB_DATABASE CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;"
+readonly DB_DATABASE
+cleanup(){
+ trap - EXIT INT TERM
+ if [[ -n "${server:-}" ]]; then
+   kill -TERM "$server" 2>/dev/null || true
+   wait "$server" || true
+ fi
+ "${mysql_test[@]}" -e "DROP DATABASE $DB_DATABASE;"
+ rm -rf -- "$ROOT/.local/$DB_DATABASE"
+}
+trap cleanup EXIT
+"${mysql_test[@]}" -e "GRANT ALL PRIVILEGES ON $DB_DATABASE.* TO 'phsar'@'localhost';"
+(cd backend && php artisan migrate --seed)
+./scripts/serve start >.local/test-server.log 2>&1 &
+server=$!
+for url in http://127.0.0.1:8000/api/session http://127.0.0.1:3000/; do
+ curl -fsS --retry 8 --retry-delay 1 --retry-connrefused "$url" -o /dev/null 2>>.local/test-server.log
+done
+(cd frontend && npm test)
