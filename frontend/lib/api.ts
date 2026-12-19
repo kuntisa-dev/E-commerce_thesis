@@ -1,0 +1,122 @@
+import axios from "axios";
+import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { toast } from "sonner";
+
+export type User = {
+  id: number;
+  name: string;
+  role: string;
+  department: string;
+  is_admin: boolean;
+};
+export type Session = { user: User | null; demo: boolean };
+export type Listing = {
+  id: number;
+  title: string;
+  description: string;
+  type: "sale" | "donation";
+  category: string;
+  condition: string;
+  price: string | number | null;
+  currency: string | null;
+  quantity: number | null;
+  available_quantity: number | null;
+  location: string;
+  collection_times: string | null;
+  instructions: string | null;
+  photos: string[];
+  owner: User;
+  saved: boolean;
+  created_at: string;
+  status: string;
+};
+export type RequestItem = {
+  id: number;
+  listing: Listing;
+  requester: User;
+  status: string;
+  created_at: string;
+};
+export type Options = { categories: string[]; locations: string[] };
+export type Chat = {
+  id: number;
+  listing_id: number;
+  title: string;
+  other: User;
+  last_message: string;
+  updated_at: string;
+};
+export type Message = {
+  id: number;
+  sender_id: number;
+  body: string;
+  created_at: string;
+};
+export type Notice = {
+  id: number;
+  body: string;
+  read_at: string | null;
+  created_at: string;
+  conversation_id: number | null;
+  listing_id: number | null;
+};
+
+export const server =
+  process.env.NEXT_PUBLIC_API_URL || "http://127.0.0.1:8000";
+export const http = axios.create({
+  baseURL: server + "/api",
+  headers: { Accept: "application/json" },
+  withCredentials: true,
+  withXSRFToken: true,
+  timeout: 20000,
+});
+export async function csrf() {
+  await http.get(server + "/sanctum/csrf-cookie");
+}
+export function errorText(e: unknown) {
+  if (axios.isAxiosError(e)) {
+    if (e.response?.status === 419)
+      return "Session expired. Refresh this page and try again.";
+    if (!e.response || e.response.status >= 500)
+      return "Cannot reach the marketplace. Check your connection and try again.";
+    return String(e.response.data.message || "This action is unavailable.");
+  }
+  return "Something went wrong. Please try again.";
+}
+export function useResource<T>(url: string, enabled = true, refresh = 0) {
+  return useQuery<T>({
+    queryKey: ["market", url],
+    queryFn: async ({ signal }) => (await http.get<T>(url, { signal })).data,
+    enabled,
+    refetchInterval: refresh || false,
+  });
+}
+export function useAction<T = void, Result = unknown>(
+  action: (values: T) => Promise<Result>,
+  onSuccess?: (result: Result) => void,
+) {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: action,
+    onSuccess: async (result) => {
+      await client.invalidateQueries({ queryKey: ["market"] });
+      onSuccess?.(result);
+    },
+    onError: (e) => toast.error(errorText(e)),
+  });
+}
+export function price(item: Listing) {
+  if (item.type === "donation") return "Free";
+  const amount = Number(item.price).toLocaleString("en-US", {
+    maximumFractionDigits: 2,
+  });
+  return item.currency === "USD" ? "$" + amount : amount + " ៛";
+}
+export function stamp(value: string) {
+  return new Date(value).toLocaleString("en-US", {
+    month: "short",
+    day: "numeric",
+    hour: "numeric",
+    minute: "2-digit",
+  });
+}

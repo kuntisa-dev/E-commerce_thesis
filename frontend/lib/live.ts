@@ -1,0 +1,48 @@
+import { useEffect } from "react";
+import { useQueryClient } from "@tanstack/react-query";
+import { http } from "./api";
+
+export function useLiveUpdates(member: number) {
+  const cache = useQueryClient();
+  useEffect(() => {
+    const key = process.env.NEXT_PUBLIC_REVERB_APP_KEY;
+    if (!key) return;
+    let disposed = false;
+    let cleanup = () => {};
+    Promise.all([import("laravel-echo"), import("pusher-js")]).then(
+      ([{ default: Echo }, { default: Pusher }]) => {
+        if (disposed) return;
+        const echo = new Echo({
+          broadcaster: "reverb",
+          Pusher,
+          key,
+          wsHost: process.env.NEXT_PUBLIC_REVERB_HOST || "127.0.0.1",
+          wsPort: Number(process.env.NEXT_PUBLIC_REVERB_PORT || 8080),
+          forceTLS: location.protocol === "https:",
+          enabledTransports: ["ws", "wss"],
+          authorizer: (channel) => ({
+            authorize: (socketId, done) => {
+              http
+                .post("/broadcasting/auth", {
+                  socket_id: socketId,
+                  channel_name: channel.name,
+                })
+                .then((r) => done(null, r.data))
+                .catch((e) => done(e, null));
+            },
+          }),
+        });
+        echo
+          .private("members." + member)
+          .listen(".activity", () =>
+            cache.invalidateQueries({ queryKey: ["market"] }),
+          );
+        cleanup = () => echo.disconnect();
+      },
+    );
+    return () => {
+      disposed = true;
+      cleanup();
+    };
+  }, [member, cache]);
+}

@@ -1,0 +1,313 @@
+import { test, expect, type APIRequest, type Page } from "@playwright/test";
+
+const backend = "http://127.0.0.1:8000";
+const site = "http://127.0.0.1:3000";
+async function member(api: APIRequest, role: string) {
+  const client = await api.newContext({
+    baseURL: backend,
+    extraHTTPHeaders: { Origin: site, Accept: "application/json" },
+  });
+  async function call(url: string, method = "GET", data?: object) {
+    const token = (await client.storageState()).cookies.find(
+      (c) => c.name === "XSRF-TOKEN",
+    );
+    return client.fetch("/api/" + url, {
+      method,
+      data,
+      headers: { "X-XSRF-TOKEN": decodeURIComponent(token!.value) },
+    });
+  }
+  await client.get("/sanctum/csrf-cookie");
+  const signedIn = await call("demo-login", "POST", { role });
+  expect(signedIn.status()).toBe(200);
+  return { client, call };
+}
+test("two approvals from separate donor sessions cannot reserve the same final copy", async ({
+  playwright,
+}) => {
+  const [a, b, x, y] = await Promise.all(
+    ["staff", "staff", "student", "lecturer"].map((role) =>
+      member(playwright.request, role),
+    ),
+  );
+  const post = await a.call("listings", "POST", {
+    title: "Single copy " + Date.now(),
+    description: "A copy for one reader.",
+    location: "Library",
+    category: "Books",
+    condition: "Good",
+    type: "donation",
+    quantity: 1,
+    collection_times: "Friday at noon",
+    instructions: "At the entrance.",
+  });
+  expect(post.status()).toBe(201);
+  const { id } = await post.json();
+  const path = "listings/" + id;
+  try {
+    const requests = await Promise.all(
+      [x, y].map(async (user) =>
+        (await user.call(path + "/requests", "POST")).json(),
+      ),
+    );
+    expect(requests.map((r) => r.status)).toEqual(["pending", "pending"]);
+    const results = await Promise.all(
+      [a, b].map((donor, n) =>
+        donor.call("requests/" + requests[n].id, "PATCH", {
+          action: "approve",
+        }),
+      ),
+    );
+    expect(results.map((r) => r.status()).sort()).toEqual([200, 422]);
+    const approved = results.findIndex((r) => r.status() === 200);
+    const { status, available_quantity } = await (await a.call(path)).json();
+    expect([status, available_quantity]).toEqual(["reserved", 0]);
+    const release = await [x, y][approved].call(
+      "requests/" + requests[approved].id,
+      "PATCH",
+      { action: "cancel" },
+    );
+    expect(release.status()).toBe(200);
+    expect(await (await a.call(path)).json()).toMatchObject({
+      status: "available",
+      available_quantity: 1,
+    });
+    const pending = "requests/" + requests[1 - approved].id;
+    expect(
+      (await a.call(pending, "PATCH", { action: "approve" })).status(),
+    ).toBe(200);
+    expect(
+      (await a.call(pending, "PATCH", { action: "collect" })).status(),
+    ).toBe(200);
+    expect(await (await a.call(path)).json()).toMatchObject({
+      status: "completed",
+      available_quantity: 0,
+    });
+  } finally {
+    const item = await (await a.call(path)).json();
+    if (item.status !== "completed") await a.call(path, "DELETE");
+    await Promise.all([a, b, x, y].map((account) => account.client.dispose()));
+  }
+});
+
+async function signIn(page: Page, name: string) {
+  await page.goto("/");
+  await page.getByRole("button", { name: "Sign in", exact: true }).click();
+  await page.getByRole("button", { name, exact: true }).click();
+  await expect(page.getByRole("searchbox")).toBeVisible();
+}
+test("new messages reach the recipient through a private Reverb subscription", async ({
+  page,
+  playwright,
+}) => {
+  const frames: string[] = [];
+  page.on("websocket", (ws) =>
+    ws.on("framereceived", (frame) => frames.push(frame.payload.toString())),
+  );
+  await signIn(page, "Lecturer");
+  await expect
+    .poll(() =>
+      frames.some(
+        (f) =>
+          f.includes("subscription_succeeded") &&
+          f.includes("private-members."),
+      ),
+    )
+    .toBe(true);
+  const student = await member(playwright.request, "student");
+  try {
+    const [laptop] = await (await student.call("listings?q=laptop")).json();
+    expect(
+      (
+        await student.call("listings/" + laptop.id + "/conversations", "POST", {
+          body: "Is pickup at Room G_102 still convenient?",
+        })
+      ).status(),
+    ).toBe(200);
+    await expect
+      .poll(() =>
+        frames.some(
+          (f) => f.includes('"activity"') && f.includes("private-members."),
+        ),
+      )
+      .toBe(true);
+    expect(frames.every((f) => !f.includes("Room G_102"))).toBe(true);
+    await page.getByRole("button", { name: /notifications,/i }).click();
+    await expect(
+      page
+        .getByRole("dialog")
+        .getByText(/sent a message about.*laptop/i)
+        .first(),
+    ).toBeVisible();
+  } finally {
+    await student.client.dispose();
+  }
+});
+test("only the administrator can open the moderation console", async ({
+  page,
+  playwright,
+}) => {
+  const student = await member(playwright.request, "student");
+  try {
+    expect((await student.client.get("/admin")).status()).toBe(403);
+  } finally {
+    await student.client.dispose();
+  }
+  await signIn(page, "Administrator");
+  await page.goto(backend + "/admin");
+  await expect(page.getByRole("heading", { name: "Moderation" })).toBeVisible();
+  await page.getByText("Members", { exact: true }).first().click();
+  await expect(page.getByText("Dara Sok", { exact: true })).toBeVisible();
+});
+test("sale edits persist and a sold listing leaves active search results", async ({
+  page,
+}) => {
+  await signIn(page, "Lecturer");
+  await page.getByRole("button", { name: "Post item" }).click();
+  const modal = page.getByRole("dialog");
+  const title = "Practice sale " + Date.now();
+  await modal.getByLabel("Title", { exact: true }).fill(title);
+  await modal.getByRole("combobox", { name: "Category" }).selectOption("Books");
+  await modal.getByRole("combobox", { name: "Condition" }).selectOption("New");
+  await modal.getByLabel("Description").fill("Boxed set of workbooks");
+  await modal
+    .getByRole("combobox", { name: "Pickup location" })
+    .selectOption("Library");
+  await modal.getByLabel("Price").fill("0");
+  await modal.getByRole("button", { name: "Publish listing" }).click();
+  await expect(modal.getByLabel("Price")).toBeFocused();
+  await modal.getByLabel("Price").fill("25");
+  await modal.getByRole("button", { name: "Publish listing" }).click();
+  await page.getByRole("heading", { name: title }).click();
+  await modal.getByText("Edit listing").click();
+  await modal.getByLabel("Price").fill("22");
+  await modal.getByText("Save changes").click();
+  await expect(modal.getByText("$22")).toBeVisible();
+  await modal
+    .getByRole("combobox", { name: "Availability" })
+    .selectOption("sold");
+  await expect(
+    modal.getByRole("combobox", { name: "Availability" }),
+  ).toHaveValue("sold");
+  await modal.getByLabel("Close").click();
+  await page.getByRole("button", { name: "Browse" }).click();
+  await expect(page.getByRole("heading", { level: 1 })).toContainText("Campus");
+  await page.getByRole("searchbox").fill(title);
+  await expect(page.getByText("No items match these filters.")).toBeVisible();
+});
+test("another tab switches accounts without showing the previous owner’s listings", async ({
+  page,
+  context,
+}) => {
+  await signIn(page, "Student");
+  await page.getByRole("button", { name: "My listings" }).click();
+  await expect(
+    page.getByRole("heading", { name: "Green canvas backpack" }),
+  ).toBeVisible();
+  const second = await context.newPage();
+  await second.goto("/");
+  await second.getByRole("button", { name: "Account menu" }).click();
+  await second.getByText("Sign out", { exact: true }).click();
+  await expect(
+    page.getByRole("button", { name: "Sign in", exact: true }),
+  ).toBeVisible();
+  await signIn(second, "Lecturer");
+  await expect(
+    page.getByRole("heading", { name: "My listings", exact: true }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("heading", { name: "13-inch silver laptop" }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("heading", { name: "Green canvas backpack" }),
+  ).toHaveCount(0);
+});
+
+test("donor can release an uncollected copy after approval", async ({
+  page,
+  playwright,
+}) => {
+  const student = await member(playwright.request, "student");
+  const staff = await member(playwright.request, "staff");
+  const [book] = await (await student.call("listings?q=Python")).json();
+  const r = await (
+    await student.call("listings/" + book.id + "/requests", "POST")
+  ).json();
+  try {
+    expect(
+      (
+        await staff.call("requests/" + r.id, "PATCH", { action: "approve" })
+      ).status(),
+    ).toBe(200);
+    await signIn(page, "Staff");
+    await page.getByRole("button", { name: "Requests" }).click();
+    const row = page
+      .getByRole("article")
+      .filter({ hasText: "Python programming books" })
+      .filter({ hasText: "Approved" })
+      .first();
+    await row.getByRole("button", { name: "Release copy" }).click();
+    await page
+      .getByRole("dialog")
+      .getByRole("button", { name: "Confirm release" })
+      .click();
+    await expect(
+      page
+        .getByRole("article")
+        .filter({ hasText: "Python programming books" })
+        .first(),
+    ).toContainText("3 available");
+  } finally {
+    await student.call("requests/" + r.id, "PATCH", { action: "cancel" });
+    await Promise.all([student.client.dispose(), staff.client.dispose()]);
+  }
+});
+test("a seller can report a buyer directly from chat", async ({
+  page,
+  playwright,
+}) => {
+  const buyer = await member(playwright.request, "student");
+  const [item] = await (await buyer.call("listings?q=laptop")).json();
+  const chat = await (
+    await buyer.call("listings/" + item.id + "/conversations", "POST", {
+      body: "Is it available?",
+    })
+  ).json();
+  await buyer.client.dispose();
+  await signIn(page, "Lecturer");
+  await page.goto("/#messages/" + chat.id);
+  await page.getByRole("button", { name: "Report member" }).click();
+  const dialog = page.getByRole("dialog");
+  await expect(dialog).toContainText("Dara Sok");
+  await dialog.getByLabel("Reason").fill("Test report for review");
+  const response = page.waitForResponse(
+    (r) => r.url().endsWith("/api/reports") && r.request().method() === "POST",
+  );
+  await dialog.getByText("Submit report").click();
+  expect((await response).status()).toBe(201);
+  await expect(dialog).toHaveCount(0);
+});
+test("filtering by free book and pickup location narrows results, then clearing restores the catalog", async ({
+  page,
+}) => {
+  await signIn(page, "Student");
+  await page.getByRole("button", { name: "Free", exact: true }).click();
+  await page.getByRole("button", { name: "Filters", exact: true }).click();
+  const dialog = page.getByRole("dialog");
+  await dialog
+    .getByRole("combobox", { name: "Category" })
+    .selectOption("Books");
+  await dialog
+    .getByRole("combobox", { name: "Pickup location" })
+    .selectOption("DCS Room");
+  await dialog.getByRole("button", { name: "Apply filters" }).click();
+  await expect(page.getByRole("article")).toHaveCount(1);
+  await expect(page.getByRole("article")).toContainText(
+    "Python programming books",
+  );
+  await page.getByRole("searchbox").fill("laptop");
+  await page.getByText("Clear search and filters").click();
+  await expect(
+    page.getByRole("heading", { name: "13-inch silver laptop" }),
+  ).toBeVisible();
+});

@@ -1,0 +1,401 @@
+import { useEffect, useState } from "react";
+import {
+  Search,
+  SlidersHorizontal,
+  MapPin,
+  Heart,
+  ChevronDown,
+  X,
+  ImageOff,
+  ArrowDownUp,
+} from "lucide-react";
+import Image from "next/image";
+import { motion } from "motion/react";
+import {
+  type Listing,
+  type Options,
+  http,
+  price,
+  useAction,
+  useResource,
+} from "@/lib/api";
+import { Modal, State } from "./ui/shared";
+import { Button } from "./ui/button";
+
+export function Photo({ src, title }: { src?: string; title: string }) {
+  const [failed, setFailed] = useState(false);
+  // Keep the session cookie on the direct media request. Never let a public image optimizer cache member photos.
+  return src && !failed ? (
+    <Image
+      alt={title}
+      src={src}
+      fill
+      unoptimized
+      className="object-cover"
+      onError={() => setFailed(true)}
+    />
+  ) : (
+    <div className="grid place-items-center size-full bg-mint text-forest">
+      <ImageOff size={30} />
+    </div>
+  );
+}
+export function Save({ item }: { item: Listing }) {
+  const save = useAction(() =>
+    http.request({
+      method: item.saved ? "DELETE" : "POST",
+      url: "/listings/" + item.id + "/favorite",
+    }),
+  );
+  return (
+    <Button
+      variant="ghost"
+      size="icon"
+      aria-pressed={item.saved}
+      aria-label={(item.saved ? "Unsave " : "Save ") + item.title}
+      onClick={() => save.mutate()}
+      disabled={save.isPending}
+      className="save"
+    >
+      <Heart
+        strokeWidth={2}
+        size={20}
+        fill={item.saved ? "currentColor" : "none"}
+      />
+    </Button>
+  );
+}
+export function Select({
+  name,
+  label,
+  options,
+  initial,
+  empty,
+}: {
+  name: string;
+  label: string;
+  options: string[];
+  initial?: string;
+  empty?: string;
+}) {
+  return (
+    <label className="field">
+      {label}
+      <select name={name} defaultValue={initial || ""} required={!empty}>
+        <option value="" disabled={!empty}>
+          {empty || "Choose " + label.toLowerCase()}
+        </option>
+        {options.map((s) => (
+          <option key={s}>{s}</option>
+        ))}
+      </select>
+    </label>
+  );
+}
+export const conditions = ["New", "Like new", "Good", "Fair"];
+const clear = {
+  category: "",
+  location: "",
+  condition: "",
+  min_price: "",
+  max_price: "",
+};
+type Filters = typeof clear;
+function FilterDialog({
+  value,
+  apply,
+  close,
+}: {
+  value: Filters;
+  apply: (f: Filters) => void;
+  close: () => void;
+}) {
+  const options = useResource<Options>("/options");
+  const [invalid, setInvalid] = useState(false);
+  return (
+    <Modal title="Filters" close={close}>
+      {!options.data ? (
+        <State query={options} />
+      ) : (
+        <form
+          className="space-y-4"
+          onSubmit={(e) => {
+            e.preventDefault();
+            const f = Object.fromEntries(
+              new FormData(e.currentTarget),
+            ) as Filters;
+            if (f.max_price && Number(f.min_price) > Number(f.max_price)) {
+              setInvalid(true);
+              return;
+            }
+            apply(f);
+          }}
+        >
+          <Select
+            name="category"
+            label="Category"
+            empty="All categories"
+            options={options.data.categories}
+            initial={value.category}
+          />
+          <Select
+            name="location"
+            label="Pickup location"
+            empty="All locations"
+            options={options.data.locations}
+            initial={value.location}
+          />
+          <Select
+            name="condition"
+            label="Condition"
+            empty="Any condition"
+            options={conditions}
+            initial={value.condition}
+          />
+          <div className="grid grid-cols-2 gap-3">
+            <label className="field">
+              Min price
+              <input
+                name="min_price"
+                type="number"
+                min="0"
+                step=".01"
+                placeholder="0"
+                defaultValue={value.min_price}
+              />
+            </label>
+            <label className="field">
+              Max price
+              <input
+                name="max_price"
+                type="number"
+                min="0"
+                step=".01"
+                placeholder="Any"
+                defaultValue={value.max_price}
+              />
+            </label>
+          </div>
+          <p className="text-sm text-muted">
+            Prices use the amount listed in USD or KHR, without currency
+            conversion.
+          </p>
+          {invalid && (
+            <p className="error" role="alert">
+              Maximum price must be at least the minimum price.
+            </p>
+          )}
+          <div className="flex justify-between">
+            <Button type="button" variant="ghost" onClick={() => apply(clear)}>
+              Reset
+            </Button>
+            <Button>Apply filters</Button>
+          </div>
+        </form>
+      )}
+    </Modal>
+  );
+}
+export function Browse({
+  scope,
+  openItem,
+}: {
+  scope: "browse" | "mine" | "saved";
+  openItem: (id: number) => void;
+}) {
+  const [query, setQuery] = useState("");
+  const [term, setTerm] = useState("");
+  const [type, setType] = useState("");
+  const [filters, setFilters] = useState(clear);
+  const [sort, setSort] = useState("newest");
+  const [show, setShow] = useState(false);
+  const count = Object.values(filters).filter(Boolean).length;
+  useEffect(() => {
+    const handle = setTimeout(() => setTerm(query.trim()), 240);
+    return () => clearTimeout(handle);
+  }, [query]);
+  const params = new URLSearchParams({ sort });
+  for (const [name, value] of Object.entries({
+    ...filters,
+    type,
+    q: term,
+    scope: scope === "browse" ? "" : scope,
+  }))
+    if (value) params.set(name, value);
+  const listings = useResource<Listing[]>("/listings?" + params, true, 30000);
+  const reset = () => {
+    setFilters(clear);
+    setType("");
+    setQuery("");
+    setTerm("");
+  };
+  return (
+    <>
+      <div
+        className={
+          "search-heading " + (scope === "browse" ? "browse-heading" : "")
+        }
+      >
+        {scope === "browse" && (
+          <h1 className="page-title">
+            Campus <em>marketplace</em>
+          </h1>
+        )}
+        <div className="search-input">
+          <Search size={21} />
+          <input
+            type="search"
+            maxLength={120}
+            value={query}
+            placeholder="Search for books, electronics, and more"
+            aria-label="Search listings"
+            onChange={(e) => setQuery(e.target.value)}
+          />
+          {query && (
+            <button aria-label="Clear search" onClick={() => setQuery("")}>
+              <X size={19} />
+            </button>
+          )}
+        </div>
+      </div>
+      <div className="tools">
+        <div className="pills">
+          {[
+            ["", "All items"],
+            ["sale", "For sale"],
+            ["donation", "Free"],
+          ].map(([value, label]) => (
+            <Button
+              key={value}
+              variant={type === value ? "default" : "ghost"}
+              aria-pressed={type === value}
+              onClick={() => setType(value)}
+            >
+              {label}
+            </Button>
+          ))}
+        </div>
+        <div className="flex gap-3 items-center">
+          <Button
+            variant={count ? "secondary" : "outline"}
+            onClick={() => setShow(true)}
+          >
+            <SlidersHorizontal size={17} />
+            Filters{count ? " (" + count + ")" : ""}
+          </Button>
+          <label className="sort">
+            <ArrowDownUp size={16} />
+            <select
+              aria-label="Sort listings"
+              value={sort}
+              onChange={(e) => setSort(e.target.value)}
+            >
+              <option value="newest">Newest first</option>
+              <option value="price_asc">Lowest price</option>
+              <option value="price_desc">Highest price</option>
+            </select>
+            <ChevronDown size={15} />
+          </label>
+        </div>
+      </div>
+      {count > 0 && (
+        <div className="flex flex-wrap gap-2 pb-5">
+          {Object.entries(filters).map(
+            ([key, v]) =>
+              v && (
+                <Button
+                  key={key}
+                  variant="secondary"
+                  size="sm"
+                  onClick={() => setFilters({ ...filters, [key]: "" })}
+                >
+                  {key === "min_price"
+                    ? "Min "
+                    : key === "max_price"
+                      ? "Max "
+                      : ""}
+                  {v} <X size={14} />
+                </Button>
+              ),
+          )}
+        </div>
+      )}
+      {listings.data?.length ? (
+        <motion.section
+          className="listings"
+          aria-label="Listings"
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          transition={{ duration: 0.18 }}
+        >
+          {listings.data.map((item) => (
+            <article key={item.id} className="listing-card">
+              <div className="photo">
+                <Photo src={item.photos[0]} title={item.title} />
+              </div>
+              <div className="card-desc">
+                <div className="flex justify-between gap-2 items-center">
+                  <strong className="price">{price(item)}</strong>
+                  <span className="text-xs text-muted font-semibold">
+                    {item.condition}
+                  </span>
+                </div>
+                <h2>
+                  <button
+                    className="full-hit"
+                    onClick={() => openItem(item.id)}
+                  >
+                    {item.title}
+                  </button>
+                </h2>
+                <div className="flex items-center gap-1 text-sm text-muted">
+                  <MapPin size={15} />
+                  {item.location}
+                  {item.type === "donation" && item.status === "available" && (
+                    <span> · {item.available_quantity} left</span>
+                  )}
+                </div>
+              </div>
+              {item.status !== "available" && (
+                <span className="badge status">{item.status}</span>
+              )}
+              {["available", "reserved"].includes(item.status) && (
+                <Save item={item} />
+              )}
+            </article>
+          ))}
+        </motion.section>
+      ) : (
+        <div className="text-center">
+          <State
+            query={listings}
+            empty={
+              count || type || term
+                ? "No items match these filters."
+                : scope === "saved"
+                  ? "Tap the heart on a listing to save it here."
+                  : scope === "mine"
+                    ? "Your sale and donation posts will appear here."
+                    : "No listings are available yet."
+            }
+          />
+          {!listings.isPending && !!(count || type || term) && (
+            <Button onClick={reset} variant="outline">
+              Clear search and filters
+            </Button>
+          )}
+        </div>
+      )}
+      {show && (
+        <FilterDialog
+          close={() => setShow(false)}
+          value={filters}
+          apply={(next) => {
+            setFilters(next);
+            setShow(false);
+          }}
+        />
+      )}
+    </>
+  );
+}
