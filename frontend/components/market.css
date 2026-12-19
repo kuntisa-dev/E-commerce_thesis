@@ -19,7 +19,6 @@
 .search-heading,
 .member,
 .composer,
-.request,
 .inbox aside button {
   display: flex;
   align-items: center;
@@ -94,11 +93,6 @@
   background: #e7f0dd;
   padding: 42px 3.4%;
   border-radius: 24px;
-}
-.page-title em {
-  font-family: "Fraunces Variable", serif;
-  font-weight: 600;
-  color: var(--color-forest);
 }
 .search-input {
   border: 1px solid #bbcbbd;
@@ -344,11 +338,22 @@ input[type="search"]::-webkit-search-cancel-button {
   flex-shrink: 0;
 }
 .request {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
   padding: 18px;
   background: white;
   border: 1px solid var(--color-line);
   border-radius: 18px;
   gap: 20px;
+}
+.request > .pickup {
+  margin-top: 0;
+  grid-column: 2 / -1;
+}
+.request-actions {
+  grid-column: 3;
+  grid-row: 1;
 }
 .request-photo {
   width: 118px;
@@ -362,7 +367,7 @@ input[type="search"]::-webkit-search-cancel-button {
   overflow-wrap: anywhere;
   width: 100%;
 }
-.notice:hover {
+button.notice:hover {
   color: var(--color-forest);
 }
 .inbox {
@@ -467,11 +472,13 @@ input[type="search"]::-webkit-search-cancel-button {
     scroll-margin-bottom: 90px;
   }
   .request {
-    flex-wrap: wrap;
+    grid-template-columns: auto minmax(0, 1fr);
     gap: 13px;
   }
-  .request > div:last-child {
-    width: 100%;
+  .request > .pickup,
+  .request-actions {
+    grid-column: 1 / -1;
+    grid-row: auto;
   }
 }
 @media (max-width: 760px) {

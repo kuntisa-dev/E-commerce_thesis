@@ -10,19 +10,24 @@ import {
   useAction,
   errorText,
 } from "@/lib/api";
+import { CategorySuggestion } from "./category-suggestion";
 import { Button } from "./ui/button";
 import { Modal, State } from "./ui/shared";
 import { conditions, Photo, Select } from "./browse";
 
 export function ListingForm({
   listing,
+  suggestions,
   close,
   published,
 }: {
   listing: Listing | null;
+  suggestions: boolean;
   close: () => void;
   published: () => void;
 }) {
+  const [title, setTitle] = useState(listing?.title ?? "");
+  const [category, setCategory] = useState(listing?.category ?? "");
   const [type, setType] = useState(listing?.type || "sale");
   const [files, setFiles] = useState<File[]>([]);
   const [previews, setPreviews] = useState<string[]>([]);
@@ -154,18 +159,28 @@ export function ListingForm({
             Title
             <input
               name="title"
-              defaultValue={listing?.title}
+              value={title}
+              onChange={(event) => setTitle(event.target.value)}
               maxLength={120}
               required
               placeholder="What are you listing?"
             />
           </label>
+          {suggestions && (
+            <CategorySuggestion
+              title={title}
+              listingId={listing?.id}
+              options={options.data}
+              choose={setCategory}
+            />
+          )}
           <div className="grid sm:grid-cols-2 gap-4">
             <Select
               name="category"
               label="Category"
               options={options.data.categories}
-              initial={listing?.category}
+              value={options.data.categories.includes(category) ? category : ""}
+              onChange={setCategory}
             />
             <Select
               name="condition"

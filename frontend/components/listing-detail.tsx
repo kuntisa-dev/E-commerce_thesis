@@ -11,6 +11,7 @@ import {
 import { toast } from "sonner";
 import {
   type Listing,
+  type Chat,
   type User,
   type RequestItem,
   http,
@@ -22,6 +23,7 @@ import {
 import { Modal, State, Avatar } from "./ui/shared";
 import { Button } from "./ui/button";
 import { Photo, Save } from "./browse";
+import { PickupSummary } from "./pickup";
 import { ChatForm } from "./chat-form";
 
 type Details = {
@@ -43,11 +45,17 @@ export function ListingDetail({
   const query = useResource<Listing>("/listings/" + id, true, 15000);
   const item = query.data;
   const [index, setIndex] = useState(0);
+  const [appealing, setAppealing] = useState(false);
   const [report, setReport] = useState(false);
   const [message, setMessage] = useState(false);
   const [confirm, setConfirm] = useState(false);
   const own = item?.owner.id === user.id;
   const donation = item?.type === "donation";
+  const threads = useResource<Chat[]>("/conversations", !!item && !own, 15000);
+  const contact = threads.data?.find(
+    (c) =>
+      c.other.id === item?.owner.id && (c.blocked_by_me || c.listing_id === id),
+  );
   const incoming = useResource<RequestItem[]>(
     "/requests",
     !!item && donation,
@@ -57,9 +65,16 @@ export function ListingDetail({
     (r) =>
       r.listing.id === id &&
       r.requester.id === user.id &&
-      ["pending", "approved"].includes(r.status),
+      ["pending", "approved", "paused"].includes(r.status),
   );
   const path = "/listings/" + id;
+  const appeal = useAction(
+    (reason: string) => http.post(path + "/appeal", { reason }),
+    () => {
+      setAppealing(false);
+      toast.success("Review requested");
+    },
+  );
   const withdraw = useAction(
     () => http.delete(path),
     () => {
@@ -89,7 +104,32 @@ export function ListingDetail({
     return (
       <Report person={item.owner} item={item} back={() => setReport(false)} />
     );
-  const open = ["available", "reserved"].includes(item.status);
+  const removed = item.moderation_status === "removed";
+  const open = !removed && ["available", "reserved"].includes(item.status);
+  if (appealing && item.can_appeal)
+    return (
+      <Modal title="Request a review" close={() => setAppealing(false)}>
+        <form
+          className="space-y-4"
+          onSubmit={(event) => {
+            event.preventDefault();
+            appeal.mutate(
+              String(new FormData(event.currentTarget).get("reason")).trim(),
+            );
+          }}
+        >
+          <p className="wrap-anywhere">
+            Explain why you think the removal of <strong>{item.title}</strong>{" "}
+            was a mistake.
+          </p>
+          <label className="field">
+            Reason
+            <textarea required name="reason" rows={4} maxLength={2000} />
+          </label>
+          <Button disabled={appeal.isPending}>Submit appeal</Button>
+        </form>
+      </Modal>
+    );
   const shown = item.photos[index] || item.photos[0];
   return (
     <Modal wide title={item.title} close={close}>
@@ -132,6 +172,9 @@ export function ListingDetail({
         <div className="space-y-4">
           <div className="flex items-center gap-3 flex-wrap">
             <strong className="price text-3xl">{price(item)}</strong>
+            {removed && (
+              <span className="badge bg-amber-100 text-amber-900">Removed</span>
+            )}
             <span className="badge">
               {donation && open
                 ? item.available_quantity + " available"
@@ -144,30 +187,47 @@ export function ListingDetail({
           <p className="wrap-anywhere whitespace-pre-wrap">
             {item.description}
           </p>
-          <div className="pickup">
-            <p>
-              <MapPin size={17} />
-              {item.location}
-            </p>
-            {donation && (
+          {(!active || active.status === "pending") && (
+            <div className="pickup">
               <p>
-                <Clock size={17} />
-                {item.collection_times}
+                <MapPin size={17} />
+                {item.location}
               </p>
-            )}
-            {item.instructions && (
-              <p>
-                <CheckCircle2 size={17} />
-                {item.instructions}
-              </p>
-            )}
-          </div>
+              {donation && (
+                <p>
+                  <Clock size={17} />
+                  {item.collection_times}
+                </p>
+              )}
+              {item.instructions && (
+                <p>
+                  <CheckCircle2 size={17} />
+                  {item.instructions}
+                </p>
+              )}
+            </div>
+          )}
           {own ? (
             <div className="space-y-3">
+              {removed && (
+                <>
+                  <p>This listing is hidden from the marketplace.</p>
+                  {item.can_appeal && (
+                    <Button onClick={() => setAppealing(true)}>
+                      Request review
+                    </Button>
+                  )}
+                </>
+              )}
               {donation ? (
-                <Button onClick={requests}>View requests</Button>
+                <Button
+                  variant={removed ? "outline" : "default"}
+                  onClick={requests}
+                >
+                  View requests
+                </Button>
               ) : (
-                !["removed", "withdrawn"].includes(item.status) && (
+                open && (
                   <label className="field">
                     Availability
                     <select
@@ -224,19 +284,27 @@ export function ListingDetail({
               <>
                 {donation &&
                   (active ? (
-                    <div className="flex flex-wrap gap-1 items-center">
-                      <strong className="text-forest">
-                        Request {active.status}
-                      </strong>
-                      <Button
-                        variant="ghost"
-                        size="sm"
-                        disabled={cancel.isPending}
-                        onClick={() => cancel.mutate()}
-                      >
-                        Cancel request
-                      </Button>
-                    </div>
+                    <>
+                      <div className="flex flex-wrap gap-1 items-center">
+                        <strong className="text-forest">
+                          Request {active.status}
+                        </strong>
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          disabled={cancel.isPending}
+                          onClick={() => cancel.mutate()}
+                        >
+                          Cancel request
+                        </Button>
+                      </div>
+                      <PickupSummary request={active} />
+                      {active.status === "paused" && (
+                        <Button variant="secondary" onClick={requests}>
+                          View pickup options
+                        </Button>
+                      )}
+                    </>
                   ) : (
                     <Button
                       className="w-full"
@@ -253,7 +321,15 @@ export function ListingDetail({
                         : "All copies reserved"}
                     </Button>
                   ))}
-                {message ? (
+                {contact && !contact.can_message ? (
+                  <Button
+                    variant="outline"
+                    className="w-full"
+                    onClick={() => openChat(contact.id)}
+                  >
+                    View conversation
+                  </Button>
+                ) : message ? (
                   <ChatForm listing={id} openChat={openChat} />
                 ) : (
                   <Button
@@ -290,6 +366,7 @@ export function Report({
         target_type,
         target_id: item && target_type === "listing" ? item.id : person.id,
         reason: form.get("reason"),
+        details: form.get("details") || undefined,
       });
     },
     () => {
@@ -319,10 +396,22 @@ export function Report({
             name="reason"
             required
             maxLength={2000}
-            rows={5}
+            rows={2}
             placeholder="Describe what happened for the moderators."
           />
         </label>
+        <label className="field">
+          Additional details (optional)
+          <textarea
+            name="details"
+            rows={3}
+            maxLength={4000}
+            placeholder="Add any context that could help the reviewer."
+          />
+        </label>
+        <p className="text-sm text-muted">
+          Moderators see what you submit here. Chat history stays private.
+        </p>
         <Button disabled={report.isPending}>Submit report</Button>
       </form>
     </Modal>

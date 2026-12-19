@@ -16,7 +16,7 @@ import {
 import { toast } from "sonner";
 import {
   type Listing,
-  type User,
+  type Member,
   type Notice,
   http,
   server,
@@ -50,8 +50,12 @@ function parseHash() {
 export default function Market({
   user,
   logout,
+  suggestions,
+  refreshSession,
 }: {
-  user: User;
+  user: Member;
+  suggestions: boolean;
+  refreshSession: () => Promise<number | undefined>;
   logout: () => Promise<void>;
 }) {
   const [{ page, id }, setRoute] = useState(parseHash);
@@ -64,7 +68,7 @@ export default function Market({
     mutationFn: logout,
     onError: (e) => toast.error(errorText(e)),
   });
-  useLiveUpdates(user.id);
+  useLiveUpdates(user.id, refreshSession);
   useEffect(() => {
     function route() {
       setRoute(parseHash());
@@ -141,7 +145,7 @@ export default function Market({
                       {user.role} · {user.department}
                     </div>
                   </div>
-                  {user.is_admin && (
+                  {user.panel_access && (
                     <Dropdown.Item asChild>
                       <a
                         href={server + "/admin"}
@@ -149,7 +153,7 @@ export default function Market({
                         rel="noreferrer"
                       >
                         <ShieldCheck size={18} />
-                        Moderation <ArrowUpRight size={16} />
+                        Management System <ArrowUpRight size={16} />
                       </a>
                     </Dropdown.Item>
                   )}
@@ -184,6 +188,7 @@ export default function Market({
       {editing !== undefined ? (
         <ListingForm
           listing={editing}
+          suggestions={suggestions}
           close={() => setEditing(undefined)}
           published={() => go("mine")}
         />
@@ -215,24 +220,39 @@ export default function Market({
             </Button>
           )}
           {notices.data?.length ? (
-            notices.data.map((note) => (
-              <button
-                className="notice"
-                key={note.id}
-                onClick={() => {
-                  if (note.conversation_id)
-                    go("messages", note.conversation_id);
-                  else go("requests");
-                }}
-              >
-                <span className={!note.read_at ? "font-bold" : ""}>
-                  {note.body}
-                </span>
-                <span className="block text-muted text-sm mt-1">
-                  {stamp(note.created_at)}
-                </span>
-              </button>
-            ))
+            notices.data.map((note) => {
+              const content = (
+                <>
+                  <span className={!note.read_at ? "font-bold" : ""}>
+                    {note.body}
+                  </span>
+                  <span className="block text-muted text-sm mt-1">
+                    {stamp(note.created_at)}
+                  </span>
+                </>
+              );
+              if (!note.conversation_id && !note.action)
+                return (
+                  <div key={note.id} className="notice">
+                    {content}
+                  </div>
+                );
+              return (
+                <button
+                  key={note.id}
+                  className="notice"
+                  onClick={() => {
+                    if (note.conversation_id)
+                      go("messages", note.conversation_id);
+                    else if (note.action === "mine")
+                      go("mine", note.listing_id ?? undefined);
+                    else go("requests");
+                  }}
+                >
+                  {content}
+                </button>
+              );
+            })
           ) : (
             <State query={notices} empty="You’re all caught up." />
           )}

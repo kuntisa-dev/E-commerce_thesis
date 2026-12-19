@@ -1,0 +1,462 @@
+import { test, expect, type Page } from "@playwright/test";
+
+test.use({ timezoneId: "America/Chicago" });
+
+// Exercise the browser against deterministic private states without changing
+// campus settings or removing anyone's posts in the shared demo database.
+const me = {
+  id: 10,
+  name: "Dara Sok",
+  role: "student",
+  department: "Architecture",
+};
+const other = {
+  id: 11,
+  name: "Malis Chan",
+  role: "staff",
+  department: "Library Services",
+};
+const created_at = "2030-11-01T00:45:00Z";
+const book = {
+  id: 12,
+  title: "Introduction to Python",
+  owner: me,
+  type: "donation",
+  category: "Books",
+  description: "Three copies",
+  condition: "Good",
+  status: "reserved",
+  moderation_status: "visible",
+  can_appeal: false,
+  quantity: 3,
+  price: null,
+  currency: null,
+  available_quantity: 0,
+  saved: false,
+  photos: [],
+  location: "DCS Room",
+  collection_times: "Monday afternoons",
+  instructions: null,
+  created_at,
+};
+const paused = {
+  id: 22,
+  listing: book,
+  requester: other,
+  status: "paused",
+  created_at,
+  location: book.location,
+  collection_times: book.collection_times,
+  deadline_at: null,
+  pause_reason: "Room closed",
+  can_accept: false,
+  can_propose: true,
+  proposal: null,
+};
+const session = {
+  user: { ...me, panel_access: false },
+  demo: true,
+  category_suggestions: true,
+};
+const options = {
+  categories: ["Books", "Other"],
+  locations: ["Library"],
+  category_ids: { Books: 5, Other: 2 },
+};
+const api = "http://127.0.0.1:8000/api/";
+async function fixtures(page: Page, data: Record<string, unknown> = {}) {
+  const records: Record<string, unknown> = {
+    session,
+    options,
+    notifications: [],
+    listings: [],
+    ...data,
+  };
+  await page.route(api + "**", async (route) => {
+    const request = route.request();
+    const key = new URL(request.url()).pathname.slice(5);
+    if (request.method() === "GET" && key in records)
+      return route.fulfill({ json: records[key] });
+    return route.fulfill({ status: 403, json: { message: "Unavailable" } });
+  });
+}
+function button(page: Page, name: string) {
+  return page.getByRole("button", { name, exact: true });
+}
+test("failed verification stays on login and allows a retry without showing private content", async ({
+  page,
+}) => {
+  await fixtures(page, { session: { ...session, user: null } });
+  await page.route("**/sanctum/csrf-cookie", (route) =>
+    route.fulfill({ status: 204 }),
+  );
+  await page.goto("/home");
+  await expect(page).toHaveURL("/login");
+  await page.getByRole("button", { name: "Student" }).click();
+  await expect(page.getByText("Unavailable")).toBeVisible();
+  await expect(page).toHaveURL("/login");
+  await expect(page.getByRole("button", { name: "Student" })).toBeEnabled();
+  await expect(page.getByRole("searchbox")).toHaveCount(0);
+});
+test("management link follows the signed-in member's panel permission", async ({
+  page,
+}) => {
+  for (const panel_access of [true, false]) {
+    await fixtures(page, {
+      session: { ...session, user: { ...me, panel_access } },
+    });
+    await page.goto("/");
+    await expect(page).toHaveURL("/home");
+    await page.getByRole("button", { name: /Account menu/ }).click();
+    await expect(
+      page.getByRole("menuitem", { name: "Management System" }),
+    ).toHaveCount(panel_access ? 1 : 0);
+  }
+});
+test("category preview sends reviewed text only, allows dismissal, acceptance and manual correction", async ({
+  page,
+}) => {
+  await fixtures(page);
+  const sent: unknown[] = [];
+  await page.route(api + "category-suggestion", (route) => {
+    sent.push(route.request().postDataJSON());
+    return route.fulfill({ json: { category: "Books", category_id: 5 } });
+  });
+  await page.goto("/");
+  await button(page, "Post item").click();
+  const category = page.getByRole("combobox", { name: "Category" });
+  await category.selectOption("Other");
+  await page.getByLabel("Title", { exact: true }).fill("Python textbook");
+  await page
+    .getByLabel("Description")
+    .fill("Contact me at private@example.com");
+  await button(page, "Suggest category").click();
+  const preview = page.getByLabel("Text to review");
+  await expect(preview).toHaveValue("Python textbook");
+  await preview.fill("Python textbook, 3rd edition");
+  expect(sent).toHaveLength(0);
+  await button(page, "Get suggestion").click();
+  await button(page, "Dismiss").click();
+  await expect(category).toHaveValue("Other");
+  expect(sent).toEqual([{ text: "Python textbook, 3rd edition" }]);
+  await button(page, "Suggest category").click();
+  await button(page, "Get suggestion").click();
+  await button(page, "Use Books").click();
+  await expect(category).toHaveValue("Books");
+  await category.selectOption("Other");
+  await expect(page.getByLabel("Description")).toHaveValue(
+    "Contact me at private@example.com",
+  );
+});
+test("invalid suggestions and private text leave the draft and manual category intact", async ({
+  page,
+}) => {
+  await fixtures(page);
+  await page.route(api + "category-suggestion", (route) =>
+    route.fulfill({ json: { category: "Books", category_id: 2 } }),
+  );
+  await page.goto("/");
+  await button(page, "Post item").click();
+  await page.getByLabel("Title", { exact: true }).fill("Python textbook");
+  await button(page, "Suggest category").click();
+  const preview = page.getByLabel("Text to review");
+  await preview.fill("Email me at student@example.com");
+  await expect(button(page, "Get suggestion")).toBeDisabled();
+  await preview.fill("Python textbook");
+  await button(page, "Get suggestion").click();
+  await expect(page.getByRole("dialog")).toContainText(
+    /suggestion unavailable/i,
+  );
+  await expect(page.getByLabel("Title", { exact: true })).toHaveValue(
+    "Python textbook",
+  );
+  await page.getByRole("combobox", { name: "Category" }).selectOption("Other");
+});
+test("a removed owner listing offers an appeal without an edit action", async ({
+  page,
+}) => {
+  const listing = { ...book, moderation_status: "removed", can_appeal: true };
+  await fixtures(page, {
+    listings: [listing],
+    "listings/12": listing,
+    requests: [],
+  });
+  await page.goto("/");
+  await button(page, "My listings").click();
+  await expect(page.getByRole("article")).toContainText(/removed/i);
+  await button(page, book.title).click();
+  await expect(button(page, "Edit listing")).toHaveCount(0);
+  await button(page, "Request review").click();
+  await page.getByLabel("Reason").fill("The photos show the correct edition.");
+  const appeal = page.waitForRequest(api + "listings/12/appeal");
+  await button(page, "Submit appeal").click();
+  expect((await appeal).postDataJSON()).toEqual({
+    reason: "The photos show the correct edition.",
+  });
+});
+test("donor reschedules a paused pickup in Cambodia time even in another time zone", async ({
+  page,
+}) => {
+  await fixtures(page, { requests: [paused] });
+  await page.goto("/");
+  await button(page, "Requests").click();
+  const row = page.getByRole("article");
+  await expect(row).toContainText("Room closed");
+  await expect(button(page, "Mark collected")).toHaveCount(0);
+  await button(page, "Propose pickup").click();
+  await page.getByLabel("Pickup location").selectOption("Library");
+  await page.getByLabel("Collection times").fill("10 am to noon");
+  await page.getByLabel(/deadline/i).fill("2030-11-02T12:00");
+  const action = page.waitForRequest(api + "requests/22");
+  await button(page, "Send proposal").click();
+  expect((await action).postDataJSON()).toEqual({
+    action: "propose",
+    location: "Library",
+    collection_times: "10 am to noon",
+    deadline_at: "2030-11-02T05:00:00.000Z",
+  });
+});
+test("recipient reviews the proposed room and time before accepting or cancelling", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 320, height: 690 });
+  const proposal = {
+    location: "Library",
+    collection_times: "10 am to noon",
+    deadline_at: "2030-11-02T05:00:00Z",
+  };
+  await fixtures(page, {
+    requests: [
+      {
+        ...paused,
+        listing: { ...book, owner: other },
+        requester: me,
+        can_propose: false,
+        can_accept: true,
+        proposal,
+      },
+    ],
+  });
+  await page.goto("/");
+  await button(page, "Requests").click();
+  const row = page.getByRole("article");
+  await expect(row).toContainText("Library");
+  await expect(row).toContainText("12:00 PM");
+  await expect(row).toContainText("Cambodia time");
+  await expect(button(page, "Cancel request")).toBeVisible();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(
+    320,
+  );
+  const action = page.waitForRequest(api + "requests/22");
+  await button(page, "Accept pickup").click();
+  expect((await action).postDataJSON()).toEqual({ action: "accept", proposal });
+});
+
+test("closed conversations retain history, reporting, status and block controls", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 375, height: 812 });
+  const chat = {
+    id: 42,
+    listing_id: 12,
+    title: book.title,
+    other,
+    last_message: "See you Friday",
+    updated_at: created_at,
+    status: "sold",
+    can_message: false,
+    blocked_by_me: false,
+  };
+  await fixtures(page, {
+    conversations: [chat],
+    "conversations/42/messages": [
+      { id: 100, sender_id: 11, body: chat.last_message, created_at },
+    ],
+  });
+  await page.goto("/");
+  await button(page, "Messages").click();
+  await page.getByLabel("Conversations").getByRole("button").click();
+  await expect(page.getByRole("log")).toContainText("See you Friday");
+  await expect(page.getByText("sold", { exact: true })).toBeVisible();
+  await expect(button(page, "Send message")).toHaveCount(0);
+  await expect(button(page, "Report member")).toBeVisible();
+  const block = page.waitForRequest(api + "blocks/11");
+  await button(page, "Block member").click();
+  expect((await block).method()).toBe("PUT");
+});
+test("no demo sign-in appears when verification is unavailable", async ({
+  page,
+}) => {
+  await fixtures(page, {
+    session: { user: null, demo: false, category_suggestions: false },
+  });
+  await page.goto("/login");
+  await expect(button(page, "Try again")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Student" })).toHaveCount(0);
+});
+test("a removal notice opens the owner's appeal instead of donation requests", async ({
+  page,
+}) => {
+  const listing = { ...book, moderation_status: "removed", can_appeal: true };
+  await fixtures(page, {
+    listings: [listing],
+    "listings/12": listing,
+    requests: [],
+    notifications: [
+      {
+        id: 8,
+        action: "mine",
+        body: "Your item was removed",
+        listing_id: 12,
+        conversation_id: null,
+        read_at: null,
+        created_at,
+      },
+    ],
+  });
+  await page.goto("/home");
+  await page.getByRole("button", { name: /Notifications/ }).click();
+  await page.getByText("Your item was removed").click();
+  await expect(button(page, "Request review")).toBeVisible();
+});
+test("contact identifiers in Khmer or English cannot be submitted for a suggestion", async ({
+  page,
+}) => {
+  await fixtures(page);
+  await page.goto("/home");
+  await button(page, "Post item").click();
+  await button(page, "Suggest category").click();
+  for (const input of [
+    "NU-12345",
+    "ទូរស័ព្ទ ០១២៣៤",
+    "demo-student",
+    "campus.edu",
+  ]) {
+    await page.getByLabel("Text to review").fill(input);
+    await expect(button(page, "Get suggestion")).toBeDisabled();
+  }
+});
+test("approved pickup uses the agreed room even after the listing changes", async ({
+  page,
+}) => {
+  const listing = { ...book, owner: other };
+  await fixtures(page, {
+    listings: [listing],
+    "listings/12": listing,
+    conversations: [],
+    requests: [
+      {
+        ...paused,
+        status: "approved",
+        requester: me,
+        listing,
+        location: "Library",
+        pause_reason: null,
+        can_propose: false,
+        deadline_at: "2030-11-02T05:00:00Z",
+      },
+    ],
+  });
+  await page.goto("/home");
+  await button(page, listing.title).click();
+  await expect(page.getByRole("dialog")).toContainText("Library");
+  await expect(page.getByRole("dialog")).not.toContainText("DCS Room");
+});
+test("rejoining the private channel checks membership and fetches missed messages and notices", async ({
+  page,
+}) => {
+  const chat = {
+    id: 42,
+    listing_id: 12,
+    title: book.title,
+    other,
+    last_message: "See you Friday",
+    updated_at: created_at,
+    status: "available",
+    can_message: true,
+    blocked_by_me: false,
+  };
+  const messages = [
+    { id: 100, sender_id: 11, body: chat.last_message, created_at },
+  ];
+  const notifications: unknown[] = [];
+  await fixtures(page, {
+    conversations: [chat],
+    "conversations/42/messages": messages,
+    notifications,
+  });
+  await page.route(api + "broadcasting/auth", (route) =>
+    route.fulfill({ json: { auth: "local:fixture" } }),
+  );
+  let joins = 0;
+  let disconnect: (() => void) | undefined;
+  await page.routeWebSocket("ws://127.0.0.1:8080/**", (ws) => {
+    ws.send(
+      JSON.stringify({
+        event: "pusher:connection_established",
+        data: JSON.stringify({ socket_id: "3.4", activity_timeout: 120 }),
+      }),
+    );
+    ws.onMessage((raw) => {
+      const frame = JSON.parse(String(raw));
+      if (frame.event === "pusher:subscribe") {
+        joins++;
+        disconnect = () => void ws.close({ code: 4201 });
+        ws.send(
+          JSON.stringify({
+            event: "pusher_internal:subscription_succeeded",
+            channel: frame.data.channel,
+            data: "{}",
+          }),
+        );
+      }
+    });
+  });
+  await page.goto("/home#messages/42");
+  await expect(page.getByRole("log")).toContainText("See you Friday");
+  await expect.poll(() => joins).toBe(1);
+  const renewed = page.waitForRequest(api + "session", { timeout: 5000 });
+  disconnect!();
+  messages.push({ id: 101, sender_id: 11, body: "At the library", created_at });
+  notifications.push({
+    id: 77,
+    body: "New message",
+    created_at,
+    read_at: null,
+    conversation_id: 42,
+    listing_id: 12,
+    action: null,
+  });
+  await expect.poll(() => joins).toBe(2);
+  await renewed;
+  await expect(page.getByRole("log")).toContainText("At the library");
+  await expect(
+    page.getByRole("button", { name: "Notifications, 1 unread" }),
+  ).toBeVisible();
+});
+test("reports submit the member’s details without copying chat history", async ({
+  page,
+}) => {
+  const listing = { ...book, owner: other };
+  await fixtures(page, {
+    listings: [listing],
+    "listings/12": listing,
+    requests: [],
+    conversations: [],
+  });
+  await page.goto("/home");
+  await button(page, listing.title).click();
+  await button(page, "Report").click();
+  await page.getByLabel("Reason").fill("Wrong item");
+  await page
+    .getByLabel(/Additional details/)
+    .fill("Cover shows a different edition");
+  const report = page.waitForRequest(api + "reports");
+  await button(page, "Submit report").click();
+  expect((await report).postDataJSON()).toEqual({
+    target_type: "listing",
+    target_id: 12,
+    reason: "Wrong item",
+    details: "Cover shows a different edition",
+  });
+});

@@ -2,32 +2,20 @@ import Image from "next/image";
 import {
   ArrowRight,
   ArrowUpRight,
-  BriefcaseBusiness,
   ChevronDown,
-  ChevronRight,
   GraduationCap,
   HandHeart,
   MessagesSquare,
-  School,
-  ShieldCheck,
   ShoppingBag,
   UserRound,
   Menu,
   X,
 } from "lucide-react";
 import { useState } from "react";
-import type { UseQueryResult } from "@tanstack/react-query";
-import { useMutation } from "@tanstack/react-query";
-import { type Session, errorText } from "@/lib/api";
-import { Brand, Modal, State } from "./ui/shared";
+import Link from "next/link";
+import { Brand } from "./ui/shared";
 import { Button } from "./ui/button";
 
-const roles = [
-  ["student", "Student", GraduationCap],
-  ["lecturer", "Lecturer", School],
-  ["staff", "Staff", BriefcaseBusiness],
-  ["admin", "Administrator", ShieldCheck],
-] as const;
 const steps = [
   [
     UserRound,
@@ -63,21 +51,8 @@ const questions = [
     "Open the listing and select Report. Choose the listing or the member, explain what happened and send it to the moderators.",
   ],
 ];
-export default function Welcome({
-  login,
-  session,
-}: {
-  login: (role: string) => Promise<void>;
-  session: UseQueryResult<Session>;
-}) {
-  const [open, setOpen] = useState(false);
+export default function Welcome() {
   const [mobile, setMobile] = useState(false);
-  const signIn = useMutation({ mutationFn: login });
-  const start = () => {
-    signIn.reset();
-    setOpen(true);
-    setMobile(false);
-  };
   return (
     <div className="welcome" id="home">
       <header className="top">
@@ -93,8 +68,10 @@ export default function Welcome({
             <a href="#faq">FAQ</a>
           </nav>
           <div className="flex gap-2 items-center">
-            <Button onClick={start} className="signin">
-              Sign in <ArrowUpRight size={18} />
+            <Button asChild className="signin">
+              <Link href="/login">
+                Sign in <ArrowUpRight size={18} />
+              </Link>
             </Button>
             <Button
               size="icon"
@@ -141,8 +118,10 @@ export default function Welcome({
               lecturers, and staff at Norton University.
             </p>
             <div className="hero-actions">
-              <Button onClick={start} size="lg">
-                Get started <ArrowRight size={20} />
+              <Button asChild size="lg">
+                <Link href="/login">
+                  Get started <ArrowRight size={20} />
+                </Link>
               </Button>
               <a className="text-link" href="#how">
                 How it works <ChevronDown size={18} />
@@ -235,45 +214,6 @@ export default function Welcome({
           Back to top ↑
         </a>
       </footer>
-      {open && (
-        <Modal title="Sign in to Phsar Norton" close={() => setOpen(false)}>
-          {session.isPending || session.isError ? (
-            <State query={session} />
-          ) : session.data?.demo ? (
-            <div className="space-y-3">
-              <p className="text-muted mb-5">
-                Choose a demo account to explore the local marketplace. No
-                university password is needed.
-              </p>
-              {roles.map(([role, label, Icon]) => (
-                <button
-                  aria-label={label}
-                  key={role}
-                  className="role-option"
-                  disabled={signIn.isPending}
-                  onClick={() => signIn.mutate(role)}
-                >
-                  <span className="avatar">
-                    <Icon size={20} />
-                  </span>
-                  {label}
-                  <ChevronRight className="ml-auto" size={19} />
-                </button>
-              ))}
-              {signIn.isError && (
-                <p className="error" role="alert">
-                  {errorText(signIn.error)}
-                </p>
-              )}
-              {signIn.isPending && <p role="status">Signing in…</p>}
-            </div>
-          ) : (
-            <p>
-              University sign-in isn’t connected yet. Please check back later.
-            </p>
-          )}
-        </Modal>
-      )}
     </div>
   );
 }

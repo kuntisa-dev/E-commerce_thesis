@@ -1,5 +1,12 @@
 import { useEffect, useRef, useState } from "react";
-import { ArrowLeft, ArrowUpRight, MapPin, Flag } from "lucide-react";
+import {
+  ArrowLeft,
+  ArrowUpRight,
+  MapPin,
+  Flag,
+  Ban,
+  CircleCheck,
+} from "lucide-react";
 import { toast } from "sonner";
 import {
   type Chat,
@@ -12,6 +19,7 @@ import {
   useResource,
 } from "@/lib/api";
 import { State, Avatar, Modal } from "./ui/shared";
+import { PickupForm, PickupSummary, type PickupChange } from "./pickup";
 import { Report } from "./listing-detail";
 import { Photo } from "./browse";
 import { Button } from "./ui/button";
@@ -20,12 +28,21 @@ import { ChatForm } from "./chat-form";
 type ActivityProps = { user: User; openItem: (item: number) => void };
 export function Requests({ user, openItem }: ActivityProps) {
   const [release, setRelease] = useState<RequestItem>();
+  const [pickup, setPickup] = useState<number>();
   const query = useResource<RequestItem[]>("/requests", true, 15000);
+  const current = query.data?.find(
+    (r) => r.id === pickup && (r.status === "pending" || r.can_propose),
+  );
   const change = useAction(
-    ({ id, action }: { id: number; action: string }) =>
-      http.patch("/requests/" + id, { action }),
+    ({
+      id,
+      ...payload
+    }: { id: number } & (
+      PickupChange | { action: "decline" | "cancel" | "collect" }
+    )) => http.patch("/requests/" + id, payload),
     () => {
       setRelease(undefined);
+      setPickup(undefined);
       toast.success("Request updated");
     },
   );
@@ -39,16 +56,21 @@ export function Requests({ user, openItem }: ActivityProps) {
   return (
     <div className="space-y-4">
       {query.data.map((request) => {
-        const { id, listing, requester, status } = request;
+        const { id, listing, requester, status, proposal } = request;
         const donor = listing.owner.id === user.id;
         const pending = status === "pending";
         const approved = status === "approved";
-        const open = ["available", "reserved"].includes(listing.status);
-        const action = (name: string) => () =>
+        const paused = status === "paused";
+        const open =
+          listing.moderation_status === "visible" &&
+          ["available", "reserved"].includes(listing.status);
+        const action = (name: "decline" | "collect" | "cancel") => () =>
           change.mutate({ id, action: name });
         return (
           <article className="request" key={id}>
             <button
+              disabled={!donor && listing.moderation_status === "removed"}
+              aria-label={"View " + listing.title}
               className="request-photo"
               onClick={() => openItem(listing.id)}
             >
@@ -61,80 +83,95 @@ export function Requests({ user, openItem }: ActivityProps) {
               </span>
               <h2 className="font-bold text-xl tracking-tight wrap-anywhere">
                 <button
-                  className="text-left hover:underline"
+                  disabled={!donor && listing.moderation_status === "removed"}
+                  className="text-left enabled:hover:underline"
                   onClick={() => openItem(listing.id)}
                 >
                   {listing.title}
                 </button>
               </h2>
-              <div className="flex gap-2 items-center text-sm text-muted">
+              <div className="flex gap-2 items-center text-sm text-muted wrap-anywhere">
                 <MapPin size={16} />
-                {listing.location} · {listing.available_quantity} available
+                {paused ? "Previous pickup · " : ""}
+                {request.location ?? listing.location} ·{" "}
+                {listing.available_quantity} available
               </div>
-              {!donor && approved && (
-                <p className="mt-3 wrap-anywhere">
-                  {listing.collection_times} · {listing.instructions}
-                </p>
-              )}
             </div>
-            <div className="flex flex-wrap gap-2 items-center">
+            <PickupSummary request={request} />
+            <div className="request-actions flex flex-wrap gap-2 items-center">
               <span className="badge">
                 {status[0].toUpperCase() + status.slice(1)}
               </span>
-              {open &&
-                (donor ? (
-                  pending ? (
-                    <>
-                      <Button
-                        disabled={
-                          change.isPending || !listing.available_quantity
-                        }
-                        onClick={action("approve")}
-                      >
-                        Approve
-                      </Button>
-                      <Button
-                        variant="outline"
-                        disabled={change.isPending}
-                        onClick={action("decline")}
-                      >
-                        Decline
-                      </Button>
-                    </>
-                  ) : (
-                    approved && (
-                      <>
-                        <Button
-                          disabled={change.isPending}
-                          onClick={action("collect")}
-                        >
-                          Mark collected
-                        </Button>
-                        <Button
-                          variant="outline"
-                          disabled={change.isPending}
-                          onClick={() => setRelease(request)}
-                        >
-                          Release copy
-                        </Button>
-                      </>
-                    )
-                  )
-                ) : (
-                  (approved || pending) && (
-                    <Button
-                      variant="outline"
-                      disabled={change.isPending}
-                      onClick={action("cancel")}
-                    >
-                      Cancel request
-                    </Button>
-                  )
-                ))}
+              {donor && open && pending && (
+                <>
+                  <Button
+                    disabled={change.isPending || !listing.available_quantity}
+                    onClick={() => setPickup(id)}
+                  >
+                    Approve
+                  </Button>
+                  <Button
+                    variant="outline"
+                    disabled={change.isPending}
+                    onClick={action("decline")}
+                  >
+                    Decline
+                  </Button>
+                </>
+              )}
+              {donor && open && approved && (
+                <Button disabled={change.isPending} onClick={action("collect")}>
+                  Mark collected
+                </Button>
+              )}
+              {paused && request.can_propose && (
+                <Button
+                  disabled={change.isPending}
+                  onClick={() => setPickup(id)}
+                >
+                  Propose pickup
+                </Button>
+              )}
+              {paused && request.can_accept && proposal && (
+                <Button
+                  disabled={change.isPending}
+                  onClick={() =>
+                    change.mutate({ id, action: "accept", proposal })
+                  }
+                >
+                  Accept pickup
+                </Button>
+              )}
+              {donor && (approved || paused) && (
+                <Button
+                  variant="outline"
+                  disabled={change.isPending}
+                  onClick={() => setRelease(request)}
+                >
+                  Release copy
+                </Button>
+              )}
+              {!donor && (approved || pending || paused) && (
+                <Button
+                  variant="outline"
+                  disabled={change.isPending}
+                  onClick={action("cancel")}
+                >
+                  Cancel request
+                </Button>
+              )}
             </div>
           </article>
         );
       })}
+      {current && (
+        <PickupForm
+          request={current}
+          close={() => setPickup(undefined)}
+          pending={change.isPending}
+          submit={(payload) => change.mutate({ id: current.id, ...payload })}
+        />
+      )}
       {release && (
         <Modal title="Release this copy?" close={() => setRelease(undefined)}>
           <p>
@@ -233,6 +270,15 @@ function Thread({
   back,
 }: ActivityProps & { chat: Chat; back: () => void }) {
   const [report, setReport] = useState(false);
+  const block = useAction(
+    () =>
+      http.request({
+        url: "/blocks/" + chat.other.id,
+        method: chat.blocked_by_me ? "DELETE" : "PUT",
+      }),
+    () =>
+      toast.success(chat.blocked_by_me ? "Member unblocked" : "Member blocked"),
+  );
   const history = useResource<Message[]>(
     "/conversations/" + chat.id + "/messages",
     true,
@@ -244,7 +290,7 @@ function Thread({
   }, [history.data?.length]);
   return (
     <section className="thread">
-      <div className="flex items-center gap-2 border-b border-line pb-4">
+      <div className="flex items-center gap-2">
         <Button
           size="icon"
           variant="ghost"
@@ -259,9 +305,9 @@ function Thread({
           <h2 className="font-bold">{chat.other.name}</h2>
           <button
             onClick={() => openItem(chat.listing_id)}
-            className="flex items-center gap-1 text-sm text-forest hover:underline text-left wrap-anywhere"
+            className="flex items-center gap-1 text-sm text-forest hover:underline text-left w-full"
           >
-            {chat.title}
+            <span className="truncate">{chat.title}</span>
             <ArrowUpRight size={14} />
           </button>
         </div>
@@ -276,6 +322,18 @@ function Thread({
           <Flag size={18} />
         </Button>
         {report && <Report person={chat.other} back={() => setReport(false)} />}
+      </div>
+      <div className="flex items-center justify-between gap-1 flex-wrap mt-1 mb-1 border-b border-line pb-2">
+        <span className="badge">{chat.status}</span>
+        <Button
+          size="sm"
+          variant="ghost"
+          onClick={() => block.mutate()}
+          disabled={block.isPending}
+        >
+          {chat.blocked_by_me ? <CircleCheck size={16} /> : <Ban size={16} />}
+          {chat.blocked_by_me ? "Unblock member" : "Block member"}
+        </Button>
       </div>
       <div
         className="history"
@@ -299,7 +357,19 @@ function Thread({
           <State query={history} empty="No messages yet." />
         )}
       </div>
-      <ChatForm chat={chat.id} />
+      {chat.can_message ? (
+        <ChatForm chat={chat.id} />
+      ) : (
+        <p
+          role="status"
+          className="text-sm text-muted pt-3 border-t border-line"
+        >
+          {chat.blocked_by_me
+            ? "You blocked this member."
+            : "Messaging is unavailable."}{" "}
+          You can still read and report this conversation.
+        </p>
+      )}
     </section>
   );
 }

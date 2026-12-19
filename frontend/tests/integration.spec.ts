@@ -92,8 +92,10 @@ test("two approvals from separate donor sessions cannot reserve the same final c
 
 async function signIn(page: Page, name: string) {
   await page.goto("/");
-  await page.getByRole("button", { name: "Sign in", exact: true }).click();
-  await page.getByRole("button", { name, exact: true }).click();
+  await page.getByRole("link", { name: "Sign in", exact: true }).click();
+  await expect(page).toHaveURL("/login");
+  await page.getByRole("button", { name }).click();
+  await expect(page).toHaveURL("/home");
   await expect(page.getByRole("searchbox")).toBeVisible();
 }
 test("new messages reach the recipient through a private Reverb subscription", async ({
@@ -143,7 +145,7 @@ test("new messages reach the recipient through a private Reverb subscription", a
     await student.client.dispose();
   }
 });
-test("only the administrator can open the moderation console", async ({
+test("management requires a grant and an administrator can find a member", async ({
   page,
   playwright,
 }) => {
@@ -154,10 +156,21 @@ test("only the administrator can open the moderation console", async ({
     await student.client.dispose();
   }
   await signIn(page, "Administrator");
-  await page.goto(backend + "/admin");
-  await expect(page.getByRole("heading", { name: "Moderation" })).toBeVisible();
-  await page.getByText("Members", { exact: true }).first().click();
-  await expect(page.getByText("Dara Sok", { exact: true })).toBeVisible();
+  await page.getByRole("button", { name: "Account menu" }).click();
+  const opened = page.context().waitForEvent("page");
+  await page.getByText("Management System", { exact: true }).click();
+  const management = await opened;
+  await expect(management).toHaveURL(backend + "/admin");
+  await expect(
+    management.getByRole("heading", { name: "Management System" }),
+  ).toBeVisible();
+  await management
+    .getByRole("link", { name: "Users", exact: true })
+    .first()
+    .click();
+  await expect(
+    management.getByRole("button", { name: "View Dara Sok" }),
+  ).toBeVisible();
 });
 test("sale edits persist and a sold listing leaves active search results", async ({
   page,
@@ -186,9 +199,10 @@ test("sale edits persist and a sold listing leaves active search results", async
   await modal
     .getByRole("combobox", { name: "Availability" })
     .selectOption("sold");
+  await expect(modal.getByText("sold", { exact: true })).toBeVisible();
   await expect(
     modal.getByRole("combobox", { name: "Availability" }),
-  ).toHaveValue("sold");
+  ).toHaveCount(0);
   await modal.getByLabel("Close").click();
   await page.getByRole("button", { name: "Browse" }).click();
   await expect(page.getByRole("heading", { level: 1 })).toContainText("Campus");
@@ -208,10 +222,11 @@ test("another tab switches accounts without showing the previous owner’s listi
   await second.goto("/");
   await second.getByRole("button", { name: "Account menu" }).click();
   await second.getByText("Sign out", { exact: true }).click();
-  await expect(
-    page.getByRole("button", { name: "Sign in", exact: true }),
-  ).toBeVisible();
+  await expect(page).toHaveURL("/login");
+  await expect(page.getByRole("button", { name: "Student" })).toBeVisible();
   await signIn(second, "Lecturer");
+  await expect(page).toHaveURL("/home");
+  await page.getByRole("button", { name: "My listings" }).click();
   await expect(
     page.getByRole("heading", { name: "My listings", exact: true }),
   ).toBeVisible();
@@ -275,7 +290,7 @@ test("a seller can report a buyer directly from chat", async ({
   ).json();
   await buyer.client.dispose();
   await signIn(page, "Lecturer");
-  await page.goto("/#messages/" + chat.id);
+  await page.goto("/home#messages/" + chat.id);
   await page.getByRole("button", { name: "Report member" }).click();
   const dialog = page.getByRole("dialog");
   await expect(dialog).toContainText("Dara Sok");
@@ -320,13 +335,11 @@ test("a mobile seller can clear a rejected upload without losing the draft", asy
   await page.getByRole("button", { name: "Post item" }).click();
   const form = page.getByRole("dialog");
   await form.getByLabel("Title", { exact: true }).fill("My backpack");
-  await form
-    .locator("input[type=file]")
-    .setInputFiles({
-      name: "notes.txt",
-      mimeType: "text/plain",
-      buffer: Buffer.from("notes"),
-    });
+  await form.locator("input[type=file]").setInputFiles({
+    name: "notes.txt",
+    mimeType: "text/plain",
+    buffer: Buffer.from("notes"),
+  });
   await expect(form.getByText(/Choose up to five/)).toBeVisible();
   await form.getByRole("button", { name: "Clear selection" }).click();
   await expect(form.getByLabel("Title", { exact: true })).toHaveValue(
@@ -344,18 +357,18 @@ test("moderation tab leaves private data behind when another tab signs out", asy
   const consolePage = await context.newPage();
   await consolePage.goto(backend + "/admin");
   await expect(
-    consolePage.getByRole("heading", { name: "Moderation" }),
+    consolePage.getByRole("heading", { name: "Management System" }),
   ).toBeVisible();
   await page.bringToFront();
   await page.getByRole("button", { name: "Account menu" }).click();
   await page.getByText("Sign out", { exact: true }).click();
-  await expect(page.getByText("Get started")).toBeVisible();
+  await expect(page).toHaveURL("/login");
   await consolePage.bringToFront();
-  await expect(consolePage.getByText("Get started")).toBeVisible({
+  await expect(consolePage).toHaveURL(site + "/login", {
     timeout: 8000,
   });
   await expect(
-    consolePage.getByRole("heading", { name: "Moderation" }),
+    consolePage.getByRole("heading", { name: "Management System" }),
   ).toHaveCount(0);
 });
 
@@ -381,6 +394,45 @@ test("an incoming message in another chat preserves the current desktop draft", 
     ).toBeVisible();
     await expect(draft).toHaveValue("Meet me in Room G_102");
   } finally {
+    await buyer.client.dispose();
+  }
+});
+
+test("blocking keeps the conversation readable and unblocking restores messaging", async ({
+  page,
+  playwright,
+}) => {
+  const buyer = await member(playwright.request, "student");
+  const [item] = await (await buyer.call("listings?q=laptop")).json();
+  const path = "blocks/" + item.owner.id;
+  try {
+    const body = "Does the laptop include a charger? " + Date.now();
+    const chat = await (
+      await buyer.call("listings/" + item.id + "/conversations", "POST", {
+        body,
+      })
+    ).json();
+    await signIn(page, "Student");
+    await page.goto("/home#messages/" + chat.id);
+    await page
+      .getByRole("button", { name: "Block member", exact: true })
+      .click();
+    await expect(
+      page.getByRole("button", { name: "Unblock member" }),
+    ).toBeVisible();
+    await expect(page.getByRole("log")).toContainText(body);
+    await expect(
+      page.getByRole("button", { name: "Report member" }),
+    ).toBeVisible();
+    await expect(
+      page.getByRole("button", { name: "Send message" }),
+    ).toHaveCount(0);
+    await page.getByRole("button", { name: "Unblock member" }).click();
+    await expect(
+      page.getByRole("button", { name: "Send message" }),
+    ).toBeVisible();
+  } finally {
+    await buyer.call(path, "DELETE");
     await buyer.client.dispose();
   }
 });

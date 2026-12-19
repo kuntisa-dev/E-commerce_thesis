@@ -1,3 +1,4 @@
+import Link from "next/link";
 import * as Dialog from "@radix-ui/react-dialog";
 import { LoaderCircle, X, PackageOpen, RotateCw } from "lucide-react";
 import { Button } from "./button";
@@ -6,9 +7,9 @@ import { errorText } from "@/lib/api";
 
 export function Brand({ home }: { home?: () => void }) {
   return (
-    <a
+    <Link
       className="brand"
-      href={home ? "#browse" : "#home"}
+      href={home ? "#browse" : "/"}
       onClick={
         home
           ? (e) => {
@@ -42,7 +43,7 @@ export function Brand({ home }: { home?: () => void }) {
         />
       </svg>
       Phsar Norton
-    </a>
+    </Link>
   );
 }
 export function Modal({

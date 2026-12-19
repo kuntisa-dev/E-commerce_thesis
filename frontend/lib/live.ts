@@ -2,7 +2,10 @@ import { useEffect } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { http } from "./api";
 
-export function useLiveUpdates(member: number) {
+export function useLiveUpdates(
+  member: number,
+  refreshSession: () => Promise<number | undefined>,
+) {
   const cache = useQueryClient();
   useEffect(() => {
     const key = process.env.NEXT_PUBLIC_REVERB_APP_KEY;
@@ -34,6 +37,11 @@ export function useLiveUpdates(member: number) {
         });
         echo
           .private("members." + member)
+          .subscribed(async () => {
+            // A fresh subscription may follow a gap in the event stream.
+            if ((await refreshSession()) === member && !disposed)
+              await cache.invalidateQueries({ queryKey: ["market"] });
+          })
           .listen(".activity", () =>
             cache.invalidateQueries({ queryKey: ["market"] }),
           );
@@ -44,5 +52,5 @@ export function useLiveUpdates(member: number) {
       disposed = true;
       cleanup();
     };
-  }, [member, cache]);
+  }, [member, cache, refreshSession]);
 }

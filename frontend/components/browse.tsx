@@ -71,17 +71,29 @@ export function Select({
   options,
   initial,
   empty,
+  value,
+  onChange,
 }: {
   name: string;
   label: string;
   options: string[];
   initial?: string;
   empty?: string;
+  value?: string;
+  onChange?: (value: string) => void;
 }) {
   return (
     <label className="field">
       {label}
-      <select name={name} defaultValue={initial || ""} required={!empty}>
+      <select
+        name={name}
+        defaultValue={value === undefined ? initial || "" : undefined}
+        value={value}
+        onChange={
+          onChange ? (event) => onChange(event.target.value) : undefined
+        }
+        required={!empty}
+      >
         <option value="" disabled={!empty}>
           {empty || "Choose " + label.toLowerCase()}
         </option>
@@ -351,17 +363,25 @@ export function Browse({
                 <div className="flex items-center gap-1 text-sm text-muted">
                   <MapPin size={15} />
                   {item.location}
-                  {item.type === "donation" && item.status === "available" && (
-                    <span> · {item.available_quantity} left</span>
-                  )}
+                  {item.type === "donation" &&
+                    item.status === "available" &&
+                    item.moderation_status === "visible" && (
+                      <span> · {item.available_quantity} left</span>
+                    )}
                 </div>
               </div>
-              {item.status !== "available" && (
-                <span className="badge status">{item.status}</span>
+              {(item.status !== "available" ||
+                item.moderation_status === "removed") && (
+                <span className="badge status">
+                  {item.moderation_status === "removed"
+                    ? "Removed"
+                    : item.status}
+                </span>
               )}
-              {["available", "reserved"].includes(item.status) && (
-                <Save item={item} />
-              )}
+              {item.moderation_status === "visible" &&
+                ["available", "reserved"].includes(item.status) && (
+                  <Save item={item} />
+                )}
             </article>
           ))}
         </motion.section>

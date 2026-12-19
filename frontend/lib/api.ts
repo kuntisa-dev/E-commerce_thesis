@@ -7,9 +7,13 @@ export type User = {
   name: string;
   role: string;
   department: string;
-  is_admin: boolean;
 };
-export type Session = { user: User | null; demo: boolean };
+export type Member = User & { panel_access: boolean };
+export type Session = {
+  user: Member | null;
+  demo: boolean;
+  category_suggestions: boolean;
+};
 export type Listing = {
   id: number;
   title: string;
@@ -29,21 +33,42 @@ export type Listing = {
   saved: boolean;
   created_at: string;
   status: string;
+  moderation_status: "visible" | "removed";
+  can_appeal: boolean;
+};
+export type Pickup = {
+  location: string;
+  collection_times: string;
+  deadline_at: string;
 };
 export type RequestItem = {
   id: number;
   listing: Listing;
   requester: User;
+  location: string | null;
+  collection_times: string | null;
+  deadline_at: string | null;
+  pause_reason: string | null;
+  proposal: Pickup | null;
+  can_propose: boolean;
+  can_accept: boolean;
   status: string;
   created_at: string;
 };
-export type Options = { categories: string[]; locations: string[] };
+export type Options = {
+  categories: string[];
+  locations: string[];
+  category_ids: Record<string, number>;
+};
 export type Chat = {
   id: number;
   listing_id: number;
   title: string;
   other: User;
   last_message: string;
+  status: string;
+  blocked_by_me: boolean;
+  can_message: boolean;
   updated_at: string;
 };
 export type Message = {
@@ -57,6 +82,7 @@ export type Notice = {
   body: string;
   read_at: string | null;
   created_at: string;
+  action: "mine" | "requests" | null;
   conversation_id: number | null;
   listing_id: number | null;
 };
@@ -114,6 +140,7 @@ export function price(item: Listing) {
 }
 export function stamp(value: string) {
   return new Date(value).toLocaleString("en-US", {
+    timeZone: "Asia/Phnom_Penh",
     month: "short",
     day: "numeric",
     hour: "numeric",

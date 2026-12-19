@@ -180,7 +180,7 @@ summary:hover {
   gap: 30px;
   margin-top: 32px;
 }
-.hero-actions button {
+.hero-actions [data-slot="button"] {
   gap: 16px;
   padding-inline: 30px;
 }
@@ -399,7 +399,7 @@ details[open] summary svg {
   .hero-actions {
     gap: 18px;
   }
-  .hero-actions button {
+  .hero-actions [data-slot="button"] {
     padding-inline: 24px;
   }
   .text-link {
@@ -480,7 +480,7 @@ details[open] summary svg {
     margin-top: 24px;
     justify-content: center;
   }
-  .hero-actions button {
+  .hero-actions [data-slot="button"] {
     min-height: 50px;
     font-size: 16px;
   }
@@ -560,5 +560,49 @@ details[open] summary svg {
   *::after {
     animation-duration: 0.01ms !important;
     transition: none !important;
+  }
+}
+
+.page-title em {
+  font-family: "Fraunces Variable", serif;
+  font-weight: 600;
+  color: var(--color-forest);
+}
+.login .page-title {
+  font-size: clamp(28px, 2.8vw, 40px);
+}
+.login {
+  display: grid;
+  grid-template-columns: minmax(340px, 450px) 1fr;
+  align-items: center;
+  gap: 6%;
+  min-height: calc(100dvh - 87px);
+  padding-block: clamp(42px, 5vw, 70px);
+}
+.login-copy > p {
+  color: var(--color-muted);
+  margin: 16px 0 26px;
+  line-height: 1.6;
+  text-wrap: pretty;
+}
+.login .campus {
+  width: 100%;
+}
+.role-option:nth-child(2) .avatar {
+  background: #ffdf8c;
+}
+.role-option:nth-child(3) .avatar {
+  background: #fac7ad;
+}
+.role-option:nth-child(4) .avatar {
+  background: #e5e8f3;
+}
+@media (max-width: 767px) {
+  .login {
+    display: block;
+    max-width: 440px;
+  }
+  .login .campus {
+    margin-top: 32px;
   }
 }

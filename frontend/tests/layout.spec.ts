@@ -45,7 +45,11 @@ test("public and signed-in screens fit phone through desktop and expose accessib
   await widthChecks(page);
   await accessibility(page);
   await page.getByText("Get started").click();
-  await page.getByRole("button", { name: "Student", exact: true }).click();
+  await expect(page).toHaveURL("/login");
+  await page.getByRole("button", { name: "Student" }).waitFor();
+  await widthChecks(page);
+  await accessibility(page);
+  await page.getByRole("button", { name: "Student" }).click();
   await page.getByRole("heading", { name: /silver laptop/i }).waitFor();
   await widthChecks(page);
   await accessibility(page);

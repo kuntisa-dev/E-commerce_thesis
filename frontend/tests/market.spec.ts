@@ -3,8 +3,10 @@ import path from "node:path";
 
 async function login(page: Page, role = "Student") {
   await page.goto("/");
-  await page.getByRole("button", { name: "Sign in", exact: true }).click();
-  await page.getByRole("button", { name: role, exact: true }).click();
+  await page.getByRole("link", { name: "Sign in", exact: true }).click();
+  await expect(page).toHaveURL("/login");
+  await page.getByRole("button", { name: role }).click();
+  await expect(page).toHaveURL("/home");
   await expect(page.getByRole("searchbox")).toBeVisible();
   await page.reload();
   await expect(page.getByRole("searchbox")).toBeVisible();
@@ -13,9 +15,8 @@ async function logout(page: Page) {
   await page.getByRole("button", { name: "Account menu" }).click();
   await page.getByText("Sign out", { exact: true }).click();
   await expect(page.getByRole("searchbox")).toHaveCount(0);
-  await expect(
-    page.getByRole("button", { name: "Sign in", exact: true }),
-  ).toBeVisible();
+  await expect(page).toHaveURL("/login");
+  await expect(page.getByRole("button", { name: "Student" })).toBeVisible();
 }
 test("visitor can read the introduction without loading listings", async ({
   page,
@@ -30,10 +31,12 @@ test("visitor can read the introduction without loading listings", async ({
     page.getByRole("heading", { name: /how it works/i }),
   ).toBeAttached();
   expect(requests.some((u) => u.includes("/api/listings"))).toBe(false);
-  await page.getByRole("button", { name: "Sign in", exact: true }).click();
-  await expect(page.getByRole("dialog")).toBeVisible();
-  await page.keyboard.press("Escape");
-  await expect(page.getByRole("dialog")).toHaveCount(0);
+  await page.getByRole("link", { name: "Sign in", exact: true }).click();
+  await expect(page).toHaveURL("/login");
+  await expect(page.getByRole("button", { name: "Student" })).toBeVisible();
+  await page.goto("/home");
+  await expect(page).toHaveURL("/login");
+  expect(requests.some((u) => u.includes("/api/listings"))).toBe(false);
 });
 test("a student can find and save a laptop, contact the owner and reopen the chat after signing in again", async ({
   page,
@@ -131,6 +134,7 @@ test("a donor can approve a book request and the requester can release it", asyn
       .filter({ hasText: /pending/i })
       .first();
     await request.getByRole("button", { name: "Approve" }).click();
+    await donor.getByRole("button", { name: "Confirm pickup" }).click();
     await expect(
       donor.getByText("Approved", { exact: true }).first(),
     ).toBeVisible();
@@ -138,6 +142,7 @@ test("a donor can approve a book request and the requester can release it", asyn
       detail.getByText("Request approved", { exact: true }),
     ).toBeVisible({ timeout: 15000 });
     await expect(detail).toContainText("2 available");
+    await expect(detail).toContainText("Cambodia time");
     await detail.getByRole("button", { name: "Cancel request" }).click();
     await expect(detail).toContainText("3 available");
   } finally {
