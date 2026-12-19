@@ -50,9 +50,12 @@ class DonationController
             // All stock changes serialize on the listing, then lock a request.
             $listing = Listing::lockForUpdate()->findOrFail($donation->listing_id);
             $current = DonationRequest::lockForUpdate()->findOrFail($donation->id);
-            $cancelling = $action === 'cancel';
-            $authorized = $cancelling ? $current->requester_id : $listing->owner_id;
-            abort_unless($authorized === $member->id, 403);
+            $isDonor = $member->id === $listing->owner_id;
+            $isRequester = $member->id === $current->requester_id;
+            $authorized = $action === 'cancel'
+                ? $isRequester || ($isDonor && $current->status === 'approved')
+                : $isDonor;
+            abort_unless($authorized, 403);
             abort_if($listing->isClosed(), 422, 'The donation is closed.');
 
             [$from,$to] = match ($action) {
@@ -69,7 +72,7 @@ class DonationController
 
             $current->update(['status' => $to]);
             $listing->reconcileStock();
-            $recipient = $cancelling ? $listing->owner_id : $current->requester_id;
+            $recipient = $isDonor ? $current->requester_id : $listing->owner_id;
             Notice::send($recipient, $listing, "Request for $listing->title was $to.");
 
             return $current;

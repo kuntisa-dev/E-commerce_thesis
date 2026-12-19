@@ -176,6 +176,54 @@ class MarketplaceTest extends TestCase
         $this->patchJson("/api/requests/$b", ['action' => 'cancel'])->assertUnprocessable();
     }
 
+    public function test_donor_can_release_a_suspended_requesters_copy_without_withdrawing_the_listing(): void
+    {
+        $id = $this->offer(1);
+        $student = $this->login();
+        $request = $this->postJson("/api/listings/$id/requests")->assertCreated()->json('id');
+        $this->login('staff');
+        $this->patchJson("/api/requests/$request", ['action' => 'approve'])->assertOk();
+
+        $this->login('admin');
+        Livewire::test(Moderation::class)->call('suspend', $student)->assertHasNoErrors();
+        $this->login('staff');
+        $this->getJson("/api/listings/$id")->assertJsonPath('available_quantity', 0);
+        $this->patchJson("/api/requests/$request", ['action' => 'cancel'])->assertOk()
+            ->assertJsonPath('status', 'cancelled')->assertJsonPath('listing.status', 'available')
+            ->assertJsonPath('listing.available_quantity', 1);
+        $this->getJson('/api/notifications')->assertJsonCount(1);
+
+        $this->login('lecturer');
+        $this->postJson("/api/listings/$id/requests")->assertCreated();
+        $this->login('admin');
+        Livewire::test(Moderation::class)->call('restore', $student)->assertHasNoErrors();
+        $this->login();
+        $this->getJson('/api/notifications')->assertJsonCount(2)->assertJsonPath('0.listing_id', $id)
+            ->assertJsonPath('0.body', fn ($body) => str_contains($body, 'cancelled'));
+        $this->getJson("/api/listings/$id")->assertJsonPath('instructions', null);
+    }
+
+    public function test_donor_can_cancel_only_approved_reservations_and_outsiders_cannot_cancel(): void
+    {
+        $id = $this->offer(1);
+        $this->login();
+        $request = $this->postJson("/api/listings/$id/requests")->assertCreated()->json('id');
+        $path = "/api/requests/$request";
+        $this->login('staff');
+        $this->patchJson($path, ['action' => 'cancel'])->assertForbidden();
+        $this->patchJson($path, ['action' => 'approve'])->assertOk();
+        $this->login('lecturer');
+        $this->patchJson($path, ['action' => 'cancel'])->assertForbidden();
+        $this->login('staff');
+        $this->patchJson($path, ['action' => 'cancel'])->assertOk()->assertJsonPath('listing.available_quantity', 1);
+
+        $this->login();
+        $pending = $this->postJson("/api/listings/$id/requests")->assertCreated()->json('id');
+        $this->patchJson("/api/requests/$pending", ['action' => 'cancel'])->assertOk()->assertJsonPath('status', 'cancelled');
+        $this->login('staff');
+        $this->getJson('/api/notifications')->assertJsonPath('0.body', fn ($body) => str_contains($body, 'cancelled'));
+    }
+
     public function test_declines_do_not_consume_copies_and_allocated_stock_cannot_be_edited_away(): void
     {
         $id = $this->offer(3);
@@ -334,6 +382,6 @@ class MarketplaceTest extends TestCase
         $this->get($updated->json('photos.0'))->assertOk();
         $this->deleteJson($path)->assertSuccessful();
         $this->get($updated->json('photos.0'))->assertNotFound();
-        $this->getJson($path)->assertJsonCount(0,'photos');
+        $this->getJson($path)->assertJsonCount(0, 'photos');
     }
 }
