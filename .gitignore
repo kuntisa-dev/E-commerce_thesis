@@ -1,0 +1,6 @@
+.DS_Store
+.local/
+.agents/
+.superpowers/
+.env*
+!.env.example
