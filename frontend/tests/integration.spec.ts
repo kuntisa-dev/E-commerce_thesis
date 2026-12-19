@@ -311,3 +311,76 @@ test("filtering by free book and pickup location narrows results, then clearing 
     page.getByRole("heading", { name: "13-inch silver laptop" }),
   ).toBeVisible();
 });
+
+test("a mobile seller can clear a rejected upload without losing the draft", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 375, height: 812 });
+  await signIn(page, "Student");
+  await page.getByRole("button", { name: "Post item" }).click();
+  const form = page.getByRole("dialog");
+  await form.getByLabel("Title", { exact: true }).fill("My backpack");
+  await form
+    .locator("input[type=file]")
+    .setInputFiles({
+      name: "notes.txt",
+      mimeType: "text/plain",
+      buffer: Buffer.from("notes"),
+    });
+  await expect(form.getByText(/Choose up to five/)).toBeVisible();
+  await form.getByRole("button", { name: "Clear selection" }).click();
+  await expect(form.getByLabel("Title", { exact: true })).toHaveValue(
+    "My backpack",
+  );
+  await expect(
+    form.getByRole("button", { name: "Publish listing" }),
+  ).toBeEnabled();
+});
+test("moderation tab leaves private data behind when another tab signs out", async ({
+  page,
+  context,
+}) => {
+  await signIn(page, "Administrator");
+  const consolePage = await context.newPage();
+  await consolePage.goto(backend + "/admin");
+  await expect(
+    consolePage.getByRole("heading", { name: "Moderation" }),
+  ).toBeVisible();
+  await page.bringToFront();
+  await page.getByRole("button", { name: "Account menu" }).click();
+  await page.getByText("Sign out", { exact: true }).click();
+  await expect(page.getByText("Get started")).toBeVisible();
+  await consolePage.bringToFront();
+  await expect(consolePage.getByText("Get started")).toBeVisible({
+    timeout: 8000,
+  });
+  await expect(
+    consolePage.getByRole("heading", { name: "Moderation" }),
+  ).toHaveCount(0);
+});
+
+test("an incoming message in another chat preserves the current desktop draft", async ({
+  page,
+  playwright,
+}) => {
+  const buyer = await member(playwright.request, "student");
+  try {
+    const [laptop] = await (await buyer.call("listings?q=laptop")).json();
+    const [camera] = await (await buyer.call("listings?q=camera")).json();
+    const send = (id: number, body: string) =>
+      buyer.call("listings/" + id + "/conversations", "POST", { body });
+    await send(laptop.id, "Is pickup available?");
+    await signIn(page, "Lecturer");
+    await page.getByRole("button", { name: "Messages" }).click();
+    const draft = page.getByPlaceholder("Write a message…");
+    await draft.fill("Meet me in Room G_102");
+    const update = "Is the camera still available?";
+    await send(camera.id, update);
+    await expect(
+      page.getByLabel("Conversations").getByText(update),
+    ).toBeVisible();
+    await expect(draft).toHaveValue("Meet me in Room G_102");
+  } finally {
+    await buyer.client.dispose();
+  }
+});

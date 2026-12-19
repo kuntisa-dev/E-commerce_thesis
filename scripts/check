@@ -38,4 +38,4 @@ server=$!
 for url in http://127.0.0.1:8000/api/session http://127.0.0.1:3000/; do
  curl -fsS --retry 8 --retry-delay 1 --retry-connrefused "$url" -o /dev/null 2>>.local/test-server.log
 done
-(cd frontend && npm test)
+(cd frontend && npm test -- "$@")

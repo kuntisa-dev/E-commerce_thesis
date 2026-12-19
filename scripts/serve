@@ -2,6 +2,25 @@
 # Start the local app in the foreground. Shut down the group on Ctrl+C.
 set -eu
 source "$(dirname "$0")/environment"
+pidfile="$ROOT/.local/serve.pid"
+if [[ -f "$pidfile" ]]; then
+  current=$(cat "$pidfile")
+  if [[ "$current" =~ ^[0-9]+$ ]] && kill -0 "$current" 2>/dev/null; then
+    if [[ ${1:-} != stop ]]; then
+      echo "An instance is already running. Use ./scripts/serve stop first." >&2
+      exit 1
+    fi
+    # Request shutdown from the owning process, without signaling an unrelated PID.
+    touch "$ROOT/.local/stop-$current"
+    for attempt in {1..12}; do
+      [[ -f "$pidfile" ]] || exit 0
+      sleep 1
+    done
+    echo "The server has not finished shutting down." >&2
+    exit 1
+  fi
+fi
+[[ ${1:-} != stop ]] || exit 0
 ./scripts/mysql-local
 pids=()
 cleanup(){
@@ -14,9 +33,11 @@ cleanup(){
   for pid in "${pids[@]}"; do kill "$pid" 2>/dev/null || true; done
   for pid in "${workers[@]:-}"; do [[ -z "$pid" ]] || kill "$pid" 2>/dev/null || true; done
   wait 2>/dev/null || true
+  rm -f "$pidfile" "$ROOT/.local/stop-$$"
 }
 trap cleanup EXIT
 trap 'exit 0' TERM INT
+echo "$$" > "$pidfile"
 cd "$ROOT/backend"
 php artisan reverb:start --host=127.0.0.1 --port=8080 > "$ROOT/.local/reverb.log" 2>&1 &
 pids+=("$!")
@@ -33,7 +54,7 @@ if [[ ${1:-} != --api-only ]]; then
  pids+=("$!")
 fi
 echo "Phsar Norton · http://127.0.0.1:3000 · logs in .local"
-while true; do
+while [[ ! -f "$ROOT/.local/stop-$$" ]]; do
  sleep 2
  for pid in "${pids[@]}"; do
   if ! kill -0 "$pid" 2>/dev/null; then

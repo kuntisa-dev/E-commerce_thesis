@@ -28,6 +28,7 @@ Choose the initials at the top right to sign out. Demo accounts are shared local
 | `./scripts/setup` | Prepare the database and environment files, install locked dependencies, migrate, seed and build. Existing credentials and records are preserved. |
 | `./scripts/serve` | Start Next.js in development mode, Laravel, Reverb and the queue worker. |
 | `./scripts/serve start` | Start the same services using the built frontend. |
+| `./scripts/serve stop` | Shut down the running website, API, WebSocket server and worker from another terminal. |
 | `./scripts/check` | With the app stopped, run formatting checks, Laravel tests, lint, build and Playwright against a disposable local database and media directory. |
 | `./scripts/mysql-local stop` | Stop the private database after stopping the other processes. Its records persist. |
 

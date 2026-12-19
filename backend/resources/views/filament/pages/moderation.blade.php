@@ -1,4 +1,42 @@
 <x-filament-panels::page>
+    <script>
+        // The marketplace and panel use different ports, so storage events
+        // cannot invalidate an open panel when the session changes.
+        (() => {
+            const adminId = @js(auth()->id());
+            const root = document.documentElement;
+            let generation = 0;
+            function conceal() {
+                generation++;
+                root.style.display = 'none';
+            }
+            async function verify() {
+                if (document.hidden) return conceal();
+                const check = ++generation;
+                let user;
+                try {
+                    const response = await fetch('/api/session', {cache: 'no-store', headers: {Accept: 'application/json'}});
+                    if (response.ok) user = (await response.json()).user;
+                } catch {
+                    // Stay hidden until the session can be checked again.
+                    if (check === generation) conceal();
+                    return;
+                }
+                if (check !== generation) return;
+                if (user?.id !== adminId || !user.is_admin) {
+                    conceal();
+                    location.replace(@js(config('app.frontend_url')));
+                    return;
+                }
+                root.style.removeProperty('display');
+            }
+            window.addEventListener('pagehide', conceal);
+            window.addEventListener('pageshow', verify);
+            window.addEventListener('focus', verify);
+            document.addEventListener('visibilitychange', verify);
+            setInterval(verify, 5000);
+        })();
+    </script>
     <style>
         .moderation-row { display: flex; flex-wrap: wrap; align-items: center; gap: 1rem; overflow-wrap: anywhere }
         .moderation-detail { flex: 1 1 16rem; min-width: 0; display: grid; gap: .4rem }

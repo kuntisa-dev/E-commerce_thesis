@@ -123,7 +123,7 @@ export function ListingForm({
                 }}
               />
             </label>
-            {files.length > 0 && (
+            {(files.length > 0 || fileError) && (
               <Button
                 type="button"
                 size="sm"
@@ -134,6 +134,7 @@ export function ListingForm({
                       "input[type=file]",
                     );
                   if (input) input.value = "";
+                  setFileError("");
                   setFiles([]);
                 }}
               >

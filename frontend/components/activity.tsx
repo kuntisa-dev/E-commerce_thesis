@@ -160,16 +160,12 @@ export function Requests({ user, openItem }: ActivityProps) {
     </div>
   );
 }
-export function Messages({
-  user,
-  selected,
-  openChat,
-  openItem,
-}: ActivityProps & { selected?: number; openChat: (id?: number) => void }) {
+type InboxProps = ActivityProps & {
+  selected?: number;
+  openChat: (id?: number) => void;
+};
+export function Messages(props: InboxProps) {
   const chats = useResource<Chat[]>("/conversations", true, 15000);
-  const active = selected
-    ? chats.data?.find((c) => c.id === selected)
-    : chats.data?.[0];
   if (!chats.data?.length)
     return (
       <State
@@ -177,10 +173,22 @@ export function Messages({
         empty="Message a seller or donor to start a conversation."
       />
     );
+  return <Inbox {...props} chats={chats.data} />;
+}
+function Inbox({
+  user,
+  selected,
+  openChat,
+  openItem,
+  chats,
+}: InboxProps & { chats: Chat[] }) {
+  // Realtime updates reorder the sidebar without changing the open thread.
+  const [initialChat] = useState(chats[0].id);
+  const active = chats.find((c) => c.id === (selected ?? initialChat));
   return (
     <div className={"inbox " + (selected ? "selected" : "")}>
       <aside aria-label="Conversations">
-        {chats.data.map((c) => (
+        {chats.map((c) => (
           <button
             key={c.id}
             onClick={() => openChat(c.id)}
