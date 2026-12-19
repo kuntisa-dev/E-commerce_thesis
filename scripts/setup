@@ -1,11 +1,11 @@
 #!/usr/bin/env bash
 set -euo pipefail
 source "$(dirname "$0")/environment"
-if ! php -m | grep -qi '^intl$'; then
+if ! php -r 'exit(extension_loaded("intl") ? 0 : 1);'; then
  echo "PHP needs intl. For the project's Homebrew PHP 8.4.15 build, run ./scripts/build-intl first." >&2
  exit 1
 fi
-./scripts/mysql-local
+./scripts/postgres-local
 ./scripts/configure-local
 (
  cd backend

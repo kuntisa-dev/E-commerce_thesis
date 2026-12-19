@@ -21,7 +21,7 @@ if [[ -f "$pidfile" ]]; then
   fi
 fi
 [[ ${1:-} != stop ]] || exit 0
-./scripts/mysql-local
+./scripts/postgres-local
 pids=()
 cleanup(){
   trap - EXIT TERM INT
@@ -42,6 +42,8 @@ cd "$ROOT/backend"
 php artisan reverb:start --host=127.0.0.1 --port=8080 > "$ROOT/.local/reverb.log" 2>&1 &
 pids+=("$!")
 php artisan queue:work --sleep=1 --tries=3 > "$ROOT/.local/queue.log" 2>&1 &
+pids+=("$!")
+php artisan schedule:work > "$ROOT/.local/schedule.log" 2>&1 &
 pids+=("$!")
 cd public
 PHP_CLI_SERVER_WORKERS=4 php -d upload_max_filesize=5M -d post_max_size=30M -S 127.0.0.1:8000 \

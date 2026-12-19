@@ -1,0 +1,43 @@
+#!/usr/bin/env bash
+# Run one kind of end-to-end check per disposable PostgreSQL database.
+set -euo pipefail
+source "$(dirname "$0")/environment"
+[[ ${1:-} == browser || ${1:-} == evaluation ]] || exit 2
+for port in 3000 8000 8080; do
+ if (echo >"/dev/tcp/127.0.0.1/$port") 2>/dev/null; then
+   echo "Port $port is busy. Stop the app first." >&2
+   exit 1
+ fi
+done
+./scripts/postgres-local
+export DB_CONNECTION=pgsql DB_HOST="$PGHOST" DB_PORT="$PGPORT" CATEGORY_SUGGESTIONS=sample DB_USERNAME=phsar DB_PASSWORD=''
+export DB_DATABASE="phsar_test_$(openssl rand -hex 8)"
+export FILESYSTEM_DISK=local APP_ENV=local DB_URL=''
+export LARAVEL_STORAGE_PATH="$ROOT/.local/$DB_DATABASE"
+mkdir -p "$LARAVEL_STORAGE_PATH"/{app/private,framework/cache/data,framework/sessions,framework/views,logs}
+createdb -U phsar_local -O phsar "$DB_DATABASE"
+readonly DB_DATABASE
+cleanup(){
+ trap - EXIT INT TERM
+ if [[ -n "${server:-}" ]]; then
+   kill -TERM "$server" 2>/dev/null || true
+   wait "$server" || true
+ fi
+ dropdb -U phsar_local --force "$DB_DATABASE"
+ if [[ "$LARAVEL_STORAGE_PATH" == "$ROOT/.local/phsar_test_"* ]]; then
+   find "$LARAVEL_STORAGE_PATH" -depth -delete
+ fi
+}
+trap cleanup EXIT
+(cd backend && php artisan migrate --seed)
+./scripts/serve start >.local/test-server.log 2>&1 &
+server=$!
+for url in http://127.0.0.1:8000/api/session http://127.0.0.1:3000/; do
+ curl -fsS --retry 8 --retry-delay 1 --retry-connrefused "$url" -o /dev/null 2>>.local/test-server.log
+done
+if [[ $1 == evaluation ]]; then
+ node scripts/evaluate.mjs
+else
+ shift
+ (cd frontend && npm test -- "$@")
+fi

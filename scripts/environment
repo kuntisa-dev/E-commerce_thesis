@@ -1,7 +1,9 @@
 #!/usr/bin/env bash
 cd "$(dirname "${BASH_SOURCE[0]}")/.."
 ROOT="$PWD"
-if [[ -f "$ROOT/.local/intl.so" ]] && ! php -m | grep -qi '^intl$'; then
+if [[ -f "$ROOT/.local/intl.so" ]] && ! php -r 'exit(extension_loaded("intl") ? 0 : 1);'; then
  export PHP_INI_SCAN_DIR="${PHP_INI_SCAN_DIR:-}:$ROOT/.local/php"
 fi
 export NEXT_TELEMETRY_DISABLED=1
+export PATH="${PG_BIN:-/opt/homebrew/opt/postgresql@17/bin}:$PATH"
+export PGHOST="$ROOT/.local/pg" PGPORT=55432 PGUSER=phsar

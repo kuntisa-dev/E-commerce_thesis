@@ -1,0 +1,35 @@
+#!/usr/bin/env bash
+# Isolated cluster with Unix sockets accessible only by this system user.
+set -euo pipefail
+source "$(dirname "$0")/environment"
+umask 077
+data="$ROOT/.local/pg-data"
+mkdir -p "$PGHOST"
+chmod 700 "$ROOT/.local" "$PGHOST"
+if ! command -v pg_ctl >/dev/null; then
+ echo "Set PG_BIN to a PostgreSQL bin directory containing pg_ctl, initdb and psql." >&2
+ exit 1
+fi
+if [[ ${1:-} == stop ]]; then
+ if pg_ctl -D "$data" status >/dev/null 2>&1; then
+   pg_ctl -D "$data" -m fast -w stop
+ fi
+ exit 0
+fi
+if [[ ! -f "$data/PG_VERSION" ]]; then
+ initdb -D "$data" -U phsar_local --auth-local=trust --auth-host=reject --encoding=UTF8 --locale=C
+ cat >> "$data/postgresql.conf" <<EOF
+listen_addresses = ''
+port = $PGPORT
+unix_socket_directories = '$PGHOST'
+unix_socket_permissions = 0700
+timezone = 'UTC'
+EOF
+fi
+if ! pg_ctl -D "$data" status >/dev/null 2>&1; then
+ pg_ctl -D "$data" -l "$ROOT/.local/postgres.log" -w start
+fi
+# Only the bootstrap role creates databases. Laravel gets a non-superuser owner.
+pg=(psql -X -qAt -U phsar_local -d postgres -v ON_ERROR_STOP=1)
+[[ "$("${pg[@]}" -c "SELECT 1 FROM pg_roles WHERE rolname = 'phsar'")" == 1 ]] || createuser -U phsar_local phsar
+[[ "$("${pg[@]}" -c "SELECT 1 FROM pg_database WHERE datname = 'phsar_norton'")" == 1 ]] || createdb -U phsar_local -O phsar phsar_norton

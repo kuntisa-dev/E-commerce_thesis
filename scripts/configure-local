@@ -3,6 +3,10 @@ set -eu
 source "$(dirname "$0")/environment"
 umask 077
 if [[ -e backend/.env ]]; then
+ if ! grep -q '^DB_CONNECTION=pgsql$' backend/.env; then
+   echo "An existing backend/.env targets a different database. Follow README.md to preserve it and switch to local PostgreSQL." >&2
+   exit 1
+ fi
  echo "Keeping backend/.env intact. Use the same Reverb app key in frontend/.env.local."
  exit 0
 fi
@@ -19,11 +23,14 @@ APP_DEBUG=false
 APP_URL=http://127.0.0.1:8000
 FRONTEND_URL=http://127.0.0.1:3000
 SANCTUM_STATEFUL_DOMAINS=127.0.0.1:3000,127.0.0.1:8000
-DB_CONNECTION=mysql
+DB_CONNECTION=pgsql
+DB_HOST="$PGHOST"
+DB_PORT=55432
 DB_DATABASE=phsar_norton
 DB_USERNAME=phsar
 DB_PASSWORD=
-DB_SOCKET="$ROOT/.local/mysql.sock"
+CATEGORY_SUGGESTIONS=sample
+
 SESSION_DRIVER=database
 SESSION_COOKIE=phsar_session
 CACHE_STORE=database

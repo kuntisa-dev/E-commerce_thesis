@@ -1,0 +1,46 @@
+#!/usr/bin/env bash
+# Backup and restore rehearsal. Operates only on this project's private local cluster.
+set -euo pipefail
+source "$(dirname "$0")/environment"
+umask 077
+./scripts/postgres-local
+original=phsar_norton
+photos="$ROOT/backend/storage/app/private"
+if [[ ${1:-} == --test ]]; then
+ [[ "$DB_DATABASE" =~ ^phsar_test_[0-9a-f]{16}$ && "$LARAVEL_STORAGE_PATH" == "$ROOT/.local/$DB_DATABASE" ]]
+ original=$DB_DATABASE
+ photos="$LARAVEL_STORAGE_PATH/app/private"
+fi
+scratch="phsar_restore_$(openssl rand -hex 8)"
+folder=$(mktemp -d "$ROOT/.local/restore-XXXXXXXX")
+createdb -U phsar_local -O phsar "$scratch"
+cleanup(){
+ trap - EXIT
+ dropdb -U phsar_local "$scratch"
+ find "$folder" -depth -delete
+}
+trap cleanup EXIT
+pg_dump --format=custom --no-owner --no-acl --file="$folder/db.dump" "$original"
+cp -R "$photos" "$folder/private"
+pg_restore --exit-on-error --no-owner --no-acl -d "$scratch" "$folder/db.dump"
+query(){
+ psql -X -qAt -v ON_ERROR_STOP=1 -d "$1" -c "$2"
+}
+for set in roles user_roles role_permissions permissions listing_images donation_requests donation_request_events; do
+ sql="SELECT row_to_json(t) FROM $set t ORDER BY row_to_json(t)::text"
+ query "$original" "$sql" >"$folder/source"
+ query "$scratch" "$sql" >"$folder/restored"
+ cmp "$folder/source" "$folder/restored"
+done
+query "$scratch" 'SELECT path FROM listing_images ORDER BY id' >"$folder/images"
+while IFS= read -r path; do
+ [[ "$path" != /* && "$path" != *..* && -s "$folder/private/$path" ]]
+ cmp "$photos/$path" "$folder/private/$path"
+done < "$folder/images"
+rooms=$(query "$scratch" "SELECT count(*) FROM donation_requests WHERE status IN ('approved','paused')")
+if [[ ${1:-} == --test ]]; then
+ [[ "$rooms" -gt 0 ]]
+fi
+unit=reservations
+if [[ "$rooms" == 1 ]]; then unit=reservation; fi
+echo "Restored $(query "$scratch" "SELECT count(*) FROM roles") roles, $(query "$scratch" "SELECT count(*) FROM listing_images") photos and $rooms open $unit. Records and image bytes match."
