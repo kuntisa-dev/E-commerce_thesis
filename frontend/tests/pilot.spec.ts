@@ -460,3 +460,25 @@ test("reports submit the member’s details without copying chat history", async
     details: "Cover shows a different edition",
   });
 });
+
+test("editing a listing with a closed pickup room requires an explicit replacement", async ({
+  page,
+}) => {
+  await fixtures(page, {
+    listings: [book],
+    "listings/12": book,
+    requests: [],
+    options: {
+      ...options,
+      location_instructions: { Library: "Meet at the east entrance." },
+    },
+  });
+  await page.goto("/home");
+  await button(page, "My listings").click();
+  await button(page, book.title).click();
+  await button(page, "Edit listing").click();
+  const room = page.getByRole("combobox", { name: "Pickup location" });
+  await expect(room).toHaveValue("");
+  await room.selectOption("Library");
+  await expect(page.getByText("Meet at the east entrance.")).toBeVisible();
+});

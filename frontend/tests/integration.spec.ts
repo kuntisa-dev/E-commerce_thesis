@@ -436,3 +436,27 @@ test("blocking keeps the conversation readable and unblocking restores messaging
     await buyer.client.dispose();
   }
 });
+
+test("PostgreSQL sorts donations as free among paid items in either direction", async ({
+  playwright,
+}) => {
+  const memberSession = await member(playwright.request, "student");
+  try {
+    for (const direction of ["asc", "desc"]) {
+      const result = await memberSession.call(
+        "listings?sort=price_" + direction,
+      );
+      expect(result.status()).toBe(200);
+      const prices = (await result.json()).map(
+        (item: { price: number | null }) => Number(item.price),
+      );
+      expect(prices).toContain(0);
+      expect(prices.some((price: number) => price > 0)).toBe(true);
+      expect(prices).toEqual(
+        [...prices].sort((a, b) => (direction === "asc" ? a - b : b - a)),
+      );
+    }
+  } finally {
+    await memberSession.client.dispose();
+  }
+});

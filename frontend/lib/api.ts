@@ -58,6 +58,7 @@ export type RequestItem = {
 export type Options = {
   categories: string[];
   locations: string[];
+  location_instructions?: Record<string, string>;
   category_ids: Record<string, number>;
 };
 export type Chat = {

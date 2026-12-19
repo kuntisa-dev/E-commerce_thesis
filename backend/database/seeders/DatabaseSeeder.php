@@ -16,11 +16,16 @@ class DatabaseSeeder extends Seeder
             return;
         }
 
+        // Keep names changed by operators when setup is run a second time.
+        $initialized = DB::table('audit_logs')->where('action', 'demo.provisioned')->exists();
         foreach ([
             'categories' => ['Electronics', 'Books', 'Bags', 'Furniture', 'Sports', 'Clothing', 'Other'],
             'pickup_locations' => ['Room G_102', 'DCS Room', 'Library', 'Main Gate', 'Cafeteria'],
             'departments' => ['Computer Science', 'Architecture', 'Library Services', 'Student Affairs'],
         ] as $table => $names) {
+            if ($initialized) {
+                continue;
+            }
             foreach ($names as $name) {
                 DB::table($table)->insertOrIgnore(compact('name'));
             }

@@ -27,6 +27,7 @@ export function ListingForm({
   published: () => void;
 }) {
   const [title, setTitle] = useState(listing?.title ?? "");
+  const [room, setRoom] = useState(listing?.location ?? "");
   const [category, setCategory] = useState(listing?.category ?? "");
   const [type, setType] = useState(listing?.type || "sale");
   const [files, setFiles] = useState<File[]>([]);
@@ -240,9 +241,24 @@ export function ListingForm({
               name="location"
               label="Pickup location"
               options={options.data.locations}
-              initial={listing?.location}
+              value={options.data.locations.includes(room) ? room : ""}
+              onChange={setRoom}
             />
           </div>
+          {listing &&
+            room === listing.location &&
+            !options.data.locations.includes(room) && (
+              <p className="text-sm text-muted" role="status">
+                {room} is unavailable. Choose another pickup location before
+                saving.
+              </p>
+            )}
+          {room &&
+            Object.hasOwn(options.data.location_instructions ?? {}, room) && (
+              <p className="text-sm text-muted wrap-anywhere">
+                {options.data.location_instructions?.[room]}
+              </p>
+            )}
           {type === "donation" && (
             <>
               <label className="field">

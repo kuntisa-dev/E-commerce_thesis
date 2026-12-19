@@ -146,6 +146,29 @@ class CasesTest extends TestCase
         $this->assertDatabaseHas('donation_requests', ['id' => $b, 'status' => 'cancelled']);
     }
 
+    public function test_reporter_cannot_review_an_appeal_for_a_removal_made_from_the_listings_tab(): void
+    {
+        $reporter = $this->login('student');
+        $this->report($this->laptop);
+        $role = Access::create($this->admin, 'Appeal reviewer', 'Independent review', 'Pilot');
+        Access::edit($this->admin, $role, 'Appeal reviewer', 'Independent review',
+            ['panel.access', 'reports.review', 'reports.resolve', 'listings.restore'], 'Pilot');
+        Access::assign($this->admin, $reporter, $role, 'Pilot');
+        $this->login('admin');
+        $id = $this->laptop->id;
+        Livewire::test(Cases::class)->set('tab', 'listings')->set("reasons.$id", 'Incorrect price')
+            ->call('decide', 'removeListing', $id)->assertHasNoErrors();
+        $this->login('lecturer');
+        $appeal = $this->postJson("/api/listings/$id/appeal", ['reason' => 'Correct price'])->assertCreated()->json('id');
+        $this->assertDatabaseHas('review_requests', ['id' => $appeal, 'assigned_to' => null]);
+        $this->login('student');
+        foreach (['restore', 'uphold'] as $action) {
+            Livewire::test(Cases::class)->set('tab', 'appeals')->set("reasons.$appeal", 'Conflict')
+                ->call('decide', $action, $appeal)->assertForbidden();
+        }
+        $this->assertDatabaseHas('review_requests', ['id' => $appeal, 'decision_id' => null]);
+    }
+
     public function test_moderation_only_access_cannot_read_reports_and_reversal_requires_pickup_reconfirmation(): void
     {
         $member = $this->login('lecturer');
@@ -169,8 +192,8 @@ class CasesTest extends TestCase
         $this->login('staff');
         $this->getJson('/api/requests')->assertJsonPath('0.status', 'paused')->assertJsonPath('0.can_propose', true);
         $this->patchJson($request, ['action' => 'collect'])->assertUnprocessable();
-        $proposal = $this->patchJson($request,['action' => 'propose', 'location' => 'Library', 'collection_times' => 'Noon', 'deadline_at' => now()->addDay()->toISOString()])->assertOk()->json('proposal');
+        $proposal = $this->patchJson($request, ['action' => 'propose', 'location' => 'Library', 'collection_times' => 'Noon', 'deadline_at' => now()->addDay()->toISOString()])->assertOk()->json('proposal');
         $this->login('student');
-        $this->patchJson($request,['action' => 'accept', 'proposal' => $proposal])->assertOk()->assertJsonPath('status','approved');
+        $this->patchJson($request, ['action' => 'accept', 'proposal' => $proposal])->assertOk()->assertJsonPath('status', 'approved');
     }
 }

@@ -117,6 +117,26 @@ class HandoffTest extends TestCase
         $this->assertDatabaseHas('donation_request_events', ['from_status' => 'pending', 'to_status' => 'approved', 'location' => 'DCS Room']);
     }
 
+    public function test_only_a_current_reservation_reveals_the_donors_private_instructions(): void
+    {
+        $a = $this->requestCopy('student');
+        $b = $this->requestCopy('lecturer');
+        $this->login('staff');
+        $this->patchJson($a, ['action' => 'approve'])->assertOk();
+        $this->patchJson($b, ['action' => 'approve'])->assertOk();
+        $this->login('student');
+        $this->getJson('/api/requests')->assertJsonPath('0.listing.instructions', $this->books->instructions);
+        $this->login('staff');
+        $this->patchJson($a, ['action' => 'collect'])->assertOk();
+        DB::transaction(fn () => Handoffs::closeRoom('DCS Room'));
+        $this->patchJson('/api/listings/'.$this->books->id, ['instructions' => 'New private details'])->assertOk();
+        foreach (['student', 'lecturer'] as $role) {
+            $this->login($role);
+            $this->getJson('/api/requests')->assertJsonPath('0.listing.instructions', null);
+            $this->getJson('/api/listings/'.$this->books->id)->assertJsonPath('instructions', null)->assertJsonPath('available_quantity', 1);
+        }
+    }
+
     public function test_inactive_settings_leave_existing_references_but_cannot_be_used_for_new_posts_or_approvals(): void
     {
         $a = $this->requestCopy('student');

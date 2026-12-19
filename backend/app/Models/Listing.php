@@ -48,7 +48,8 @@ class Listing extends Model
             'requests as allocated' => fn ($requests) => $requests->allocated(),
         ])->withExists([
             'savedBy as saved' => fn ($users) => $users->whereKey($viewer->id),
-            'requests as approved' => fn ($requests) => $requests->allocated()->where('requester_id', $viewer->id),
+            'requests as approved' => fn ($requests) => $requests->where('status', 'approved')
+                ->where('deadline_at', '>', now())->where('requester_id', $viewer->id),
         ]);
     }
 

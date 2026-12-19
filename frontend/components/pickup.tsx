@@ -74,6 +74,7 @@ export function PickupForm({
 }) {
   const proposal = request.status === "paused";
   const options = useResource<Options>("/options", proposal);
+  const [room, setRoom] = useState("");
   const [deadline] = useState(() => cambodiaInput(72));
   const [min] = useState(() => cambodiaInput(0));
   return (
@@ -116,7 +117,18 @@ export function PickupForm({
                 name="location"
                 label="Pickup location"
                 options={options.data.locations}
+                value={options.data.locations.includes(room) ? room : ""}
+                onChange={setRoom}
               />
+              {room &&
+                Object.hasOwn(
+                  options.data.location_instructions ?? {},
+                  room,
+                ) && (
+                  <p className="text-sm text-muted wrap-anywhere">
+                    {options.data.location_instructions?.[room]}
+                  </p>
+                )}
               <label className="field">
                 Collection times
                 <input

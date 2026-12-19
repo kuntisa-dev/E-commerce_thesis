@@ -176,9 +176,13 @@ class AccessTest extends TestCase
         $this->rejects(fn () => Settings::save($this->member, 'categories', $books, 'Books', '', false, 'Unauthorised'));
         Settings::save($this->admin, 'categories', $books, 'Textbooks', '', true, 'Clarify');
         Settings::save($this->member, 'pickup_locations', $room, 'DCS Room', 'Repairs', false, 'Closure');
+        $this->seed();
+        $this->assertDatabaseMissing('categories', ['name' => 'Books']);
         $this->assertDatabaseHas('listings', ['category' => 'Textbooks', 'location' => 'DCS Room']);
         $this->assertDatabaseHas('audit_logs', ['reason' => 'Closure', 'actor_id' => $this->member->id]);
         $this->actingAs($this->member)->getJson('/api/options')->assertJsonMissing(['DCS Room'])->assertJsonFragment(['Textbooks']);
+        Settings::save($this->member, 'pickup_locations', $room, 'DCS Room', 'Use the west entrance', true, 'Reopen');
+        $this->getJson('/api/options')->assertJsonPath('location_instructions.DCS Room', 'Use the west entrance');
     }
 
     public function test_rates_exclude_unapproved_cancellations_and_immature_chats_and_require_both_permissions(): void
@@ -282,10 +286,10 @@ class AccessTest extends TestCase
     {
         $this->actingAs($this->admin);
         $date = now()->addWeeks(2)->startOfMinute();
-        $form = Livewire::test(Users::class)->call('select',$this->member->id)->set('roles',[(string) $this->role('Moderator')])
-            ->set('until',$date->copy()->timezone('Asia/Phnom_Penh')->format('Y-m-d\TH:i'))->set('assignmentReason','Pilot');
+        $form = Livewire::test(Users::class)->call('select', $this->member->id)->set('roles', [(string) $this->role('Moderator')])
+            ->set('until', $date->copy()->timezone('Asia/Phnom_Penh')->format('Y-m-d\TH:i'))->set('assignmentReason', 'Pilot');
         $form->call('preview')->assertHasNoErrors()->call('save')->assertHasNoErrors();
-        $this->assertDatabaseHas('user_roles',['role_id' => $this->role('Moderator'), 'user_id' => $this->member->id, 'ends_at' => $date->toDateTimeString()]);
+        $this->assertDatabaseHas('user_roles', ['role_id' => $this->role('Moderator'), 'user_id' => $this->member->id, 'ends_at' => $date->toDateTimeString()]);
         $this->assertTrue($this->member->can('reports.review'));
         $this->travelTo($date);
         $this->assertFalse($this->member->can('reports.review'));

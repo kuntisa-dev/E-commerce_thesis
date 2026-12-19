@@ -21,10 +21,13 @@ class ListingController
         Gate::authorize('listings.view');
         $categories = DB::table('categories')->where('active', true)->orderBy('name')->pluck('id', 'name');
 
+        $rooms = DB::table('pickup_locations')->where('active', true)->orderBy('name')->get(['name', 'instructions']);
+
         return [
-            'categories' => $categories->keys(),
+            'categories' => $categories->keys()->map(fn ($name) => (string) $name),
             'category_ids' => (object) $categories->all(),
-            'locations' => DB::table('pickup_locations')->where('active', true)->orderBy('name')->pluck('name'),
+            'locations' => $rooms->pluck('name'),
+            'location_instructions' => (object) $rooms->pluck('instructions', 'name')->filter()->all(),
         ];
     }
 
@@ -73,7 +76,7 @@ class ListingController
             $query->where(fn ($prices) => $prices->where('price', '<=', $filters['max_price'])->orWhereNull('price'));
         }
         if (in_array($request->sort, ['price_asc', 'price_desc'])) {
-            $query->orderBy('price', $request->sort === 'price_asc' ? 'asc' : 'desc');
+            $query->orderBy(DB::raw('COALESCE(price, 0)'), $request->sort === 'price_asc' ? 'asc' : 'desc');
         }
 
         return ListingResource::collection($query->latest()->latest('id')->get());

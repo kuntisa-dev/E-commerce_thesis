@@ -65,14 +65,20 @@ class Moderation
     public static function independent(User $actor, ModerationAction $removal): bool
     {
         return $actor->id !== $removal->admin_id && $actor->id !== $removal->listing->owner_id
-            && ! $removal->report?->hasConflict($actor)
+            && ! self::reportedBy($actor, $removal->listing)
             && $actor->can('reports.review') && $actor->can('reports.resolve') && $actor->can('listings.restore');
     }
 
     public static function canRemove(User $actor, Listing $listing): bool
     {
         return $listing->owner_id !== $actor->id && $actor->can('listings.remove')
-            && ! Report::where('listing_id', $listing->id)->where('reporter_id', $actor->id)->exists();
+            && ! self::reportedBy($actor, $listing);
+    }
+
+    private static function reportedBy(User $actor, Listing $listing): bool
+    {
+        // A removal from Listings can have no report_id even if an open case exists.
+        return Report::where('listing_id', $listing->id)->where('reporter_id', $actor->id)->exists();
     }
 
     public static function decide(User $actor, string $action, int $id, string $reason): void
@@ -172,8 +178,8 @@ class Moderation
             }
             Notice::send($listing->owner_id, $listing, "The removal of $listing->title was upheld. Outstanding requests were cancelled.", action: 'mine');
         }
-        Audit::record($actor,"listings.$action","Listing #$listing->id",
+        Audit::record($actor, "listings.$action", "Listing #$listing->id",
             ['moderation_status' => 'removed', 'removal_id' => $removal->id],
-            ['moderation_status' => $listing->moderation_status, 'status' => $listing->status, 'decision_id' => $decision->id],$reason);
+            ['moderation_status' => $listing->moderation_status, 'status' => $listing->status, 'decision_id' => $decision->id], $reason);
     }
 }
