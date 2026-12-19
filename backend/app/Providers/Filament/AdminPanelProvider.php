@@ -2,15 +2,16 @@
 
 namespace App\Providers\Filament;
 
-use App\Filament\Pages\Moderation;
 use App\Http\Middleware\PrivateResponse;
 use Filament\Http\Middleware\Authenticate;
 use Filament\Http\Middleware\AuthenticateSession;
 use Filament\Http\Middleware\DisableBladeIconComponents;
 use Filament\Http\Middleware\DispatchServingFilamentEvent;
+use Filament\Navigation\NavigationItem;
 use Filament\Panel;
 use Filament\PanelProvider;
 use Filament\Support\Colors\Color;
+use Filament\View\PanelsRenderHook;
 use Illuminate\Cookie\Middleware\AddQueuedCookiesToResponse;
 use Illuminate\Cookie\Middleware\EncryptCookies;
 use Illuminate\Foundation\Http\Middleware\VerifyCsrfToken;
@@ -28,9 +29,14 @@ class AdminPanelProvider extends PanelProvider
             ->path('admin')
             ->brandName('Phsar Norton')
             ->colors(['primary' => Color::Emerald])
-            ->navigation(false)
+            ->darkMode(false)
             ->userMenu(false)
-            ->pages([Moderation::class])
+            ->discoverPages(in: app_path('Filament/Pages'), for: 'App\\Filament\\Pages')
+            ->navigationItems([
+                NavigationItem::make('Back to marketplace')->icon('heroicon-o-arrow-left')->sort(99)->url(config('app.frontend_url').'/home'),
+            ])
+            ->renderHook(PanelsRenderHook::HEAD_END, fn () => view('filament.shell'))
+            ->renderHook(PanelsRenderHook::TOPBAR_END, fn () => view('filament.operator'))
             ->middleware([
                 PrivateResponse::class,
                 DisableBladeIconComponents::class,
@@ -45,6 +51,6 @@ class AdminPanelProvider extends PanelProvider
             ])
             ->authMiddleware([
                 Authenticate::class,
-            ]);
+            ], isPersistent: true);
     }
 }

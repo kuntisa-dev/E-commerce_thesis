@@ -34,9 +34,11 @@ class DatabaseSeeder extends Seeder
         ] as $demo => [$name,$department]) {
             $accounts[$demo] = User::firstOrCreate(['university_id' => "demo-$demo"], [
                 'name' => $name, 'department' => $department, 'role' => $demo === 'admin' ? 'staff' : $demo,
-                'demo_role' => $demo, 'is_admin' => $demo === 'admin', 'verified_at' => now(),
+                'demo_role' => $demo, 'verified_at' => now(),
             ]);
         }
+
+        $this->call(AccessSeeder::class);
 
         $posts = [
             ['laptop', 'lecturer', '13-inch silver laptop', 'Electronics', 'Good', 'Room G_102', 450, null, 'Lightweight and ready for class. Includes the charger, 8 GB of RAM and a 256 GB drive.'],

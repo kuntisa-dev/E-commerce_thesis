@@ -20,7 +20,6 @@ return new class extends Migration
             $table->enum('role', ['student', 'lecturer', 'staff']);
             $table->string('department');
             $table->foreign('department')->references('name')->on('departments');
-            $table->boolean('is_admin')->default(false);
             $table->timestamp('verified_at')->nullable();
             $table->timestamp('suspended_at')->nullable();
             $table->timestamps();

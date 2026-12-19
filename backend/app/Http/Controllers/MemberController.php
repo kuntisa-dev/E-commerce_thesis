@@ -2,20 +2,24 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Listing;
 use App\Models\Notice;
-use App\Models\Report;
+use App\Services\Moderation;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Broadcast;
+use Illuminate\Support\Facades\Gate;
 
 class MemberController
 {
     public function notifications(Request $request)
     {
+        Gate::authorize('profiles.view');
+
         return Notice::where('user_id', $request->user()->id)->latest('id')->get();
     }
 
     public function read(Request $request)
     {
+        Gate::authorize('profiles.view');
         Notice::where('user_id', $request->user()->id)->whereNull('read_at')->update(['read_at' => now()]);
 
         return response()->noContent();
@@ -23,27 +27,25 @@ class MemberController
 
     public function report(Request $request)
     {
-        $request->validate([
+        Gate::authorize('reports.create');
+        $data = $request->validate([
             'target_type' => 'required|in:listing,user',
             'target_id' => 'required|integer|exists:'.($request->target_type === 'listing' ? 'listings' : 'users').',id',
             'reason' => 'required|string|max:2000',
+            'details' => 'nullable|string|max:4000',
         ]);
-        $report = Report::create([
-            'reporter_id' => $request->user()->id,
-            $request->target_type.'_id' => $request->target_id,
-            'reason' => $request->reason,
-        ]);
+
+        $report = Moderation::file($request->user(), $data);
 
         return response()->json(['id' => $report->id], 201);
     }
 
-    public function subscribe(Request $request)
+    public function appeal(Request $request, Listing $listing)
     {
-        $request->validate([
-            'channel_name' => ['required', 'string', 'regex:/^private-(members|conversations)\.[0-9]+$/D'],
-            'socket_id' => ['required', 'string', 'regex:/^[0-9]+\.[0-9]+$/D'],
-        ]);
+        Gate::authorize('appeal', $listing);
+        $data = $request->validate(['reason' => 'required|string|max:2000']);
+        $review = Moderation::appeal($request->user(), $listing, $data['reason']);
 
-        return Broadcast::auth($request);
+        return response()->json(['id' => $review->id], 201);
     }
 }

@@ -7,23 +7,31 @@ use App\Models\Listing;
 use App\Models\ListingImage;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 use Throwable;
 
 class ListingController
 {
     public function options(): array
     {
+        Gate::authorize('listings.view');
+        $categories = DB::table('categories')->where('active', true)->orderBy('name')->pluck('id', 'name');
+
         return [
-            'categories' => DB::table('categories')->orderBy('name')->pluck('name'),
-            'locations' => DB::table('pickup_locations')->orderBy('name')->pluck('name'),
+            'categories' => $categories->keys(),
+            'category_ids' => (object) $categories->all(),
+            'locations' => DB::table('pickup_locations')->where('active', true)->orderBy('name')->pluck('name'),
         ];
     }
 
     public function index(Request $request)
     {
+        Gate::authorize('listings.view');
+        Gate::authorize('profiles.view');
         $filters = $request->validate([
             'q' => 'nullable|string|max:120',
             'category' => 'nullable|string|max:100',
@@ -43,6 +51,7 @@ class ListingController
         } else {
             $query->open();
             if ($request->scope === 'saved') {
+                Gate::authorize('favorites.manage');
                 $query->whereHas('savedBy', fn ($users) => $users->whereKey($member->id));
             }
         }
@@ -72,14 +81,16 @@ class ListingController
 
     public function show(Request $request, Listing $listing): ListingResource
     {
+        Gate::authorize('profiles.view');
         $item = Listing::forViewer($request->user())->findOrFail($listing->id);
-        abort_unless($item->owner_id === $request->user()->id || $item->visibleToMembers(), 404);
+        abort_unless(Gate::allows('view', $item), 404);
 
         return new ListingResource($item);
     }
 
     public function photo(ListingImage $photo)
     {
+        Gate::authorize('listings.view');
         $listing = $photo->listing;
         abort_unless($listing->visibleToMembers(), 404);
 
@@ -88,12 +99,14 @@ class ListingController
 
     public function store(Request $request)
     {
+        Gate::authorize('listings.create');
+
         return $this->save($request, new Listing(['owner_id' => $request->user()->id]));
     }
 
     public function update(Request $request, Listing $listing)
     {
-        $this->authorizeOwner($request, $listing);
+        Gate::authorize('update', $listing);
 
         return $this->save($request, $listing);
     }
@@ -128,7 +141,18 @@ class ListingController
 
             [$saved, $oldPaths] = DB::transaction(function () use ($listing, $editing, $attributes, $paths, $request) {
                 $current = $editing ? Listing::lockForUpdate()->findOrFail($listing->id) : $listing;
-                abort_if($current->isClosed(), 422, 'This listing is closed.');
+                abort_if($current->isClosed() || $current->moderation_status !== 'visible', 422, 'This listing is closed.');
+
+                // Only a changed choice needs to be active. Preserve historical references.
+                foreach (['category' => 'categories', 'location' => 'pickup_locations'] as $field => $table) {
+                    if ((! $editing || ($request->has($field) && $attributes[$field] !== $current->$field))
+                        && ! DB::table($table)->where('name', $attributes[$field])->where('active', true)->sharedLock()->first()) {
+                        $errors[$field] = "Choose an active $field.";
+                    }
+                }
+                if (isset($errors)) {
+                    throw ValidationException::withMessages($errors);
+                }
 
                 // A partial update must preserve concurrent edits to other fields.
                 $current->fill($editing ? array_intersect_key($attributes, $request->all()) : $attributes);
@@ -164,13 +188,13 @@ class ListingController
 
     public function status(Request $request, Listing $listing): ListingResource
     {
-        $this->authorizeOwner($request, $listing);
+        Gate::authorize('update', $listing);
         $data = $request->validate(['status' => 'required|in:available,reserved,sold']);
         abort_if($listing->isDonation(), 422, 'Donation status follows the number of copies left.');
 
         $saved = DB::transaction(function () use ($listing, $data) {
             $current = Listing::lockForUpdate()->findOrFail($listing->id);
-            abort_if(in_array($current->status, ['withdrawn', 'removed']), 422, 'This listing is closed.');
+            abort_if($current->isClosed() || $current->moderation_status !== 'visible', 422, 'This listing is closed.');
             $current->update($data);
 
             return $current;
@@ -181,10 +205,10 @@ class ListingController
 
     public function destroy(Request $request, Listing $listing)
     {
-        $this->authorizeOwner($request, $listing);
+        Gate::authorize('withdraw', $listing);
         DB::transaction(function () use ($listing) {
             $current = Listing::lockForUpdate()->findOrFail($listing->id);
-            abort_if(in_array($current->status, ['removed', 'completed']), 422, 'This listing is closed.');
+            abort_if($current->status === 'completed' || $current->moderation_status !== 'visible', 422, 'This listing is closed.');
             $current->close('withdrawn');
         });
 
@@ -193,19 +217,15 @@ class ListingController
 
     public function favorite(Request $request, Listing $listing)
     {
+        Gate::authorize('favorites.manage');
         $member = $request->user();
         if ($request->isMethod('delete')) {
             $listing->savedBy()->detach($member);
         } else {
-            abort_if($listing->isClosed() || ! $listing->owner->isActive(), 422, 'This listing is closed.');
+            abort_if($listing->isClosed() || ! $listing->visibleToMembers(), 422, 'This listing is closed.');
             DB::table('favorites')->insertOrIgnore(['listing_id' => $listing->id, 'user_id' => $member->id]);
         }
 
         return response()->noContent();
-    }
-
-    private function authorizeOwner(Request $request, Listing $listing): void
-    {
-        abort_unless($request->user()->id === $listing->owner_id, 403);
     }
 }

@@ -4,10 +4,21 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 
 class ModerationAction extends Model
 {
     protected $guarded = ['id'];
+
+    public function report(): BelongsTo
+    {
+        return $this->belongsTo(Report::class);
+    }
+
+    public function review(): HasOne
+    {
+        return $this->hasOne(ReviewRequest::class);
+    }
 
     public function admin(): BelongsTo
     {

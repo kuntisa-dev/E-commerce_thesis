@@ -15,10 +15,11 @@ class ListingResource extends JsonResource
         $available = $this->isDonation() ? $this->quantity - $this->allocated : (int) ($this->status === 'available');
 
         return [
-            ...$this->only(['id', 'title', 'description', 'category', 'condition', 'location', 'type', 'price', 'currency', 'quantity', 'collection_times', 'status', 'created_at']),
+            ...$this->only(['id', 'title', 'description', 'category', 'condition', 'location', 'type', 'price', 'currency', 'quantity', 'collection_times', 'status', 'moderation_status', 'created_at']),
             'owner' => $this->owner,
+            'can_appeal' => $this->owner_id === $request->user()->id && $this->canAppeal(),
             'available_quantity' => $this->isClosed() ? 0 : $available,
-            'instructions' => $canCollect ? $this->instructions : null,
+            'instructions' => ($canCollect && ($this->visibleToMembers() || $this->owner_id === $request->user()->id)) ? $this->instructions : null,
             'saved' => (bool) $this->saved,
             'photos' => $this->visibleToMembers() ? $this->photos->map(fn ($photo) => route('photos.show', $photo)) : [],
         ];

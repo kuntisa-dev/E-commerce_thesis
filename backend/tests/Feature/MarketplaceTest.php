@@ -3,8 +3,9 @@
 namespace Tests\Feature;
 
 use App\Events\Activity;
-use App\Filament\Pages\Moderation;
+use App\Filament\Pages\Cases;
 use App\Models\User;
+use App\Services\Membership;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Auth;
@@ -55,7 +56,7 @@ class MarketplaceTest extends TestCase
 
     public function test_visitors_cannot_browse_or_fetch_a_photo_after_logout(): void
     {
-        $this->getJson('/api/session')->assertExactJson(['user' => null, 'demo' => true]);
+        $this->getJson('/api/session')->assertExactJson(['user' => null, 'demo' => true, 'category_suggestions' => false]);
         $this->getJson('/api/listings')->assertUnauthorized();
         $this->login();
         $result = $this->post('/api/listings', $this->sale() + ['photos' => [UploadedFile::fake()->image('cover.jpg')]]);
@@ -71,7 +72,7 @@ class MarketplaceTest extends TestCase
     {
         $this->postJson('/api/demo-login', ['role' => 'intruder'])->assertUnprocessable();
         $id = $this->login();
-        $this->getJson('/api/session')->assertJsonPath('user.role', 'student')->assertJsonPath('user.is_admin', false);
+        $this->getJson('/api/session')->assertJsonPath('user.role', 'student')->assertJsonPath('user.panel_access', false);
         $this->assertSame($id, $this->login());
         $member = User::findOrFail($id);
         $member->update(['verified_at' => null]);
@@ -185,20 +186,20 @@ class MarketplaceTest extends TestCase
         $this->patchJson("/api/requests/$request", ['action' => 'approve'])->assertOk();
 
         $this->login('admin');
-        Livewire::test(Moderation::class)->call('suspend', $student)->assertHasNoErrors();
+        Membership::suspend(auth()->user(), User::findOrFail($student), true, 'Pending review');
         $this->login('staff');
         $this->getJson("/api/listings/$id")->assertJsonPath('available_quantity', 0);
         $this->patchJson("/api/requests/$request", ['action' => 'cancel'])->assertOk()
             ->assertJsonPath('status', 'cancelled')->assertJsonPath('listing.status', 'available')
             ->assertJsonPath('listing.available_quantity', 1);
-        $this->getJson('/api/notifications')->assertJsonCount(1);
+        $this->getJson('/api/notifications')->assertJsonCount(4);
 
         $this->login('lecturer');
         $this->postJson("/api/listings/$id/requests")->assertCreated();
         $this->login('admin');
-        Livewire::test(Moderation::class)->call('restore', $student)->assertHasNoErrors();
+        Membership::suspend(auth()->user(), User::findOrFail($student), false, 'Review completed');
         $this->login();
-        $this->getJson('/api/notifications')->assertJsonCount(2)->assertJsonPath('0.listing_id', $id)
+        $this->getJson('/api/notifications')->assertJsonCount(3)->assertJsonPath('0.listing_id', $id)
             ->assertJsonPath('0.body', fn ($body) => str_contains($body, 'cancelled'));
         $this->getJson("/api/listings/$id")->assertJsonPath('instructions', null);
     }
@@ -273,7 +274,7 @@ class MarketplaceTest extends TestCase
         config(['broadcasting.default' => 'reverb', 'broadcasting.connections.reverb.key' => 'test', 'broadcasting.connections.reverb.secret' => 'fixture', 'broadcasting.connections.reverb.app_id' => '1', 'broadcasting.connections.reverb.options.host' => '127.0.0.1']);
         require base_path('routes/channels.php');
         $subscribe = fn ($channel) => $this->postJson('/api/broadcasting/auth', ['channel_name' => 'private-'.$channel, 'socket_id' => '123.456']);
-        $subscribe("members.$member")->assertOk()->assertJsonStructure(['auth']);
+        $subscribe("members.$member")->assertOk()->assertJsonStructure(['auth'])->assertJsonPath('channel_data', json_encode(['user_id' => (string) $member]));
         $subscribe("conversations.$chat")->assertOk();
         $this->login('staff');
         $subscribe("members.$member")->assertForbidden();
@@ -284,19 +285,19 @@ class MarketplaceTest extends TestCase
         $subscribe("members.$member")->assertForbidden();
     }
 
-    public function test_moderation_is_admin_only_audited_and_removal_is_enforced(): void
+    public function test_moderation_requires_operator_access_is_audited_and_removal_is_enforced(): void
     {
         $student = $this->login();
         $laptop = $this->getJson('/api/listings?q=laptop')->assertOk()->json('0');
-        $this->postJson('/api/reports', ['target_type' => 'listing', 'target_id' => $laptop['id'], 'reason' => 'False price'])->assertCreated();
+        $report = $this->postJson('/api/reports', ['target_type' => 'listing', 'target_id' => $laptop['id'], 'reason' => 'False price'])->assertCreated()->json('id');
         $this->postJson('/api/reports', ['target_type' => 'user', 'target_id' => $laptop['owner']['id'], 'reason' => 'Abusive contact'])->assertCreated();
         $this->get('/admin')->assertForbidden();
         $admin = $this->login('admin');
-        $this->get('/admin')->assertOk()->assertSee('False price')->assertSee('Abusive contact');
-        Livewire::test(Moderation::class)->call('removeListing', $laptop['id'])->assertHasNoErrors()
-            ->call('suspend', $student)->assertHasNoErrors();
+        $this->get('/admin/cases')->assertOk()->assertSee('False price')->assertSee('Abusive contact');
+        Livewire::test(Cases::class)->set("reasons.$report", 'Inaccurate details')->call('decide', 'remove', $report)->assertHasNoErrors();
+        Membership::suspend(auth()->user(), User::findOrFail($student), true, 'Pending review');
         $this->assertDatabaseHas('moderation_actions', ['action' => 'remove', 'admin_id' => $admin, 'listing_id' => $laptop['id']]);
-        $this->assertDatabaseHas('moderation_actions', ['action' => 'suspend', 'admin_id' => $admin, 'user_id' => $student]);
+        $this->assertDatabaseHas('audit_logs', ['action' => 'users.suspend', 'actor_id' => $admin, 'target' => 'User #'.$student]);
         $this->login('lecturer');
         $this->getJson('/api/listings?q=laptop')->assertJsonCount(0);
         $this->patchJson('/api/listings/'.$laptop['id'].'/status', ['status' => 'available'])->assertUnprocessable();
@@ -338,14 +339,15 @@ class MarketplaceTest extends TestCase
     public function test_admin_can_review_reports_and_reactivate_a_member_with_an_audit_record(): void
     {
         $student = $this->login();
-        $report = $this->postJson('/api/reports', ['target_type' => 'user', 'target_id' => $student, 'reason' => 'Review me'])->assertCreated()->json('id');
+        $report = $this->postJson('/api/reports', ['target_type' => 'user', 'target_id' => User::whereDemoRole('staff')->value('id'), 'reason' => 'Review this member'])->assertCreated()->json('id');
         $admin = $this->login('admin');
-        Livewire::test(Moderation::class)->call('review', $report)->call('suspend', $student)->call('restore', $student)
-            ->set('tab', 'listings')->assertSee('13-inch silver laptop')
-            ->set('tab', 'members')->assertSee('Dara Sok')
-            ->set('tab', 'history')->assertSee('Rina Kim');
+        Livewire::test(Cases::class)->set("reasons.$report", 'Resolved')->call('decide', 'resolve', $report)->assertHasNoErrors()
+            ->set('tab', 'listings')->assertSee('13-inch silver laptop');
+        Membership::suspend(auth()->user(), User::findOrFail($student), true, 'Check membership');
+        Membership::suspend(auth()->user(), User::findOrFail($student), false, 'Review completed');
+        $this->get('/admin/users')->assertSee('Dara Sok');
         $this->assertDatabaseHas('moderation_actions', ['action' => 'review', 'report_id' => $report, 'admin_id' => $admin]);
-        $this->assertDatabaseHas('moderation_actions', ['action' => 'restore', 'user_id' => $student, 'admin_id' => $admin]);
+        $this->assertDatabaseHas('audit_logs', ['action' => 'users.reinstate', 'target' => 'User #'.$student, 'actor_id' => $admin]);
         $this->assertSame($student, $this->login());
     }
 

@@ -15,7 +15,7 @@ class Listing extends Model
 
     protected $casts = ['price' => 'float'];
 
-    protected $attributes = ['status' => 'available'];
+    protected $attributes = ['status' => 'available', 'moderation_status' => 'visible'];
 
     public function owner(): BelongsTo
     {
@@ -39,7 +39,7 @@ class Listing extends Model
 
     public function scopeOpen(Builder $query): void
     {
-        $query->whereIn('status', ['available', 'reserved'])->whereHas('owner', fn ($owner) => $owner->active());
+        $query->where('moderation_status', 'visible')->whereIn('status', ['available', 'reserved'])->whereHas('owner', fn ($owner) => $owner->active());
     }
 
     public function scopeForViewer(Builder $query, User $viewer): void
@@ -54,7 +54,13 @@ class Listing extends Model
 
     public function visibleToMembers(): bool
     {
-        return ! in_array($this->status, ['withdrawn', 'removed']) && $this->owner->isActive();
+        return $this->status !== 'withdrawn' && $this->moderation_status === 'visible' && $this->owner->isActive();
+    }
+
+    public function canAppeal(): bool
+    {
+        return $this->moderation_status === 'removed' && ModerationAction::where('listing_id', $this->id)
+            ->where('action', 'remove')->latest('id')->first()?->review === null;
     }
 
     public function isDonation(): bool
@@ -76,7 +82,7 @@ class Listing extends Model
         }
         $this->status = match (true) {
             $this->quantity > $allocated => 'available',
-            $this->requests()->where('status', 'approved')->exists() => 'reserved',
+            $this->requests()->whereIn('status', ['approved', 'paused'])->exists() => 'reserved',
             default => 'completed',
         };
         $this->save();
@@ -92,11 +98,11 @@ class Listing extends Model
         $this->closeRequests('cancelled');
     }
 
-    private function closeRequests(string $decision): void
+    public function closeRequests(string $decision): void
     {
-        foreach ($this->requests()->where('active', true)->get() as $request) {
-            $request->update(['status' => $decision]);
-            Notice::send($request->requester_id, $this, "Request for $this->title was $decision because the listing closed.");
+        foreach ($this->requests()->open()->lockForUpdate()->get() as $request) {
+            $request->transition($decision, 'Listing closed');
+            Notice::send($request->requester_id, $this, "Request for $this->title was $decision because the listing closed.", action: 'requests');
         }
     }
 }

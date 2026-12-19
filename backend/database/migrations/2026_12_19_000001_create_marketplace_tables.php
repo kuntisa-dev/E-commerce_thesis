@@ -9,7 +9,12 @@ return new class extends Migration
     public function up(): void
     {
         foreach (['categories', 'pickup_locations'] as $catalog) {
-            Schema::create($catalog, fn (Blueprint $table) => $table->string('name')->primary());
+            Schema::create($catalog, function (Blueprint $table) {
+                $table->id();
+                $table->string('name')->unique();
+                $table->boolean('active')->default(true);
+                $table->text('instructions')->nullable();
+            });
         }
         Schema::create('listings', function (Blueprint $table) {
             $table->id();
@@ -18,9 +23,9 @@ return new class extends Migration
             $table->string('title')->index();
             $table->text('description');
             $table->string('category')->index();
-            $table->foreign('category')->references('name')->on('categories');
+            $table->foreign('category')->references('name')->on('categories')->cascadeOnUpdate();
             $table->string('location')->index();
-            $table->foreign('location')->references('name')->on('pickup_locations');
+            $table->foreign('location')->references('name')->on('pickup_locations')->cascadeOnUpdate();
             $table->enum('condition', ['New', 'Like new', 'Good', 'Fair'])->index();
             $table->enum('type', ['sale', 'donation'])->index();
             $table->decimal('price', 12, 2)->nullable()->index();
@@ -28,7 +33,7 @@ return new class extends Migration
             $table->unsignedInteger('quantity')->nullable();
             $table->string('collection_times')->nullable();
             $table->text('instructions')->nullable();
-            $table->enum('status', ['available', 'reserved', 'sold', 'completed', 'withdrawn', 'removed'])->default('available');
+            $table->enum('status', ['available', 'reserved', 'sold', 'completed', 'withdrawn'])->default('available');
             $table->timestamps();
             $table->index(['status', 'created_at']);
         });
@@ -46,10 +51,7 @@ return new class extends Migration
             $table->id();
             $table->foreignId('listing_id')->constrained();
             $table->foreignId('requester_id')->constrained('users');
-            $table->enum('status', ['pending', 'approved', 'declined', 'cancelled', 'collected'])->default('pending');
-            // SQL permits many NULL entries, preserving historical requests.
-            $table->boolean('active')->nullable()->virtualAs("case when status in ('pending','approved') then 1 else null end");
-            $table->unique(['listing_id', 'requester_id', 'active'], 'one_active_request');
+            $table->enum('status', ['pending', 'approved', 'declined', 'cancelled', 'collected', 'paused', 'expired'])->default('pending');
             $table->index(['listing_id', 'status']);
             $table->timestamps();
         });
@@ -70,7 +72,7 @@ return new class extends Migration
         Schema::create('notifications', function (Blueprint $table) {
             $table->id();
             $table->foreignId('user_id')->constrained();
-            $table->foreignId('listing_id')->constrained();
+            $table->foreignId('listing_id')->nullable()->constrained();
             $table->foreignId('conversation_id')->nullable()->constrained();
             $table->text('body');
             $table->timestamp('read_at')->nullable();

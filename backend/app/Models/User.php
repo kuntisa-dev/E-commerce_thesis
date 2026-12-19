@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Services\Permissions;
 use Filament\Models\Contracts\FilamentUser;
 use Filament\Panel;
 use Illuminate\Database\Eloquent\Builder;
@@ -11,9 +12,19 @@ class User extends Authenticatable implements FilamentUser
 {
     protected $guarded = ['id'];
 
-    protected $visible = ['id', 'name', 'role', 'department', 'is_admin'];
+    protected $visible = ['id', 'name', 'role', 'department'];
 
-    protected $casts = ['is_admin' => 'boolean', 'suspended_at' => 'datetime', 'verified_at' => 'datetime'];
+    protected $casts = ['suspended_at' => 'datetime', 'verified_at' => 'datetime'];
+
+    protected static function booted(): void
+    {
+        static::created(fn (User $user) => Permissions::enroll($user));
+    }
+
+    public function isAdministrator(): bool
+    {
+        return $this->can('roles.manage');
+    }
 
     public function isActive(): bool
     {
@@ -29,6 +40,6 @@ class User extends Authenticatable implements FilamentUser
 
     public function canAccessPanel(Panel $panel): bool
     {
-        return $this->isActive() && $this->is_admin;
+        return $panel->getId() === 'admin' && $this->can('panel.access');
     }
 }

@@ -1,10 +1,13 @@
 <?php
 
+use App\Http\Controllers\BlockController;
 use App\Http\Controllers\ConversationController;
 use App\Http\Controllers\DonationController;
 use App\Http\Controllers\ListingController;
 use App\Http\Controllers\MemberController;
 use App\Http\Controllers\SessionController;
+use App\Http\Controllers\SubscriptionController;
+use App\Http\Controllers\SuggestionController;
 use App\Http\Middleware\EnsureActiveMember;
 use Illuminate\Support\Facades\Route;
 
@@ -31,5 +34,9 @@ Route::middleware(['auth:sanctum', EnsureActiveMember::class])->group(function (
     Route::get('notifications', [MemberController::class, 'notifications']);
     Route::post('notifications/read', [MemberController::class, 'read']);
     Route::post('reports', [MemberController::class, 'report']);
-    Route::post('broadcasting/auth',[MemberController::class, 'subscribe']);
+    Route::post('broadcasting/auth', SubscriptionController::class);
+    Route::match(['put', 'delete'], 'blocks/{user}', BlockController::class)->can('blocks.manage');
+    Route::post('category-suggestion', SuggestionController::class)->can('ai.listings.suggest');
+    Route::prefix('management')->middleware('can:panel.access')->group(__DIR__.'/management.php');
+    require __DIR__.'/handoffs.php';
 });
