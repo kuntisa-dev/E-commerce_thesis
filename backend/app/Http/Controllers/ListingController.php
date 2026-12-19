@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Http\Resources\ListingResource;
 use App\Models\Listing;
 use App\Models\ListingImage;
+use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
@@ -19,11 +20,16 @@ class ListingController
     public function options(): array
     {
         Gate::authorize('listings.view');
+        Gate::authorize('profiles.view');
+        // Derive choices only from current, discoverable posts, never the full member directory.
+        $students = User::where('role', 'student')->whereIn('id', Listing::open()->select('owner_id'));
         $categories = DB::table('categories')->where('active', true)->orderBy('name')->pluck('id', 'name');
 
         $rooms = DB::table('pickup_locations')->where('active', true)->orderBy('name')->get(['name', 'instructions']);
 
         return [
+            'majors' => (clone $students)->whereNotNull('major')->distinct()->orderBy('major')->pluck('major'),
+            'study_years' => (clone $students)->whereNotNull('study_year')->distinct()->orderBy('study_year')->pluck('study_year'),
             'categories' => $categories->keys()->map(fn ($name) => (string) $name),
             'category_ids' => (object) $categories->all(),
             'locations' => $rooms->pluck('name'),
@@ -44,7 +50,9 @@ class ListingController
             'min_price' => 'nullable|numeric|min:0',
             'max_price' => 'nullable|numeric|min:0',
             'scope' => 'nullable|in:mine,saved',
-            'sort' => 'nullable|in:newest,price_asc,price_desc',
+            'major' => 'nullable|string|max:255',
+            'study_year' => 'nullable|integer|min:1|max:32767',
+            'sort' => 'nullable|in:newest,price_asc,price_desc,category,poster,study_year,major',
         ]);
         $member = $request->user();
         $query = Listing::forViewer($member);
@@ -65,8 +73,22 @@ class ListingController
             }
         }
 
+        if (isset($filters['major']) || isset($filters['study_year'])) {
+            $query->whereHas('owner', function ($owner) use ($filters) {
+                $owner->active()->where('role', 'student');
+                foreach (['major', 'study_year'] as $field) {
+                    if (isset($filters[$field])) {
+                        $owner->where($field, $filters[$field]);
+                    }
+                }
+            });
+        }
         if (isset($filters['q'])) {
-            $query->whereLike('title', '%'.$filters['q'].'%');
+            $pattern = '%'.$filters['q'].'%';
+            $query->where(fn ($match) => $match->whereLike('title', $pattern)
+                ->orWhereLike('category', $pattern)
+                ->orWhereHas('owner', fn ($owner) => $owner->whereLike('name', $pattern)
+                    ->orWhere(fn ($student) => $student->where('role', 'student')->whereLike('major', $pattern))));
         }
         // Donations have a null stored price and count as free in discovery.
         if (($filters['min_price'] ?? 0) > 0) {
@@ -75,8 +97,22 @@ class ListingController
         if (isset($filters['max_price'])) {
             $query->where(fn ($prices) => $prices->where('price', '<=', $filters['max_price'])->orWhereNull('price'));
         }
-        if (in_array($request->sort, ['price_asc', 'price_desc'])) {
-            $query->orderBy(DB::raw('COALESCE(price, 0)'), $request->sort === 'price_asc' ? 'asc' : 'desc');
+        $sort = $filters['sort'] ?? 'newest';
+        if (in_array($sort, ['price_asc', 'price_desc'], true)) {
+            $query->orderBy(DB::raw('COALESCE(price, 0)'), $sort === 'price_asc' ? 'asc' : 'desc');
+        } elseif ($sort === 'category') {
+            $query->orderByRaw('LOWER(category)');
+        } elseif (in_array($sort, ['poster', 'study_year', 'major'], true)) {
+            $key = match ($sort) {
+                'poster' => 'LOWER(name)',
+                'major' => 'LOWER(major)',
+                'study_year' => 'study_year',
+            };
+            $owner = User::selectRaw($key)->whereColumn('users.id', 'listings.owner_id');
+            if ($sort !== 'poster') {
+                $owner->where('role', 'student')->active();
+            }
+            $query->selectSub($owner, 'poster_sort')->orderByRaw('poster_sort ASC NULLS LAST');
         }
 
         return ListingResource::collection($query->latest()->latest('id')->get());

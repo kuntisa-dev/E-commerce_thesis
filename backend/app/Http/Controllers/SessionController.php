@@ -43,7 +43,7 @@ class SessionController
 
     private function identity(User $user): array
     {
-        return [...$user->only('id', 'name', 'department', 'role'), 'panel_access' => $user->can('panel.access')];
+        return [...$user->marketplaceProfile(includeStudies: true), 'panel_access' => $user->can('panel.access')];
     }
 
     public function logout(Request $request)

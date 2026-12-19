@@ -19,6 +19,7 @@ import {
   useAction,
   useResource,
   stamp,
+  posterDetails,
 } from "@/lib/api";
 import { Modal, State, Avatar } from "./ui/shared";
 import { Button } from "./ui/button";
@@ -157,8 +158,8 @@ export function ListingDetail({
             <Avatar name={item.owner.name} />
             <span>
               <strong>{item.owner.name}</strong>
-              <small className="block text-muted capitalize">
-                {item.owner.role} · {item.owner.department}
+              <small className="block text-muted wrap-anywhere">
+                {posterDetails(item.owner)}
               </small>
             </span>
           </div>

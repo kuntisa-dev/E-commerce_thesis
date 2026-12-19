@@ -8,7 +8,26 @@ export type User = {
   role: string;
   department: string;
 };
-export type Member = User & { panel_access: boolean };
+export type Poster = User & {
+  major: string | null;
+  study_year: number | null;
+};
+export type Member = Poster & { panel_access: boolean };
+
+export function posterDetails(person: Poster) {
+  if (person.role === "student") {
+    return (
+      [
+        person.study_year ? "Year " + person.study_year : "",
+        person.major?.trim(),
+      ]
+        .filter(Boolean)
+        .join(" · ") || "Student"
+    );
+  }
+  const role = person.role === "lecturer" ? "Lecturer" : "Staff";
+  return [role, person.department].filter(Boolean).join(" · ");
+}
 export type Session = {
   user: Member | null;
   demo: boolean;
@@ -29,7 +48,7 @@ export type Listing = {
   collection_times: string | null;
   instructions: string | null;
   photos: string[];
-  owner: User;
+  owner: Poster;
   saved: boolean;
   created_at: string;
   status: string;
@@ -57,6 +76,8 @@ export type RequestItem = {
 };
 export type Options = {
   categories: string[];
+  majors: string[];
+  study_years: number[];
   locations: string[];
   location_instructions?: Record<string, string>;
   category_ids: Record<string, number>;

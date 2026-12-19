@@ -460,3 +460,60 @@ test("PostgreSQL sorts donations as free among paid items in either direction", 
     await memberSession.client.dispose();
   }
 });
+
+test("marketplace cards show the poster and sort or filter by category and studies", async ({
+  page,
+}) => {
+  await signIn(page, "Lecturer");
+  const cards = page.getByRole("article");
+  const headphones = cards.filter({ hasText: "Wireless headphones" });
+  await expect(headphones).toContainText("Electronics");
+  await expect(headphones).toContainText("Dara Sok");
+  await expect(headphones).toContainText("Year 3 · Architecture");
+  await expect(
+    cards.filter({ hasText: "13-inch silver laptop" }),
+  ).toContainText("Lecturer · Computer Science");
+  const sort = page.getByRole("combobox", { name: "Sort listings" });
+  for (const [key, value] of [
+    ["category", "Bags"],
+    ["poster", "Dara Sok"],
+    ["study_year", "Year 3"],
+    ["major", "Architecture"],
+  ]) {
+    const result = page.waitForResponse((r) =>
+      r.url().includes("/listings?sort=" + key),
+    );
+    await sort.selectOption(key);
+    expect((await result).status()).toBe(200);
+    await expect(cards.first()).toContainText(value);
+  }
+  await page
+    .getByRole("combobox", { name: "Browse by category" })
+    .selectOption("Bags");
+  await expect(cards).toHaveCount(1);
+  await page.getByRole("button", { name: /Filters/ }).click();
+  const dialog = page.getByRole("dialog");
+  await dialog.getByLabel("Study year").selectOption("3");
+  await dialog.getByLabel("Major").selectOption("Architecture");
+  await dialog.getByRole("button", { name: "Apply filters" }).click();
+  const search = page.waitForResponse((response) => {
+    const url = new URL(response.url());
+    return (
+      url.pathname === "/api/listings" && url.searchParams.get("q") === "Dara"
+    );
+  });
+  await page.getByRole("searchbox").fill("Dara");
+  const response = await search;
+  expect(response.status()).toBe(200);
+  expect(
+    Object.fromEntries(new URL(response.url()).searchParams),
+  ).toMatchObject({
+    category: "Bags",
+    study_year: "3",
+    major: "Architecture",
+  });
+  await expect(cards).toHaveCount(1);
+  await cards.getByRole("heading").click();
+  await expect(dialog).toContainText("Year 3 · Architecture");
+  await expect(dialog).not.toContainText("demo-student");
+});

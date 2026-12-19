@@ -17,6 +17,12 @@ Start the built app from the repository root with `./scripts/serve start`. Open 
 
 Anyone with access to this local server can choose any demo identity. Keep the servers on loopback and use synthetic data. Use the numeric ID shown in Users for console operations. An account’s student, lecturer or staff affiliation never grants management access.
 
+### Browse by category or poster
+
+On **Browse**, search for a name such as **Dara Sok** or a major such as **Architecture**. Choose **Bags** from **All categories**, then open **Filters** and select **Year 3**. The green backpack shows the poster’s name, year of study and major. The **Newest first** menu also sorts by category, poster name, study year or major.
+
+These details come from fictional membership records. Students with no supplied academic details appear as **Student**. Lecturers and staff show their role and department. Norton still needs to confirm which fields the ID service provides and permits members to see.
+
 ### Demonstrate temporary access
 
 1. As Administrator, open **Users** in [Management System](http://127.0.0.1:8000/admin) and view Sopheak Lim. Select **Report Reviewer**, choose an end time in Cambodia and enter a reason.

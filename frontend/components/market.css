@@ -83,7 +83,7 @@
   background: var(--color-mint);
 }
 .marketplace {
-  padding-block: 40px 88px;
+  padding-block: 28px 88px;
 }
 .search-heading {
   justify-content: space-between;
@@ -91,7 +91,7 @@
 }
 .browse-heading {
   background: #e7f0dd;
-  padding: 42px 3.4%;
+  padding: 26px 2.6%;
   border-radius: 24px;
 }
 .search-input {
@@ -125,12 +125,27 @@ input[type="search"]::-webkit-search-cancel-button {
   gap: 16px;
   justify-content: space-between;
   flex-wrap: wrap;
-  margin-block: 28px 22px;
+  margin-block: 21px 18px;
 }
 .pills {
   gap: 4px;
 }
+.browse-controls {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+.category-picker {
+  max-width: 210px;
+}
+.category-picker:has(select option:checked:not([value=""])) {
+  border-color: var(--color-forest);
+  color: var(--color-forest);
+  background: var(--color-mint);
+}
 .sort {
+  min-width: 0;
   gap: 8px;
   border-radius: 50px;
   background: white;
@@ -143,7 +158,11 @@ input[type="search"]::-webkit-search-cancel-button {
 }
 .sort select {
   appearance: none;
-  padding: 10px 40px 10px 36px;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  padding: 10px 33px 10px 40px;
+  cursor: pointer;
   margin: 0 -17px;
   z-index: 1;
 }
@@ -157,12 +176,26 @@ input[type="search"]::-webkit-search-cancel-button {
 .listings {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 30px 21px;
+  gap: 27px 21px;
 }
 .listing-card {
+  display: flex;
+  flex-direction: column;
   position: relative;
   min-width: 0;
   border-radius: 18px;
+}
+/* Keep each row's poster names aligned when a listing title or major wraps. */
+@supports (grid-template-rows: subgrid) {
+  .listing-card {
+    display: grid;
+    grid-row: span 3;
+    grid-template-rows: subgrid;
+    row-gap: 0;
+  }
+}
+.listing-card .photo {
+  aspect-ratio: 8/5;
 }
 .photo,
 .thumb,
@@ -185,8 +218,80 @@ input[type="search"]::-webkit-search-cancel-button {
   outline-offset: 5px;
 }
 .card-desc {
-  padding: 12px 3px 0;
+  padding: 11px 3px 0;
+  flex: 1;
 }
+.photo-category {
+  position: absolute;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  bottom: 11px;
+  left: 11px;
+  max-width: calc(100% - 22px);
+  padding: 5px 10px;
+  background: #fffef9f5;
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1.35;
+  border-radius: 20px;
+  box-shadow: 0 1px 5px #152e2414;
+}
+.photo-category svg,
+.card-pickup svg {
+  flex-shrink: 0;
+}
+.photo-category span {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.card-pickup {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  flex-wrap: wrap;
+  overflow-wrap: anywhere;
+  font-size: 13px;
+  line-height: 1.4;
+  color: var(--color-muted);
+}
+.card-poster {
+  margin: 8px 3px 0;
+  padding-top: 7px;
+  border-top: 1px solid #dfe5dd;
+  display: flex;
+  align-items: flex-start;
+  gap: 9px;
+  line-height: 1.42;
+  color: var(--color-muted);
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+.card-poster strong {
+  display: block;
+  color: var(--color-ink);
+  font-weight: 700;
+  font-size: 14px;
+}
+.card-poster .avatar {
+  margin-top: 2px;
+  height: 34px;
+  width: 34px;
+  font-size: 12px;
+}
+.poster-lecturer .avatar {
+  background: #ffe7aa;
+  color: #65400b;
+}
+.poster-staff .avatar {
+  background: #ffe1d3;
+  color: #793a24;
+}
+.filters-toggle {
+  flex-shrink: 0;
+}
+
 .price {
   font-weight: 830;
   color: var(--color-forest);
@@ -481,11 +586,40 @@ button.notice:hover {
     grid-row: auto;
   }
 }
+@media (max-width: 900px) {
+  .sort {
+    font-size: 14px;
+  }
+  .pills button {
+    padding-inline: 16px;
+  }
+  .tools .browse-controls {
+    flex: 1;
+    justify-content: flex-end;
+  }
+  .category-picker {
+    max-width: 180px;
+  }
+  .filters-toggle span {
+    display: none;
+  }
+  .tools .filters-toggle {
+    width: 44px;
+    height: 44px;
+    padding: 0;
+    order: 1;
+  }
+}
+@media (max-width: 850px) {
+  .search-input input::placeholder {
+    font-size: 14px;
+  }
+}
 @media (max-width: 760px) {
   .browse-heading {
     flex-direction: column;
-    padding: 26px 16px;
-    gap: 18px;
+    padding: 18px 14px;
+    gap: 13px;
     border-radius: 20px;
   }
   .browse-heading .search-input,
@@ -498,15 +632,34 @@ button.notice:hover {
   .search-input input {
     height: 44px;
   }
-  .tools {
-    gap: 14px;
-    margin-block: 20px;
-  }
   .pills {
     gap: 0;
   }
+  .tools {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    margin-block: 14px 16px;
+    gap: 10px;
+  }
   .pills button {
-    padding-inline: 15px;
+    flex: 1;
+    padding-inline: 8px;
+  }
+  .tools .browse-controls {
+    gap: 7px;
+  }
+  .browse-controls .sort {
+    flex: 1;
+    max-width: none;
+    padding-inline: 12px;
+  }
+  .sort select {
+    margin: 0 -12px;
+    width: calc(100% + 24px);
+    padding-inline: 34px 28px;
+  }
+  .sort svg:last-child {
+    right: 10px;
   }
   .listings {
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -563,6 +716,7 @@ button.notice:hover {
     width: 17px;
   }
   .listing-card .photo {
+    aspect-ratio: 3/2;
     border-radius: 12px;
   }
   .card-desc {
@@ -574,9 +728,28 @@ button.notice:hover {
   .card-desc h2 {
     font-size: 15px;
   }
-  .card-desc > div:last-child {
+  .card-pickup,
+  .card-poster {
     font-size: 12px;
-    flex-wrap: wrap;
+  }
+  .card-poster {
+    margin-inline: 1px;
+    gap: 6px;
+  }
+  .card-poster .avatar {
+    width: 28px;
+    height: 28px;
+    font-size: 11px;
+  }
+  .card-poster strong {
+    font-size: 13px;
+  }
+  .photo-category {
+    bottom: 6px;
+    left: 6px;
+    max-width: calc(100% - 12px);
+    padding: 4px 8px;
+    gap: 4px;
   }
   .status {
     top: 10px;
@@ -590,6 +763,15 @@ button.notice:hover {
   .market-top .avatar {
     width: 35px;
     height: 35px;
+  }
+}
+@media (max-width: 440px) {
+  .sort > svg:first-child,
+  .card-poster .avatar {
+    display: none;
+  }
+  .sort select {
+    padding-inline: 12px 24px;
   }
 }
 @media (max-width: 639px) {
@@ -609,32 +791,17 @@ button.notice:hover {
   .inbox:not(.selected) .thread {
     display: none;
   }
-  .tools {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr);
-  }
-  .tools > div {
-    justify-content: space-between;
-  }
-  .tools .pills button {
-    flex: 1;
-    padding-inline: 8px;
-  }
-  .tools > div:last-child {
-    gap: 7px;
-  }
-  .tools > div:last-child button {
-    font-size: 14px;
-    padding-inline: 14px;
-  }
-  .sort {
-    font-size: 14px;
-  }
-  .search-input input::placeholder {
-    font-size: 14px;
-  }
 }
 @media (max-width: 380px) {
+  .browse-controls .sort {
+    font-size: 13px;
+  }
+  .sort select {
+    padding-inline: 9px 20px;
+  }
+  .sort svg:last-child {
+    right: 5px;
+  }
   .market-top .brand {
     font-size: 17px;
   }

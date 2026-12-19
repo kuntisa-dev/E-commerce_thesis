@@ -43,6 +43,11 @@ class DatabaseSeeder extends Seeder
             ]);
         }
 
+        $student = $accounts['student'];
+        if ($student->demo_role === 'student' && $student->major === null && $student->study_year === null) {
+            $student->syncVerifiedStudies('Architecture', 3);
+        }
+
         $this->call(AccessSeeder::class);
 
         $posts = [

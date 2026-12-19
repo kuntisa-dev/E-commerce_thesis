@@ -482,3 +482,52 @@ test("editing a listing with a closed pickup room requires an explicit replaceme
   await room.selectOption("Library");
   await expect(page.getByText("Meet at the east entrance.")).toBeVisible();
 });
+
+test("a student without a supplied year or major has a readable fallback on narrow screens", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 320, height: 740 });
+  await fixtures(page, {
+    listings: [
+      {
+        ...book,
+        owner: {
+          ...me,
+          name: "Long Student Name",
+          department: "Unknown",
+          major: null,
+          study_year: null,
+        },
+      },
+    ],
+  });
+  await page.goto("/home");
+  const card = page.getByRole("article");
+  await expect(card).toContainText("Long Student Name");
+  await expect(card.getByText("Student", { exact: true })).toBeVisible();
+  await expect(card).not.toContainText(/Year|null|undefined|Unknown/);
+  expect(
+    await page.evaluate(() => document.documentElement.scrollWidth),
+  ).toEqual(320);
+});
+
+test("a long major fits the card and active filter on a phone without a study year", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 320, height: 740 });
+  const major = "ComputerScienceAndInformationTechnology";
+  await fixtures(page, {
+    listings: [{ ...book, owner: { ...me, major, study_year: null } }],
+    options: { ...options, majors: [major], study_years: [] },
+  });
+  await page.goto("/home");
+  await expect(page.getByRole("article")).toContainText(major);
+  await button(page, "Filters").click();
+  const dialog = page.getByRole("dialog");
+  await dialog.getByLabel("Major").selectOption(major);
+  await button(page, "Apply filters").click();
+  await expect(button(page, major)).toBeVisible();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(
+    320,
+  );
+});

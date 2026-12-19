@@ -11,17 +11,18 @@ class ListingResource extends JsonResource
 
     public function toArray(Request $request): array
     {
-        $canCollect = $this->owner_id === $request->user()->id || $this->approved;
+        $isOwner = $this->owner_id === $request->user()->id;
+        $visible = $this->visibleToMembers();
         $available = $this->isDonation() ? $this->quantity - $this->allocated : (int) ($this->status === 'available');
 
         return [
             ...$this->only(['id', 'title', 'description', 'category', 'condition', 'location', 'type', 'price', 'currency', 'quantity', 'collection_times', 'status', 'moderation_status', 'created_at']),
-            'owner' => $this->owner,
-            'can_appeal' => $this->owner_id === $request->user()->id && $this->canAppeal(),
+            'owner' => $this->owner->marketplaceProfile(includeStudies: $isOwner || $visible),
+            'can_appeal' => $isOwner && $this->canAppeal(),
             'available_quantity' => $this->isClosed() ? 0 : $available,
-            'instructions' => ($canCollect && ($this->visibleToMembers() || $this->owner_id === $request->user()->id)) ? $this->instructions : null,
+            'instructions' => ($isOwner || ($this->approved && $visible)) ? $this->instructions : null,
             'saved' => (bool) $this->saved,
-            'photos' => $this->visibleToMembers() ? $this->photos->map(fn ($photo) => route('photos.show', $photo)) : [],
+            'photos' => $visible ? $this->photos->map(fn ($photo) => route('photos.show', $photo)) : [],
         ];
     }
 }

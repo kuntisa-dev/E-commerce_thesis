@@ -24,6 +24,7 @@ import {
   useResource,
   errorText,
   stamp,
+  posterDetails,
 } from "@/lib/api";
 import { useLiveUpdates } from "@/lib/live";
 import { Brand, Avatar, Modal, State, initials } from "./ui/shared";
@@ -141,8 +142,8 @@ export default function Market({
                 >
                   <div className="px-3 pt-2 pb-4">
                     <strong>{user.name}</strong>
-                    <div className="text-sm capitalize text-muted">
-                      {user.role} · {user.department}
+                    <div className="text-sm wrap-anywhere text-muted">
+                      {posterDetails(user)}
                     </div>
                   </div>
                   {user.panel_access && (

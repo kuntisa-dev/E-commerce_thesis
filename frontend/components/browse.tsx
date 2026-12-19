@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import {
   Search,
   SlidersHorizontal,
@@ -8,6 +8,14 @@ import {
   X,
   ImageOff,
   ArrowDownUp,
+  LayoutGrid,
+  Monitor,
+  BookOpen,
+  Backpack,
+  Shirt,
+  Armchair,
+  Bike,
+  Tag,
 } from "lucide-react";
 import Image from "next/image";
 import { motion } from "motion/react";
@@ -16,11 +24,32 @@ import {
   type Options,
   http,
   price,
+  posterDetails,
   useAction,
   useResource,
 } from "@/lib/api";
-import { Modal, State } from "./ui/shared";
+import { Avatar, Modal, State } from "./ui/shared";
 import { Button } from "./ui/button";
+
+const categoryIcons = new Map<string, ReactNode>(
+  Object.entries({
+    Electronics: <Monitor size={14} aria-hidden="true" />,
+    Books: <BookOpen size={14} aria-hidden="true" />,
+    Bags: <Backpack size={14} aria-hidden="true" />,
+    Clothing: <Shirt size={14} aria-hidden="true" />,
+    Furniture: <Armchair size={14} aria-hidden="true" />,
+    Sports: <Bike size={14} aria-hidden="true" />,
+  }),
+);
+
+function CategoryLabel({ name }: { name: string }) {
+  return (
+    <span className="photo-category">
+      {categoryIcons.get(name) ?? <Tag aria-hidden="true" size={14} />}
+      <span>{name}</span>
+    </span>
+  );
+}
 
 export function Photo({ src, title }: { src?: string; title: string }) {
   const [failed, setFailed] = useState(false);
@@ -109,6 +138,8 @@ const clear = {
   category: "",
   location: "",
   condition: "",
+  major: "",
+  study_year: "",
   min_price: "",
   max_price: "",
 };
@@ -150,6 +181,26 @@ function FilterDialog({
             options={options.data.categories}
             initial={value.category}
           />
+          <div className="grid grid-cols-[1fr_1.35fr] gap-3">
+            <label className="field">
+              Study year
+              <select name="study_year" defaultValue={value.study_year}>
+                <option value="">All years</option>
+                {options.data.study_years?.map((year) => (
+                  <option key={year} value={year}>
+                    Year {year}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <Select
+              name="major"
+              label="Major"
+              empty="All majors"
+              options={options.data.majors ?? []}
+              initial={value.major}
+            />
+          </div>
           <Select
             name="location"
             label="Pickup location"
@@ -215,6 +266,7 @@ export function Browse({
   scope: "browse" | "mine" | "saved";
   openItem: (id: number) => void;
 }) {
+  const options = useResource<Options>("/options");
   const [query, setQuery] = useState("");
   const [term, setTerm] = useState("");
   const [type, setType] = useState("");
@@ -259,7 +311,7 @@ export function Browse({
             type="search"
             maxLength={120}
             value={query}
-            placeholder="Search for books, electronics, and more"
+            placeholder="Search items, people or majors"
             aria-label="Search listings"
             onChange={(e) => setQuery(e.target.value)}
           />
@@ -287,13 +339,31 @@ export function Browse({
             </Button>
           ))}
         </div>
-        <div className="flex gap-3 items-center">
+        <div className="browse-controls">
+          <label className="sort category-picker">
+            <LayoutGrid aria-hidden="true" size={16} />
+            <select
+              aria-label="Browse by category"
+              value={filters.category}
+              onChange={(event) =>
+                setFilters({ ...filters, category: event.target.value })
+              }
+            >
+              <option value="">All categories</option>
+              {options.data?.categories.map((category) => (
+                <option key={category}>{category}</option>
+              ))}
+            </select>
+            <ChevronDown aria-hidden="true" size={15} />
+          </label>
           <Button
+            className="filters-toggle"
+            aria-label={count ? "Filters (" + count + ")" : "Filters"}
             variant={count ? "secondary" : "outline"}
             onClick={() => setShow(true)}
           >
             <SlidersHorizontal size={17} />
-            Filters{count ? " (" + count + ")" : ""}
+            <span>Filters{count ? " (" + count + ")" : ""}</span>
           </Button>
           <label className="sort">
             <ArrowDownUp size={16} />
@@ -303,6 +373,10 @@ export function Browse({
               onChange={(e) => setSort(e.target.value)}
             >
               <option value="newest">Newest first</option>
+              <option value="category">Category A–Z</option>
+              <option value="poster">Poster A–Z</option>
+              <option value="study_year">Study year</option>
+              <option value="major">Major A–Z</option>
               <option value="price_asc">Lowest price</option>
               <option value="price_desc">Highest price</option>
             </select>
@@ -317,6 +391,7 @@ export function Browse({
               v && (
                 <Button
                   key={key}
+                  className="max-w-full py-1.5 [overflow-wrap:anywhere]"
                   variant="secondary"
                   size="sm"
                   onClick={() => setFilters({ ...filters, [key]: "" })}
@@ -326,6 +401,7 @@ export function Browse({
                     : key === "max_price"
                       ? "Max "
                       : ""}
+                  {key === "study_year" ? "Year " : ""}
                   {v} <X size={14} />
                 </Button>
               ),
@@ -344,6 +420,7 @@ export function Browse({
             <article key={item.id} className="listing-card">
               <div className="photo">
                 <Photo src={item.photos[0]} title={item.title} />
+                <CategoryLabel name={item.category} />
               </div>
               <div className="card-desc">
                 <div className="flex justify-between gap-2 items-center">
@@ -360,7 +437,7 @@ export function Browse({
                     {item.title}
                   </button>
                 </h2>
-                <div className="flex items-center gap-1 text-sm text-muted">
+                <div className="card-pickup">
                   <MapPin size={15} />
                   {item.location}
                   {item.type === "donation" &&
@@ -368,6 +445,16 @@ export function Browse({
                     item.moderation_status === "visible" && (
                       <span> · {item.available_quantity} left</span>
                     )}
+                </div>
+              </div>
+              <div className={"card-poster poster-" + item.owner.role}>
+                <Avatar name={item.owner.name} />
+                <div>
+                  <strong>
+                    <span className="sr-only">Posted by </span>
+                    {item.owner.name}
+                  </strong>
+                  <span>{posterDetails(item.owner)}</span>
                 </div>
               </div>
               {(item.status !== "available" ||
