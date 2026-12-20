@@ -10,9 +10,7 @@ use Livewire\Attributes\Locked;
 
 class Permissions extends Page
 {
-    protected static string|\BackedEnum|null $navigationIcon = 'heroicon-o-key';
-
-    protected static ?int $navigationSort = 30;
+    protected static bool $shouldRegisterNavigation = false;
 
     protected string $view = 'filament.pages.permissions';
 
@@ -54,6 +52,6 @@ class Permissions extends Page
         $features = DB::table('permissions')->orderBy('feature')->orderBy('key')->get()->groupBy('feature');
         $roles = DB::table('role_permissions')->join('roles', 'roles.id', '=', 'role_id')->orderBy('name')->get()->groupBy('permission_id');
 
-        return compact('features','roles');
+        return compact('features', 'roles');
     }
 }

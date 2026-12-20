@@ -1,13 +1,13 @@
 <x-filament-panels::page>
-    <x-filament::tabs label="Review queues" contained>
+    <x-filament::tabs :label="__('office.review_queues')" contained>
         @foreach ($tabs as $key => $label)
-            <x-filament::tabs.item :active="$tab === $key" wire:click="$set('tab', '{{ $key }}')">
+            <x-filament::tabs.item tag="a" :href="\App\Filament\Pages\Cases::getUrl(['tab' => $key])" :active="$tab === $key">
                 {{ $label }}
             </x-filament::tabs.item>
         @endforeach
     </x-filament::tabs>
-    @if ($tab === 'listings')
-        <label class="pn-field">Find a listing by title
+    @if ($listingQueue)
+        <label class="pn-field">{{ __('office.find_listing') }}
             <input type="search" wire:model.live.debounce.350ms="search" maxlength="120">
         </label>
     @endif
@@ -17,7 +17,7 @@
             $id = $row->id;
             $report = $tab === 'reports' ? $row : null;
             $appeal = $tab === 'appeals' ? $row : null;
-            $listing = $tab === 'listings' ? $row : ($report?->listing ?? $appeal?->removal->listing);
+            $listing = $listingQueue ? $row : ($report?->listing ?? $appeal?->removal->listing);
             $conflict = $report?->hasConflict($actor);
             $resolve = $report && !$report->reviewed_at && !$conflict && $actor->can('reports.resolve');
             $remove = !$appeal && $listing && !$report?->reviewed_at && $listing->moderation_status === 'visible'
@@ -79,7 +79,7 @@
                             @endforeach
                         @endif
                         <div class="pn-grow">
-                            @if ($tab === 'listings')<h2>{{ $listing->title }}</h2>@endif
+                            @if ($listingQueue)<h2>{{ $listing->title }}</h2>@endif
                             <p class="pn-muted">{{ $listing->owner->name }} · {{ $listing->isDonation() ? 'Donation' : "$listing->currency $listing->price" }}
                                 · {{ ucfirst($listing->status) }} · {{ ucfirst($listing->moderation_status) }}</p>
                             <p>{{ $listing->description }}</p>
@@ -118,7 +118,7 @@
         </x-filament::section>
     @empty
         <x-filament::section>
-            <p role="status">{{ $tab === 'listings' ? 'No matching listings.' : 'No '.$tabs[$tab].' to review.' }}</p>
+            <p role="status">{{ __('office.empty_queue.'.$tab) }}</p>
         </x-filament::section>
     @endforelse
     @include('filament.pages-list')

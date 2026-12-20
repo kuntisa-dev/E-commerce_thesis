@@ -1,0 +1,36 @@
+<?php
+
+return [
+    'back_office' => 'Back Office',
+    'dashboard' => 'Dashboard',
+    'users' => 'Users',
+    'listings' => 'Listings',
+    'donations' => 'Donations',
+    'reports' => 'Reports',
+    'appeals' => 'Appeals',
+    'system' => 'System',
+    'manage_access' => 'Manage Access',
+    'audit_log' => 'Audit Log',
+    'settings' => 'Settings',
+    'marketplace' => 'Back to marketplace',
+    'signed_in' => 'Signed in',
+    'your_tools' => 'Your tools',
+    'no_tools' => 'Your account has no assigned tools. Contact an administrator if you need access.',
+    'tools' => [
+        'users' => 'Find members and check their account status.',
+        'listings' => 'Find and review marketplace listings.',
+        'donations' => 'Find and review donation listings.',
+        'reports' => 'Review reports and appeals.',
+        'manage_access' => 'Manage roles, permissions and assignments.',
+        'audit_log' => 'Trace decisions by operator, action or date.',
+        'settings' => 'Maintain the marketplace directory.',
+    ],
+    'review_queues' => 'Review queues',
+    'find_listing' => 'Find a listing by title',
+    'empty_queue' => [
+        'reports' => 'No reports to review.',
+        'appeals' => 'No appeals to review.',
+        'listings' => 'No matching listings.',
+        'donations' => 'No matching donations.',
+    ],
+];

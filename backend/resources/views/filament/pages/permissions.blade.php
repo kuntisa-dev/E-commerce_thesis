@@ -1,5 +1,5 @@
 <x-filament-panels::page>
-    <p>Change grants in <a style="color:var(--pn-emphasis);text-decoration:underline" href="{{ \App\Filament\Pages\Roles::getUrl() }}">Roles</a>. Editing a label or description leaves access unchanged.</p>
+    <p>Change grants in <a style="color:var(--pn-emphasis);text-decoration:underline" href="{{ \App\Filament\Pages\ManageAccess::getUrl() }}">Manage Access</a>. Editing a label or description leaves access unchanged.</p>
     @foreach($features as $feature => $permissions)
         <x-filament::section>
             <x-slot name="heading">{{ $feature }}</x-slot>

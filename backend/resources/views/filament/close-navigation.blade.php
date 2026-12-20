@@ -1,0 +1,9 @@
+<x-filament::icon-button
+    icon="heroicon-o-x-mark"
+    color="gray"
+    icon-size="lg"
+    :label="__('filament-panels::layout.actions.sidebar.collapse.label')"
+    x-data="{}"
+    x-on:click="$store.sidebar.close()"
+    class="pn-office-close-navigation"
+/>

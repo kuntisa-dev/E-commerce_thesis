@@ -10,15 +10,13 @@ use Filament\Notifications\Notification;
 use Filament\Pages\Page;
 use Livewire\WithPagination;
 
+use function Filament\Support\original_request;
+
 class Cases extends Page
 {
     use WithPagination;
 
     protected static ?string $title = 'Reports and listings';
-
-    protected static string|\BackedEnum|null $navigationIcon = 'heroicon-o-flag';
-
-    protected static ?int $navigationSort = 20;
 
     protected string $view = 'filament.pages.cases';
 
@@ -33,11 +31,35 @@ class Cases extends Page
         return auth()->user()?->canAny(['reports.review', 'moderation.view']) ?? false;
     }
 
+    public static function canViewTab(string $tab): bool
+    {
+        $permission = match ($tab) {
+            'reports', 'appeals' => 'reports.review',
+            'listings', 'donations' => 'moderation.view',
+            default => null,
+        };
+
+        return $permission !== null && (auth()->user()?->can($permission) ?? false);
+    }
+
+    public static function navigationTab(): string
+    {
+        $tab = self::requestedTab();
+
+        return $tab === 'appeals' ? 'reports' : $tab;
+    }
+
     public function mount(): void
     {
-        if (! auth()->user()->can('reports.review')) {
-            $this->tab = 'listings';
-        }
+        $this->tab = self::requestedTab();
+    }
+
+    private static function requestedTab(): string
+    {
+        $tab = original_request()->query('tab');
+        abort_if($tab !== null && ! is_string($tab), 404);
+
+        return $tab ?? (self::canViewTab('reports') ? 'reports' : 'listings');
     }
 
     public function updatedTab(): void
@@ -71,24 +93,28 @@ class Cases extends Page
     {
         $actor = auth()->user();
         $tabs = [];
-        if ($actor->can('reports.review')) {
-            $tabs = ['reports' => 'Reports', 'appeals' => 'Appeals'];
+        if (self::canViewTab('reports')) {
+            $tabs = ['reports' => __('office.reports'), 'appeals' => __('office.appeals')];
         }
-        if ($actor->can('moderation.view')) {
-            $tabs['listings'] = 'Listings';
+        if (self::canViewTab('listings')) {
+            $tabs['listings'] = __('office.listings');
+            $tabs['donations'] = __('office.donations');
         }
         abort_unless(isset($tabs[$this->tab]), 403);
 
+        $listingQueue = in_array($this->tab, ['listings', 'donations'], true);
         $query = match ($this->tab) {
             'reports' => Report::whereNull('parent_id')->with(['listing.owner', 'listing.photos', 'user', 'repeats', 'assignee', 'decision']),
             'appeals' => ReviewRequest::with(['removal.listing.owner', 'removal.listing.photos', 'removal.report.repeats', 'assignee', 'decision']),
-            'listings' => Listing::with(['owner', 'photos'])->whereLike('title', '%'.trim($this->search).'%'),
+            'listings', 'donations' => Listing::with(['owner', 'photos'])
+                ->whereLike('title', '%'.trim($this->search).'%')
+                ->when($this->tab === 'donations', fn ($listings) => $listings->where('type', 'donation')),
         };
-        if ($this->tab !== 'listings') {
+        if (! $listingQueue) {
             $query->orderByRaw('reviewed_at IS NULL DESC, escalated_at IS NOT NULL DESC');
         }
         $rows = $query->latest('id')->paginate(12);
 
-        return compact('rows', 'tabs', 'actor');
+        return compact('rows', 'tabs', 'actor', 'listingQueue');
     }
 }

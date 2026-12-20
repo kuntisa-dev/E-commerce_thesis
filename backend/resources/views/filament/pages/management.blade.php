@@ -33,26 +33,23 @@
         </section>
     @endif
     <x-filament::section>
-        <x-slot name="heading">Your tools</x-slot>
-        <div class="pn-grid">
+        <x-slot name="heading">{{ __('office.your_tools') }}</x-slot>
+        <div class="pn-grid pn-office-tools">
             @php
-                $tools = [
-                    [\App\Filament\Pages\Cases::class, 'Reports and listings', 'Review the cases or listings assigned to your role.'],
-                    [\App\Filament\Pages\Users::class, 'Users', 'Find a member and check their account status.'],
-                    [\App\Filament\Pages\Roles::class, 'Roles', 'Plan access changes and review who they affect.'],
-                    [\App\Filament\Pages\Permissions::class, 'Permissions', 'Check which roles grant each action.'],
-                    [\App\Filament\Pages\Settings::class, 'Settings', 'Maintain the marketplace directory.'],
-                    [\App\Filament\Pages\AuditHistory::class, 'Audit history', 'Trace decisions by operator, action or date.'],
-                ];
-                $available = array_filter($tools, fn ($tool) => class_exists($tool[0]) && $tool[0]::canAccess());
+                $tools = collect(filament()->getNavigation())
+                    ->flatMap(fn ($group) => $group->getItems())
+                    ->reject(fn ($item) => $item->getKey() === 'dashboard');
             @endphp
-            @forelse ($available as [$page, $label, $description])
-                <a href="{{ $page::getUrl() }}" class="pn-tool">
-                    <strong>{{ $label }} <span aria-hidden="true">→</span></strong>
-                    <span class="pn-muted">{{ $description }}</span>
+            @forelse ($tools as $tool)
+                <a href="{{ $tool->getUrl() }}" class="pn-tool">
+                    <span class="pn-office-tool-title">
+                        {{ \Filament\Support\generate_icon_html($tool->getIcon()) }}
+                        <strong>{{ $tool->getLabel() }}</strong>
+                    </span>
+                    <span class="pn-muted">{{ __('office.tools.'.$tool->getKey()) }}</span>
                 </a>
             @empty
-                <p class="pn-muted">Your account has no assigned tools. Contact an administrator if you need access.</p>
+                <p class="pn-muted">{{ __('office.no_tools') }}</p>
             @endforelse
         </div>
     </x-filament::section>

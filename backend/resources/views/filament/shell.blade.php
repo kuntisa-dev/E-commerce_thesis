@@ -1,5 +1,6 @@
+<link rel="stylesheet" href="{{ asset('css/office.css') }}">
 <style>
-    .fi-page { --pn-ink:#152c37; --pn-muted:#475569; --pn-emphasis:#046147; --pn-line:#dce4e8; --pn-input:#758597; --pn-tint:#eef9f4; --pn-alert:#a92020; color:var(--pn-ink); overflow-wrap:anywhere }
+    .fi-page { --pn-ink:#071b46; --pn-muted:#475569; --pn-emphasis:#0047ff; --pn-line:#e2e8f0; --pn-input:#758597; --pn-tint:#edf3ff; --pn-alert:#a92020; color:var(--pn-ink); overflow-wrap:anywhere }
     .pn-stack, .pn-form { display:grid; gap:1rem; min-width:0; grid-template-columns:minmax(0, 1fr) }
     .pn-row { display:flex; align-items:center; flex-wrap:wrap; gap:.85rem; min-width:0 }
     .pn-grow { flex:1 1 12rem; min-width:0; display:grid; gap:.3rem }

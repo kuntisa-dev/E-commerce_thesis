@@ -12,9 +12,7 @@ use Livewire\Attributes\Locked;
 
 class Roles extends Page
 {
-    protected static string|\BackedEnum|null $navigationIcon = 'heroicon-o-user-group';
-
-    protected static ?int $navigationSort = 20;
+    protected static bool $shouldRegisterNavigation = false;
 
     protected string $view = 'filament.pages.roles';
 
@@ -91,6 +89,6 @@ class Roles extends Page
         $counts = DB::table('user_roles')->groupBy('role_id')->selectRaw('role_id, count(*) as total')->pluck('total', 'role_id');
         $features = DB::table('permissions')->whereIn('key', array_keys(Permissions::STAFF))->orderBy('feature')->orderBy('label')->get()->groupBy('feature');
 
-        return compact('rows','counts','features');
+        return compact('rows', 'counts', 'features');
     }
 }

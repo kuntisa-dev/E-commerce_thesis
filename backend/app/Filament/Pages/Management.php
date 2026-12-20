@@ -12,8 +12,6 @@ class Management extends Dashboard
 {
     protected static ?string $title = 'Management System';
 
-    protected static ?string $navigationLabel = 'Overview';
-
     protected string $view = 'filament.pages.management';
 
     public static function canAccess(): bool
