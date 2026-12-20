@@ -86,7 +86,12 @@ for (const [role, name] of [
     await page.getByRole("button", { name: `${role} ${name}` }).click();
     await expect(page).toHaveURL("/home");
     await expect(
-      page.getByRole("button", { name: `Account menu for ${name}` }),
+      page.getByRole("button", {
+        name:
+          role === "Lecturer"
+            ? `${name}, Lecturer, Account menu`
+            : `Account menu for ${name}`,
+      }),
     ).toBeVisible();
   });
 }

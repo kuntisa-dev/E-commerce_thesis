@@ -15,6 +15,9 @@ import {
   Tag,
   Gift,
   Layers,
+  BookHeart,
+  Landmark,
+  Presentation,
 } from "lucide-react";
 import Image from "next/image";
 import { useSearchParams } from "next/navigation";
@@ -28,6 +31,7 @@ import { Categories } from "./categories";
 import { PosterCard } from "./poster-card";
 import {
   type Listing,
+  type Member,
   type Options,
   price,
   useFavorite,
@@ -268,9 +272,13 @@ function FilterDialog({
 export function Browse({
   scope,
   openItem,
+  lecturer,
+  donateBooks,
 }: {
   scope: "browse" | "mine" | "saved";
   openItem: (id: number) => void;
+  lecturer?: Member;
+  donateBooks: () => void;
 }) {
   const options = useResource<Options>("/options", true, 30000);
   const [query, setQuery] = useState("");
@@ -339,7 +347,26 @@ export function Browse({
           "search-heading " + (scope === "browse" ? "browse-heading" : "")
         }
       >
-        {scope === "browse" && (
+        {scope === "browse" && lecturer && (
+          <div className="lecturer-welcome">
+            <h1>
+              <span className="lecturer-kicker">
+                <Landmark size={17} aria-hidden="true" />
+                Norton University
+                <span>Campus Marketplace</span>
+              </span>
+              Welcome back, <em>{lecturer.name}</em>
+            </h1>
+            <p>
+              <Presentation size={17} aria-hidden="true" />
+              Lecturer
+              {lecturer.department?.trim() && (
+                <span>{lecturer.department}</span>
+              )}
+            </p>
+          </div>
+        )}
+        {scope === "browse" && !lecturer && (
           <>
             <Image
               src="/norton/building.jpg"
@@ -406,9 +433,18 @@ export function Browse({
             <span>Search</span>
           </button>
         </form>
+        {scope === "browse" &&
+          lecturer &&
+          options.data?.categories.includes("Books") && (
+            <Button className="donate-books" onClick={donateBooks}>
+              <BookHeart size={19} aria-hidden="true" />
+              Donate books
+            </Button>
+          )}
       </div>
       {options.data ? (
         <Categories
+          lecturer={!!lecturer}
           names={options.data.categories}
           selected={filters.category}
           choose={(category) => setFilters({ ...filters, category })}

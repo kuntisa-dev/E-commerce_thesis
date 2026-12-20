@@ -516,6 +516,73 @@ test("the marketplace uses a still campus photo and respects motion preferences 
   await expect(page.getByRole("article")).toContainText(book.title);
 });
 
+test("lecturers see their department and can start a book donation without changing normal posting or access", async ({
+  page,
+}) => {
+  const lecturer = {
+    ...me,
+    role: "lecturer",
+    name: "Mony Keo",
+    department: "Software Development",
+  };
+  await fixtures(page, {
+    session: { ...session, user: lecturer },
+    listings: [book],
+  });
+  await page.goto("/home");
+  const banner = page.locator(".browse-heading");
+  await expect(banner.getByRole("heading")).toContainText(lecturer.name);
+  await expect(banner).toContainText("Lecturer");
+  await expect(banner).toContainText(lecturer.department);
+  await expect(banner.locator("video")).toHaveCount(0);
+  await button(page, "Donate books").click();
+  const dialog = page.getByRole("dialog");
+  await expect(
+    dialog.getByRole("button", { name: "Donate", exact: true }),
+  ).toHaveAttribute("aria-pressed", "true");
+  await expect(dialog.getByLabel("Category")).toHaveValue("Books");
+  await expect(dialog.getByLabel("Total quantity")).toHaveValue("1");
+  await page.keyboard.press("Escape");
+  await button(page, "Post item").click();
+  await expect(dialog.getByLabel("Price")).toBeVisible();
+  await expect(dialog.getByLabel("Category")).toHaveValue("");
+  await page.keyboard.press("Escape");
+  await page.getByRole("button", { name: /Account menu/ }).click();
+  await expect(page.getByRole("menu")).toContainText(lecturer.name);
+  await expect(page.getByRole("menu")).not.toContainText("Management System");
+});
+
+test("lecturer home handles long academic profiles and missing departments on a narrow phone", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 320, height: 720 });
+  const user = {
+    ...me,
+    role: "lecturer",
+    name: "ចាន់ សុភ័ក្ត្រ",
+    department: "Computer Science and Information Technology",
+  };
+  await fixtures(page, {
+    session: { ...session, user },
+    listings: [book],
+    options: { ...options, categories: ["Other"] },
+  });
+  await page.goto("/home");
+  await expect(page.getByRole("heading", { level: 1 })).toContainText(
+    user.name,
+  );
+  await expect(page.locator(".browse-heading")).toContainText(user.department);
+  await expect(page.getByRole("searchbox")).toBeVisible();
+  await expect(button(page, "Donate books")).toHaveCount(0);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(
+    320,
+  );
+  user.department = "";
+  await page.reload();
+  await expect(page.locator(".browse-heading")).toContainText("Lecturer");
+  await expect(page.locator(".browse-heading")).not.toContainText("undefined");
+});
+
 test("listing controls keep the result count and touch targets visible across screen sizes", async ({
   page,
 }) => {

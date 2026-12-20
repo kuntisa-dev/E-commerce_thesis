@@ -12,6 +12,7 @@ import {
   Store,
   Tags,
   ArrowUpRight,
+  ChevronDown,
 } from "lucide-react";
 import { toast } from "sonner";
 import {
@@ -36,6 +37,7 @@ import { Requests, LoadMore } from "./activity";
 import { Messages } from "./messages";
 import "./market.css";
 import "./catalog.css";
+import "./lecturer.css";
 
 const pages = [
   ["browse", "Browse", Store],
@@ -62,7 +64,8 @@ export default function Market({
   logout: () => Promise<void>;
 }) {
   const [{ page, id }, setRoute] = useState(parseHash);
-  const [editing, setEditing] = useState<Listing | null>();
+  const [editing, setEditing] = useState<Listing | "post" | "donate-books">();
+  const lecturer = user.role === "lecturer";
   const [preview, setPreview] = useState<number>();
   const [alerts, setAlerts] = useState(false);
   const notices = usePagedResource<Notice>("/notifications", 25000);
@@ -101,7 +104,7 @@ export default function Market({
   const listingId = page === "messages" ? preview : id;
   const active = pages.find(([slug]) => slug === page)!;
   return (
-    <div className="market">
+    <div className="market" data-affiliation={user.role}>
       <header className="market-bar">
         <div className="shell market-top">
           <Brand home={() => go("browse")} />
@@ -120,7 +123,7 @@ export default function Market({
           <div className="flex items-center gap-1 sm:gap-3">
             <Button
               aria-label="Post item"
-              onClick={() => setEditing(null)}
+              onClick={() => setEditing("post")}
               className="post"
             >
               <Plus size={20} />
@@ -139,15 +142,30 @@ export default function Market({
             <Dropdown.Root>
               <Dropdown.Trigger
                 aria-label={
-                  initials(user.name) + ", Account menu for " + user.name
+                  lecturer
+                    ? `${initials(user.name)}, ${user.name}, Lecturer, Account menu`
+                    : `${initials(user.name)}, Account menu for ${user.name}`
                 }
-                className="rounded-full size-11 grid place-items-center"
+                className={
+                  lecturer
+                    ? "lecturer-account"
+                    : "rounded-full size-11 grid place-items-center"
+                }
               >
                 <Avatar name={user.name} />
+                {lecturer && (
+                  <>
+                    {" "}
+                    <span className="lecturer-caption">
+                      <strong className="truncate">{user.name}</strong> Lecturer
+                    </span>
+                    <ChevronDown size={16} aria-hidden="true" />
+                  </>
+                )}
               </Dropdown.Trigger>
               <Dropdown.Portal>
                 <Dropdown.Content
-                  className="account"
+                  className={lecturer ? "account lecturer-menu" : "account"}
                   sideOffset={8}
                   align="end"
                 >
@@ -202,12 +220,19 @@ export default function Market({
         ) : page === "requests" ? (
           <Requests user={user} openItem={select} />
         ) : (
-          <Browse key={page} scope={page} openItem={select} />
+          <Browse
+            key={page}
+            scope={page}
+            openItem={select}
+            lecturer={lecturer ? user : undefined}
+            donateBooks={() => setEditing("donate-books")}
+          />
         )}
       </main>
       {editing !== undefined ? (
         <ListingForm
-          listing={editing}
+          listing={typeof editing === "string" ? null : editing}
+          donateBooks={editing === "donate-books"}
           suggestions={suggestions}
           close={() => setEditing(undefined)}
           published={() => go("mine")}

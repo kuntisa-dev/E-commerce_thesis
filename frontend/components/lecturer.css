@@ -1,0 +1,327 @@
+@import "@fontsource-variable/fraunces/wght.css";
+
+.market[data-affiliation="lecturer"] {
+  --navy: #102d4f;
+  --champagne: #ffdfa0;
+  background: #f7f8f8;
+}
+
+.lecturer-account {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 11px;
+  min-height: 44px;
+  min-width: 44px;
+  border-radius: 24px;
+}
+.lecturer-account .avatar,
+.card-poster[data-role="Lecturer"] .avatar {
+  background: #102d4f;
+  color: #ffdfa0;
+  border: 2px solid white;
+  box-shadow: 0 0 0 1.5px #c59b54;
+}
+.lecturer-caption {
+  display: grid;
+  gap: 2px;
+  max-width: 115px;
+  text-align: left;
+  line-height: 1.3;
+  font-size: 10px;
+  color: #845b1a;
+  letter-spacing: 0.12em;
+  font-weight: 750;
+  text-transform: uppercase;
+}
+.lecturer-caption strong {
+  color: var(--navy);
+  font-size: 14px;
+  letter-spacing: -0.01em;
+  text-transform: none;
+}
+.lecturer-menu {
+  max-width: min(300px, 94vw);
+  overflow-wrap: anywhere;
+}
+.lecturer-menu > div:first-child {
+  background: #102d4f;
+  color: white;
+  padding: 14px;
+  border-radius: 10px;
+  margin-bottom: 5px;
+}
+.lecturer-menu .text-muted {
+  color: #ffdfa0;
+}
+.card-poster[data-role="Lecturer"] .poster-role {
+  box-shadow: inset 0 0 0 1px #dcb47085;
+}
+
+[data-affiliation="lecturer"] .market-nav button[aria-current] {
+  color: var(--navy);
+}
+[data-affiliation="lecturer"] .market-nav button[aria-current]::after {
+  background: #c59240;
+}
+[data-affiliation="lecturer"] :is(.post, .run-search) {
+  background: var(--navy);
+}
+[data-affiliation="lecturer"] :is(.post, .run-search):hover {
+  background: #205084;
+}
+
+[data-affiliation="lecturer"] .browse-heading {
+  display: grid;
+  grid-template-columns: minmax(425px, 43%) max-content minmax(0, 1fr);
+  align-items: center;
+  gap: 24px 14px;
+  padding: 30px 36px;
+  background: linear-gradient(108deg, #081d38 10%, #102e52 58%, #17476a);
+}
+[data-affiliation="lecturer"] .browse-heading::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: 0 0 0 auto;
+  width: 56%;
+  background: url("/norton/lecturer-campus.svg") right bottom / contain
+    no-repeat;
+  mask-image: linear-gradient(to right, transparent 12%, black 32%);
+}
+.lecturer-welcome {
+  grid-column: 1 / -1;
+  width: 61%;
+  overflow-wrap: anywhere;
+}
+.lecturer-welcome h1 {
+  font:
+    500 clamp(32px, 3.1vw, 46px)/1.16 "Fraunces Variable",
+    "Kantumruy Pro",
+    Georgia,
+    serif;
+  letter-spacing: -0.04em;
+  text-wrap: balance;
+}
+.lecturer-welcome em {
+  color: var(--champagne);
+}
+.lecturer-kicker,
+.lecturer-welcome p {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+.lecturer-kicker {
+  margin-bottom: 12px;
+  color: var(--champagne);
+  font: 700 11px/1.4 var(--font-sans);
+  text-transform: uppercase;
+  letter-spacing: 0.15em;
+}
+.lecturer-kicker span {
+  display: flex;
+  align-items: center;
+  gap: 13px;
+  margin-left: 4px;
+  color: #dce8f6;
+}
+.lecturer-kicker span::before {
+  content: "";
+  width: 26px;
+  height: 1px;
+  background: #e9cb8c99;
+}
+.lecturer-welcome p {
+  margin-top: 10px;
+  color: #edf4ff;
+  font-size: 15px;
+  font-weight: 550;
+}
+.lecturer-welcome p svg {
+  flex-shrink: 0;
+  color: var(--champagne);
+}
+.lecturer-welcome p span::before {
+  content: "";
+  display: inline-block;
+  width: 5px;
+  height: 5px;
+  transform: rotate(45deg);
+  vertical-align: middle;
+  margin: 0 12px 2px 2px;
+  background: var(--champagne);
+}
+[data-affiliation="lecturer"] .browse-heading .search-input {
+  width: 100%;
+}
+.browse-heading .donate-books {
+  height: 54px;
+  padding-inline: 20px;
+  border-radius: 13px;
+  background: linear-gradient(110deg, #ffe9b9, #f4cb80);
+  color: #102644;
+  font-size: 15px;
+  box-shadow:
+    inset 0 0 0 1px #ffe3a5,
+    0 3px 12px #081c3726;
+}
+.browse-heading .donate-books:hover {
+  background: #ffe9bd;
+}
+.browse-heading .donate-books:focus-visible {
+  outline-color: white;
+}
+
+[data-affiliation="lecturer"] .categories button {
+  min-height: 82px;
+  gap: 8px;
+  color: var(--navy);
+  border-color: #dce1e7;
+}
+[data-affiliation="lecturer"] .categories button:hover {
+  background: #fffaf1;
+  border-color: #ba9356;
+}
+[data-affiliation="lecturer"]
+  .categories
+  :is([aria-pressed="true"], [data-selected="true"]) {
+  background: var(--navy);
+  border-color: var(--navy);
+  color: white;
+  box-shadow: 0 3px 8px #102d4f1a;
+}
+[data-affiliation="lecturer"]
+  .categories
+  :is([aria-pressed="true"], [data-selected="true"])
+  > svg:first-child {
+  color: var(--champagne);
+}
+[data-affiliation="lecturer"] .category-check {
+  background: var(--champagne);
+  color: var(--navy);
+}
+[data-affiliation="lecturer"] .tools {
+  --color-primary: var(--navy);
+  --color-tint: #eaf0f6;
+}
+
+@media (max-width: 1250px) {
+  .lecturer-caption,
+  .lecturer-account > svg {
+    display: none;
+  }
+}
+@media (max-width: 1100px) {
+  [data-affiliation="lecturer"] .browse-heading {
+    grid-template-columns: minmax(0, 48%) max-content minmax(0, 1fr);
+    padding: 24px;
+    gap: 20px 10px;
+  }
+  .browse-heading .donate-books {
+    padding-inline: 14px;
+  }
+  [data-affiliation="lecturer"] .browse-heading::before {
+    right: -4%;
+    mask-image: linear-gradient(to right, transparent 21%, black 51%);
+  }
+}
+@media (max-width: 980px) {
+  .lecturer-kicker {
+    font-size: 10px;
+    letter-spacing: 0.1em;
+  }
+  .lecturer-welcome {
+    width: 65%;
+  }
+  [data-affiliation="lecturer"] .categories button {
+    min-height: 74px;
+  }
+}
+@media (max-width: 760px) {
+  [data-affiliation="lecturer"] .browse-heading {
+    grid-template-columns: minmax(0, 1fr);
+    padding: 18px 14px 14px;
+    gap: 14px;
+  }
+  [data-affiliation="lecturer"] .browse-heading::before {
+    inset: 0 -4% 59px auto;
+    width: 64%;
+    background-size: auto min(42vw, 200px);
+    mask-image:
+      linear-gradient(to right, transparent 15%, black 50%),
+      linear-gradient(to top, transparent, black 22px);
+    mask-composite: intersect;
+  }
+  .lecturer-welcome {
+    width: 58%;
+  }
+  .lecturer-kicker {
+    margin-bottom: 8px;
+  }
+  .lecturer-kicker span {
+    display: none;
+  }
+  .lecturer-welcome h1 {
+    font-size: 24px;
+  }
+  .lecturer-welcome em {
+    font-size: 30px;
+    display: block;
+  }
+  .lecturer-welcome p {
+    margin-top: 7px;
+    font-size: 13px;
+    gap: 6px;
+  }
+  .lecturer-welcome p span::before {
+    margin-right: 8px;
+  }
+  .browse-heading .donate-books {
+    grid-row: 2;
+    justify-self: start;
+    height: 44px;
+    font-size: 14px;
+    border-radius: 10px;
+  }
+  [data-affiliation="lecturer"] .categories button {
+    min-height: 62px;
+    gap: 4px;
+  }
+  .lecturer-category {
+    width: 22px;
+    height: 22px;
+  }
+}
+@media (max-width: 540px) {
+  [data-affiliation="lecturer"] .browse-heading::before {
+    right: -18%;
+    width: 70%;
+    background-size: auto 40vw;
+    mask-image:
+      linear-gradient(to right, transparent 7%, black 35%),
+      linear-gradient(to top, transparent, black 22px);
+  }
+  .lecturer-welcome {
+    width: 60%;
+  }
+  .lecturer-welcome p {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    row-gap: 1px;
+  }
+  .lecturer-welcome p span {
+    grid-column: 1 / -1;
+  }
+  .lecturer-welcome p span::before {
+    display: none;
+  }
+}
+@media (max-width: 380px) {
+  [data-affiliation="lecturer"] .browse-heading {
+    padding-inline: 10px;
+  }
+  .lecturer-welcome em {
+    font-size: 27px;
+  }
+}

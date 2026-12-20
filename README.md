@@ -11,7 +11,7 @@ Start the built app from the repository root with `./scripts/serve start`. Open 
 | Demo account | What to try |
 | --- | --- |
 | Student · Dara Sok | Search for the $450 laptop. Save it, message its owner, then request a free Python book. |
-| Lecturer · Sopheak Lim | Answer in Messages and update the laptop’s availability in My listings. |
+| Lecturer · Sopheak Lim | Use **Donate books** on the personalized home page to start a book donation. Answer in Messages or update the laptop’s availability in My listings. |
 | Staff · Malis Chan | Open Requests and approve a Python book pickup. Confirm collection or release the copy. |
 | Administrator · Rina Kim | Open the account menu and choose **Management System**. Inspect reports, grant access, manage pickup locations and review audit history. |
 
