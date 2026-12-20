@@ -393,6 +393,14 @@ test("an incoming message in another chat preserves the current desktop draft", 
       page.getByLabel("Conversations").getByText(update),
     ).toBeVisible();
     await expect(draft).toHaveValue("Meet me in Room G_102");
+    const sidebar = page.getByLabel("Conversations", { exact: true });
+    const search = page.getByRole("searchbox", {
+      name: "Search conversations",
+    });
+    await search.fill("camera");
+    await expect(sidebar.getByText(laptop.title)).toHaveCount(0);
+    await expect(sidebar.getByText(camera.title)).toBeVisible();
+    await expect(draft).toHaveValue("Meet me in Room G_102");
   } finally {
     await buyer.client.dispose();
   }

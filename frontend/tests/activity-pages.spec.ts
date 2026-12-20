@@ -248,3 +248,171 @@ test("requests survive a failed next page and older notifications remain reachab
     375,
   );
 });
+
+test("search finds a conversation and preserves each draft across chats and listing previews", async ({
+  page,
+}) => {
+  const second = { ...chat, id: 43, listing_id: 13, title: "Another book" };
+  const messages = [{ id: 1, body: "Hello", sender_id: donor.id, created_at }];
+  await fixtures(
+    page,
+    {
+      conversations: [chat, second],
+      "conversations?q=Another": [second],
+      "conversations/42/messages": messages,
+      "conversations/43/messages": messages,
+      "listings/12": book,
+      "requests?listing_id=12&open=1": [],
+      "conversations?listing_id=12": [chat],
+    },
+    [],
+  );
+  await page.goto("/home#messages/42");
+  const input = page.getByPlaceholder("Write a message…");
+  await input.fill("Can I pick it up");
+  await input.press("Shift+Enter");
+  await input.pressSequentially("Friday?");
+  const draft = "Can I pick it up\nFriday?";
+  await expect(input).toHaveValue(draft);
+  const search = page.getByRole("searchbox", { name: "Search conversations" });
+  await search.fill("Another");
+  const sidebar = page.getByLabel("Conversations", { exact: true });
+  await expect(sidebar.getByText(book.title)).toHaveCount(0);
+  await sidebar.getByText(second.title).click();
+  await expect(input).toHaveValue("");
+  await input.fill("My second draft");
+  await page.getByRole("button", { name: "Clear conversation search" }).click();
+  await sidebar.getByText(book.title).click();
+  await expect(input).toHaveValue(draft);
+  await page.getByRole("button", { name: /View listing/ }).click();
+  await expect(page.getByRole("dialog")).toContainText(book.title);
+  await page.keyboard.press("Escape");
+  await expect(input).toHaveValue(draft);
+  await expect(page).toHaveURL(/#messages\/42$/);
+});
+
+test("empty inbox links to Browse", async ({ page }) => {
+  await fixtures(
+    page,
+    { conversations: [], listings: [], options: { categories: [] } },
+    [],
+  );
+  await page.goto("/home#messages");
+  await page.getByRole("button", { name: "Browse listings" }).click();
+  await expect(
+    page.getByRole("searchbox", { name: "Search listings" }),
+  ).toBeVisible();
+});
+
+test("quick replies are editable and composition never sends an unfinished message", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 375, height: 812 });
+  const path = "conversations/42/messages";
+  const rows = [{ id: 1, sender_id: donor.id, body: "Hi", created_at }];
+  await fixtures(
+    page,
+    { conversations: [chat], [path]: rows, "listings/12": book },
+    [],
+  );
+  const posts: string[] = [];
+  await page.route("**/api/" + path, (route) => {
+    if (route.request().method() !== "POST") return route.fallback();
+    const body = route.request().postDataJSON().body;
+    posts.push(body);
+    const sent = {
+      id: posts.length + 1,
+      sender_id: student.id,
+      body,
+      created_at,
+    };
+    rows.push(sent);
+    return route.fulfill({ json: sent });
+  });
+  await page.goto("/home#messages");
+  await page.getByText(book.title).first().click();
+  const input = page.getByPlaceholder("Write a message…");
+  await page.getByRole("button", { name: "Quick replies" }).click();
+  await page
+    .getByRole("menuitem", { name: "What time works for you?" })
+    .click();
+  await expect(input).toHaveValue("What time works for you?");
+  await input.fill("សួស្តី");
+  await input.dispatchEvent("keydown", {
+    key: "Enter",
+    isComposing: true,
+    bubbles: true,
+  });
+  await input.press("Shift+Enter");
+  await input.pressSequentially("Thank you!");
+  expect(posts).toEqual([]);
+  await input.press("Enter");
+  await expect(input).toHaveValue("");
+  expect(posts).toEqual(["សួស្តី\nThank you!"]);
+  await expect(
+    page.getByRole("log").getByText("Thank you!", { exact: false }),
+  ).toBeVisible();
+});
+
+test("rotating a narrow phone keeps the latest reply in view", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 320, height: 680 });
+  const rows = Array.from({ length: 7 }, (_, i) => ({
+    id: i + 1,
+    sender_id: donor.id,
+    body: "Meet at the library on Friday at " + (i + 1) + " PM",
+    created_at,
+  }));
+  await fixtures(
+    page,
+    {
+      conversations: [chat],
+      "conversations/42/messages": rows,
+      "listings/12": book,
+    },
+    [],
+  );
+  await page.goto("/home#messages/42");
+  const latest = page.getByRole("log").getByText(rows[6].body);
+  await expect(latest).toBeInViewport({ ratio: 1 });
+  await page.setViewportSize({ width: 844, height: 390 });
+  await expect(page.getByRole("textbox", { name: "Message" })).toBeInViewport();
+  await expect(latest).toBeInViewport({ ratio: 1 });
+});
+
+test("incoming messages keep the reading position until the reader jumps to the latest", async ({
+  page,
+}) => {
+  await page.clock.install();
+  const rows = Array.from({ length: 25 }, (_, i) => ({
+    id: i + 1,
+    sender_id: donor.id,
+    body: "Pickup " + (i + 1),
+    created_at,
+  }));
+  await fixtures(
+    page,
+    {
+      conversations: [chat],
+      "conversations/42/messages": rows,
+      "listings/12": book,
+    },
+    [],
+  );
+  await page.goto("/home#messages/42");
+  const log = page.getByRole("log");
+  await expect(log.getByText("Pickup 25")).toBeInViewport();
+  await log.evaluate((el) => {
+    el.scrollTop = 0;
+  });
+  const jump = page.getByRole("button", { name: "Jump to latest message" });
+  await expect(jump).toBeVisible();
+  rows.push({ id: 26, sender_id: donor.id, body: "Pickup 26", created_at });
+  await page.clock.fastForward(13000);
+  await expect(log.getByText("Pickup 26")).toBeAttached();
+  await expect(log.getByText("Pickup 1", { exact: true })).toBeInViewport();
+  await jump.click();
+  await expect(log.getByText("Pickup 26")).toBeInViewport();
+  await expect(jump).toHaveCount(0);
+});

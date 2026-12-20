@@ -78,6 +78,25 @@ class ActivityPaginationTest extends TestCase
         $this->getJson('/api/conversations?conversation_id=bad')->assertUnprocessable()->assertJsonValidationErrors('conversation_id');
     }
 
+    public function test_inbox_search_matches_the_other_member_or_listing_only_within_my_conversations(): void
+    {
+        $outgoing = $this->chat($this->books, $this->student);
+        $lecturer = User::whereDemoRole('lecturer')->firstOrFail();
+        $incoming = $this->chat(Listing::whereSeedKey('lamp')->firstOrFail(), $lecturer);
+        $this->chat($this->books, $lecturer);
+
+        foreach (['python', $this->books->owner->name] as $term) {
+            $this->getJson('/api/conversations?q='.urlencode($term))->assertOk()
+                ->assertJsonCount(1)->assertJsonPath('0.id', $outgoing->id);
+        }
+        $this->getJson('/api/conversations?q='.urlencode($lecturer->name))->assertOk()
+            ->assertJsonCount(1)->assertJsonPath('0.id', $incoming->id);
+        foreach ([$this->student->name, 'First message', '%'] as $term) {
+            $this->getJson('/api/conversations?q='.urlencode($term))->assertOk()->assertExactJson([]);
+        }
+        $this->getJson('/api/conversations?q='.str_repeat('a', 121))->assertUnprocessable();
+    }
+
     public function test_messages_start_at_the_latest_page_and_keep_chronological_order_on_older_pages(): void
     {
         $chat = $this->chat($this->books, $this->student);

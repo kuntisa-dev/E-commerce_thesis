@@ -27,6 +27,12 @@ Select **All majors** beside search to look up a program by name, shortcut or Kh
 
 The poster details come from fictional membership records. Students with no supplied academic details appear as **Student**. Lecturers and staff show their role and department. Norton still needs to confirm which fields the ID service provides and permits members to see.
 
+### Messages
+
+Start a conversation from a listing. In **Messages**, search by member name or listing title. Open the listing from the chat header to check the price or pickup details.
+
+The lightning button inserts a quick reply you can edit before sending. **Enter** sends and **Shift+Enter** adds a line. Drafts stay in memory while you switch conversations and clear when you leave Messages or reload.
+
 ### Manage access
 
 Sign in as **Administrator**, then open **Management System → [Manage Access](http://127.0.0.1:8000/admin/manage-access)**. The header includes language, text size and help controls. English and Khmer cover this module and navigation. Operator-entered names and descriptions stay in their original language.

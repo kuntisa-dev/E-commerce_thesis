@@ -20,6 +20,7 @@ class ConversationController
         Gate::authorize('messages.read');
         $member = $request->user();
         $filters = $request->validate([
+            'q' => 'nullable|string|max:120',
             'listing_id' => 'sometimes|integer|min:1',
             'conversation_id' => 'sometimes|integer|min:1',
         ]);
@@ -30,6 +31,16 @@ class ConversationController
             ->addSelect(['last_message' => Message::select('body')->whereColumn('conversation_id', 'conversations.id')
                 ->latest('id')->limit(1)])
             ->latest('updated_at')->latest('id');
+        if (isset($filters['q'])) {
+            // Match only the listing and the other participant, inside the membership scope.
+            $pattern = '%'.strtr(mb_strtolower($filters['q']), ['!' => '!!', '%' => '!%', '_' => '!_']).'%';
+            $contact = fn ($user) => $user->whereKeyNot($member->id)
+                ->whereRaw("lower(name) LIKE ? ESCAPE '!'", [$pattern]);
+            $query->where(fn ($match) => $match
+                ->whereHas('listing', fn ($listing) => $listing->whereRaw("lower(title) LIKE ? ESCAPE '!'", [$pattern]))
+                ->orWhereHas('listing.owner', $contact)
+                ->orWhereHas('member', $contact));
+        }
         $page = ResultPage::from($request, $query, limit: 24);
         $contacts = $page->items->map(fn ($chat) => $chat->other($member)->id)->unique()->all();
         $blocks = Contacts::blocks($member->id, $contacts);

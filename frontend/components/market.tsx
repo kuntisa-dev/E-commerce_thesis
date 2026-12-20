@@ -32,7 +32,8 @@ import { Button } from "./ui/button";
 import { Browse } from "./browse";
 import { ListingDetail } from "./listing-detail";
 import { ListingForm } from "./listing-form";
-import { Requests, Messages, LoadMore } from "./activity";
+import { Requests, LoadMore } from "./activity";
+import { Messages } from "./messages";
 import "./market.css";
 import "./catalog.css";
 
@@ -62,6 +63,7 @@ export default function Market({
 }) {
   const [{ page, id }, setRoute] = useState(parseHash);
   const [editing, setEditing] = useState<Listing | null>();
+  const [preview, setPreview] = useState<number>();
   const [alerts, setAlerts] = useState(false);
   const notices = usePagedResource<Notice>("/notifications", 25000);
   const unread = notices.data?.filter((n) => !n.read_at).length || 0;
@@ -80,6 +82,7 @@ export default function Market({
   useEffect(() => {
     function route() {
       setRoute(parseHash());
+      setPreview(undefined);
       setAlerts(false);
       setEditing(undefined);
       if (!location.hash.includes("/")) window.scrollTo(0, 0);
@@ -90,11 +93,12 @@ export default function Market({
   function go(next: Page, detail?: number) {
     setAlerts(false);
     setEditing(undefined);
+    setPreview(undefined);
     location.hash = next + (detail ? "/" + detail : "");
     setRoute({ page: next, id: detail });
   }
-  const select = (item: number) =>
-    go(page === "messages" ? "browse" : page, item);
+  const select = (item: number) => go(page, item);
+  const listingId = page === "messages" ? preview : id;
   const active = pages.find(([slug]) => slug === page)!;
   return (
     <div className="market">
@@ -178,14 +182,22 @@ export default function Market({
           </div>
         </div>
       </header>
-      <main className="marketplace" id="main">
-        {page !== "browse" && <h1 className="page-title mb-7">{active[1]}</h1>}
+      <main
+        className={
+          page === "messages" ? "marketplace messaging" : "marketplace"
+        }
+        id="main"
+      >
+        {page !== "browse" && page !== "messages" && (
+          <h1 className="page-title mb-7">{active[1]}</h1>
+        )}
         {page === "messages" ? (
           <Messages
             user={user}
             selected={id}
             openChat={(n) => go("messages", n)}
-            openItem={select}
+            openItem={setPreview}
+            browse={() => go("browse")}
           />
         ) : page === "requests" ? (
           <Requests user={user} openItem={select} />
@@ -201,16 +213,18 @@ export default function Market({
           published={() => go("mine")}
         />
       ) : (
-        id &&
-        page !== "messages" && (
+        listingId && (
           <ListingDetail
-            key={id}
-            id={id}
+            key={listingId}
+            id={listingId}
+            fromChat={page === "messages"}
             user={user}
             edit={setEditing}
             openChat={(n) => go("messages", n)}
             requests={() => go("requests")}
-            close={() => go(page)}
+            close={() =>
+              page === "messages" ? setPreview(undefined) : go(page)
+            }
           />
         )
       )}

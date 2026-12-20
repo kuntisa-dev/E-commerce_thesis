@@ -33,6 +33,7 @@ import { PickupSummary } from "./pickup";
 import { ChatForm } from "./chat-form";
 
 type Details = {
+  fromChat?: boolean;
   id: number;
   user: User;
   edit: (item: Listing) => void;
@@ -41,6 +42,7 @@ type Details = {
   close: () => void;
 };
 export function ListingDetail({
+  fromChat,
   id,
   user,
   edit,
@@ -58,7 +60,7 @@ export function ListingDetail({
   const donation = item?.type === "donation";
   const threads = useResource<Chat[]>(
     "/conversations?listing_id=" + id,
-    !!item && !own,
+    !!item && !own && !fromChat,
     15000,
   );
   const contact = threads.data?.find(
@@ -309,7 +311,15 @@ export function ListingDetail({
                         : "All copies reserved"}
                     </Button>
                   ))}
-                {contact && !contact.can_message ? (
+                {fromChat ? (
+                  <Button
+                    className="w-full"
+                    variant={donation ? "outline" : "default"}
+                    onClick={close}
+                  >
+                    <MessageCircle size={18} /> Back to chat
+                  </Button>
+                ) : contact && !contact.can_message ? (
                   <Button
                     variant="outline"
                     className="w-full"

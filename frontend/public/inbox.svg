@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 165">
+  <defs>
+    <linearGradient id="navy" x2=".8" y2="1">
+      <stop stop-color="#508bf9"/><stop offset="1" stop-color="#1447b5"/>
+    </linearGradient>
+    <linearGradient id="sun" x2=".2" y2="1">
+      <stop stop-color="#ffe7a1"/><stop offset="1" stop-color="#ffbd3a"/>
+    </linearGradient>
+    <filter id="low" x="-40%" y="-40%" width="180%" height="190%">
+      <feDropShadow dx="0" dy="8" stdDeviation="6" flood-color="#133374" flood-opacity=".18"/>
+    </filter>
+  </defs>
+  <ellipse cx="120" cy="83" rx="91" ry="77" fill="#e0ecff"/>
+  <ellipse cx="120" cy="83" rx="117" ry="46" transform="rotate(-24 120 83)" fill="none" stroke="#a0bfef" stroke-dasharray="4 6"/>
+  <g filter="url(#low)">
+    <path transform="rotate(-8 97 75)" fill="url(#navy)" d="M70 27H123Q151 27 151 55V80Q151 104 125 104H91L64 120Q59 123 60 117L62 103Q42 100 42 79V55Q42 27 70 27Z"/>
+    <path stroke="white" stroke-width="7" stroke-linecap="round" d="M71 61L120 54M74 78L103 74"/>
+  </g>
+  <g filter="url(#low)" transform="rotate(8 151 101)">
+    <path fill="url(#sun)" d="M137 73H172Q194 73 194 96V108Q194 122 182 127L185 140Q186 144 181 142L161 130H137Q115 130 115 108V95Q115 73 137 73Z"/>
+    <g fill="#885510"><circle r="4" cx="139" cy="102"/><circle r="4" cx="154" cy="102"/><circle r="4" cx="169" cy="102"/></g>
+  </g>
+  <path d="M182 16Q183 29 195 29Q183 30 182 43Q181 30 169 29Q181 28 182 16Z" fill="#f7b42e"/>
+  <circle r="4" cx="34" cy="65" fill="#ffca53"/><circle r="4" cx="203" cy="53" fill="#84a8ef"/>
+</svg>
