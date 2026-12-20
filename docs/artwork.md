@@ -1,6 +1,6 @@
 # Illustration and demo photography
 
-The current welcome page features [Norton University photos and a film](welcome-media.md). The original illustration and private demo catalog images described below were generated for the project.
+The current welcome page features [Norton University photos](welcome-media.md). The original illustration and private demo catalog images described below were generated for the project.
 
 ## Original welcome illustration
 

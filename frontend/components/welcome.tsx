@@ -8,7 +8,6 @@ import {
   HandHeart,
   MapPin,
   MessagesSquare,
-  Play,
   ShoppingBag,
   UserRound,
   Menu,
@@ -16,7 +15,7 @@ import {
 } from "lucide-react";
 import { useState } from "react";
 import Link from "next/link";
-import { Brand, Modal } from "./ui/shared";
+import { Brand } from "./ui/shared";
 import { Button } from "./ui/button";
 import campus from "@/public/norton/building.jpg";
 import library from "@/public/norton/library.jpg";
@@ -40,11 +39,9 @@ const photos = [
     caption: "Student exhibition · 2023",
   },
 ];
-const filmId = "jGwdi4lNcvo";
 
 function CampusHero() {
   const [current, setCurrent] = useState(0);
-  const [watching, setWatching] = useState(false);
   const photo = photos[current];
   function changePhoto(direction: number) {
     setCurrent((index) => (index + direction + photos.length) % photos.length);
@@ -83,12 +80,6 @@ function CampusHero() {
                 Get started <ArrowRight size={20} aria-hidden="true" />
               </Link>
             </Button>
-            <button className="watch-film" onClick={() => setWatching(true)}>
-              <span>
-                <Play size={16} fill="currentColor" aria-hidden="true" />
-              </span>
-              Watch campus film
-            </button>
           </div>
         </div>
         <div
@@ -111,30 +102,6 @@ function CampusHero() {
           </button>
         </div>
       </div>
-      {watching && (
-        <Modal title="Norton University" close={() => setWatching(false)} wide>
-          <div className="campus-film">
-            <iframe
-              title="Happy Birthday Norton University! (2022)"
-              src={`https://www.youtube-nocookie.com/embed/${filmId}?autoplay=1&playsinline=1&rel=0`}
-              allow="autoplay; encrypted-media; picture-in-picture; fullscreen"
-              referrerPolicy="strict-origin-when-cross-origin"
-              allowFullScreen
-            />
-            <div className="film-credit">
-              <span>University anniversary film · 2022</span>
-              <a
-                className="text-link"
-                href={`https://www.youtube.com/watch?v=${filmId}`}
-                target="_blank"
-                rel="noopener noreferrer"
-              >
-                Open on YouTube <ArrowUpRight size={16} aria-hidden="true" />
-              </a>
-            </div>
-          </div>
-        </Modal>
-      )}
     </section>
   );
 }

@@ -60,16 +60,13 @@
   text-wrap: pretty;
 }
 .hero-actions,
-.watch-film,
 .gallery-controls,
 .gallery-caption,
-.film-credit,
 .photo-credit {
   display: flex;
   align-items: center;
 }
 .hero-actions {
-  gap: clamp(16px, 2vw, 32px);
   margin-top: 32px;
   white-space: nowrap;
 }
@@ -85,13 +82,6 @@
 .hero :focus-visible {
   outline-color: white;
 }
-.watch-film {
-  min-height: 48px;
-  gap: 11px;
-  font-weight: 700;
-  border-radius: 99px;
-}
-.watch-film span,
 .gallery-controls button {
   display: grid;
   place-items: center;
@@ -101,10 +91,6 @@
   border: 1px solid #ffffff99;
   background: #ffffff14;
 }
-.watch-film span {
-  padding-left: 2px;
-}
-.watch-film:is(:hover, :focus-visible) span,
 .gallery-controls button:is(:hover, :focus-visible) {
   color: var(--navy);
   background: white;
@@ -123,25 +109,6 @@
 }
 .gallery-caption svg {
   color: var(--color-gold);
-}
-.campus-film iframe {
-  width: 100%;
-  aspect-ratio: 16/9;
-  min-height: 200px;
-  background: var(--color-ink);
-  border-radius: 14px;
-}
-.film-credit {
-  flex-wrap: wrap;
-  gap: 0 16px;
-  justify-content: space-between;
-  margin-top: 12px;
-  font-size: 14px;
-  color: var(--color-muted);
-}
-.film-credit .text-link {
-  color: var(--color-primary);
-  font-size: 14px;
 }
 .photo-credit {
   font-size: 14px;
@@ -168,9 +135,6 @@
     font-size: 16px;
     padding-inline: 20px;
     gap: 12px;
-  }
-  .watch-film {
-    font-size: 15px;
   }
   .gallery-controls {
     bottom: 20px;
@@ -220,7 +184,6 @@
   }
   .hero-actions {
     margin-top: 24px;
-    gap: 17px;
   }
   .hero-actions [data-slot="button"] {
     font-size: 15px;
@@ -228,31 +191,8 @@
     gap: 8px;
     min-height: 48px;
   }
-  .watch-film {
-    font-size: 14px;
-    gap: 8px;
-  }
-  .watch-film span {
-    width: 36px;
-    height: 36px;
-  }
-  .film-credit {
-    margin-top: 16px;
-  }
 }
 @media (max-width: 389px) {
-  .hero-actions {
-    gap: 12px;
-  }
-  .hero-actions [data-slot="button"] {
-    padding-inline: 12px;
-  }
-  .hero-actions a svg {
-    display: none;
-  }
-  .watch-film {
-    font-size: 13px;
-  }
   .gallery-caption {
     font-size: 12px;
   }
@@ -263,15 +203,6 @@
   }
   .hero-copy {
     animation: arrive 0.38s ease-out;
-  }
-  .watch-film span {
-    transition:
-      background 0.2s,
-      color 0.2s,
-      transform 0.2s;
-  }
-  .watch-film:hover span {
-    transform: scale(1.08);
   }
 }
 @keyframes photo-enter {
