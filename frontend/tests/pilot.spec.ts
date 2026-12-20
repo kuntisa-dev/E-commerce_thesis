@@ -516,6 +516,55 @@ test("the marketplace uses a still campus photo and respects motion preferences 
   await expect(page.getByRole("article")).toContainText(book.title);
 });
 
+test("listing controls keep the result count and touch targets visible across screen sizes", async ({
+  page,
+}) => {
+  await fixtures(page, { listings: [book] });
+  await page.goto("/home");
+  const controls = page.getByRole("region", { name: "Listing controls" });
+  const status = controls.getByRole("status");
+  await expect(status.getByRole("heading")).toHaveText("Latest listings");
+  await expect(status).toContainText("1 listing");
+  for (const width of [1440, 1024, 768, 390, 320]) {
+    await page.setViewportSize({ width, height: 800 });
+    const bounds = await controls.evaluate((bar) => ({
+      width: bar.clientWidth,
+      scroll: bar.scrollWidth,
+      title: bar.querySelector("h2")!.getBoundingClientRect().height,
+      count: bar
+        .querySelector('[role="status"] > span')!
+        .getBoundingClientRect().height,
+      targets: Array.from(bar.querySelectorAll("button,select"), (el) => {
+        const { width, height } = el.getBoundingClientRect();
+        return Math.min(width, height);
+      }),
+    }));
+    expect(bounds.scroll).toBe(bounds.width);
+    expect(Math.min(bounds.title, bounds.count)).toBeGreaterThan(15);
+    expect(bounds.targets).toHaveLength(7);
+    expect(Math.min(...bounds.targets)).toBeGreaterThanOrEqual(44);
+  }
+  await button(page, "Free").click();
+  await expect(button(page, "Free")).toHaveAttribute("aria-pressed", "true");
+  await controls.getByRole("combobox").selectOption("price_desc");
+  await expect(page).toHaveURL(/sort=price_desc/);
+  await button(page, "Filters").click();
+  await page.getByRole("dialog").getByLabel("Condition").selectOption("Good");
+  await button(page, "Apply filters").click();
+  await expect(button(page, "Filters 1 active")).toBeVisible();
+  await button(page, "List view").click();
+  await expect(button(page, "List view")).toHaveAttribute(
+    "aria-pressed",
+    "true",
+  );
+  await expect(controls.getByRole("combobox")).toHaveValue("price_desc");
+  const category = "Equipment and supplies for student clubs and campus events";
+  await page.goto("/home?category=" + encodeURIComponent(category));
+  await expect(status.getByRole("heading")).toHaveText(category);
+  await expect(button(page, category)).toBeVisible();
+  expect((await controls.boundingBox())!.height).toBeLessThan(120);
+});
+
 test("the poster's name, role and department appear above the product on desktop and mobile", async ({
   page,
 }) => {

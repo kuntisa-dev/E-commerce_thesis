@@ -7,7 +7,7 @@ import {
   ChevronDown,
   X,
   ImageOff,
-  ArrowDownUp,
+  ArrowDownWideNarrow,
   LayoutGrid,
   List,
   ArrowRight,
@@ -322,7 +322,7 @@ export function Browse({
     ? "Search results"
     : filters.category ||
       (filtered
-        ? "Matching items"
+        ? "Results"
         : sort === "newest"
           ? "Latest listings"
           : "All listings");
@@ -416,14 +416,24 @@ export function Browse({
       ) : (
         <State query={options} />
       )}
-      <div className="tools" ref={results} tabIndex={-1}>
-        <div className="results-summary" role="status">
-          <h2>{heading}</h2>
+      <div
+        className="tools"
+        ref={results}
+        tabIndex={-1}
+        role="region"
+        aria-label="Listing controls"
+      >
+        <div className="results-summary" role="status" aria-atomic="true">
+          <h2 title={heading}>{heading}</h2>
           {listings.data && (
             <span>
               {listings.data.length}
               {listings.hasNextPage ? "+" : ""}
-              <span className="sr-only"> listings</span>
+              <span className="sr-only">
+                {listings.data.length === 1 && !listings.hasNextPage
+                  ? " listing"
+                  : " listings"}
+              </span>
             </span>
           )}
         </div>
@@ -435,7 +445,7 @@ export function Browse({
               aria-pressed={type === value}
               onClick={() => setType(value)}
             >
-              <Icon size={16} aria-hidden="true" />
+              <Icon size={18} aria-hidden="true" />
               {label}
             </Button>
           ))}
@@ -443,15 +453,23 @@ export function Browse({
         <div className="browse-controls">
           <Button
             className="filters-toggle"
-            aria-label={count ? "Filters (" + count + ")" : "Filters"}
+            aria-haspopup="dialog"
+            aria-expanded={show}
+            title="Filters"
             variant={count ? "secondary" : "outline"}
             onClick={() => setShow(true)}
           >
-            <SlidersHorizontal size={17} />
-            <span>Filters{count ? " (" + count + ")" : ""}</span>
+            <SlidersHorizontal size={18} aria-hidden="true" />
+            <span className="sr-only min-[561px]:not-sr-only">Filters</span>
+            {count > 0 && (
+              <span className="filter-count">
+                {count}
+                <span className="sr-only"> active</span>
+              </span>
+            )}
           </Button>
           <label className="sort">
-            <ArrowDownUp size={16} />
+            <ArrowDownWideNarrow size={18} aria-hidden="true" />
             <select
               aria-label="Sort listings"
               value={sort}
@@ -463,21 +481,22 @@ export function Browse({
                 </option>
               ))}
             </select>
-            <ChevronDown size={15} />
+            <ChevronDown size={15} aria-hidden="true" />
           </label>
-          <div role="group" aria-label="Listing layout" className="view-switch">
-            {viewOptions.map(([mode, Icon]) => (
-              <button
-                key={mode}
-                type="button"
-                aria-label={mode === "grid" ? "Grid view" : "List view"}
-                aria-pressed={view === mode}
-                onClick={() => chooseView(mode)}
-              >
-                <Icon size={19} aria-hidden="true" />
-              </button>
-            ))}
-          </div>
+        </div>
+        <div role="group" aria-label="Listing layout" className="view-switch">
+          {viewOptions.map(([mode, Icon]) => (
+            <button
+              key={mode}
+              type="button"
+              aria-label={mode === "grid" ? "Grid view" : "List view"}
+              title={mode === "grid" ? "Grid view" : "List view"}
+              aria-pressed={view === mode}
+              onClick={() => chooseView(mode)}
+            >
+              <Icon size={19} aria-hidden="true" />
+            </button>
+          ))}
         </div>
       </div>
       {count > 0 && (
