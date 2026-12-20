@@ -16,7 +16,6 @@ import {
   Armchair,
   Bike,
   Tag,
-  GraduationCap,
   Gift,
   Layers,
 } from "lucide-react";
@@ -29,7 +28,6 @@ import {
 } from "@/lib/browse-query";
 import { MajorPicker } from "./major-picker";
 import { PosterCard } from "./poster-card";
-import { CampusArt } from "./campus-art";
 import {
   type Listing,
   type Options,
@@ -60,7 +58,7 @@ const categoryIcons = new Map<string, ReactNode>(
 
 function CategoryLabel({ name }: { name: string }) {
   return (
-    <span className="photo-category">
+    <span className="card-category">
       {categoryIcons.get(name) ?? <Tag aria-hidden="true" size={14} />}
       <span>{name}</span>
     </span>
@@ -325,21 +323,23 @@ export function Browse({
     <>
       <div
         className={
-          "search-heading " +
-          (scope === "browse" ? "browse-heading campus-sky" : "")
+          "search-heading " + (scope === "browse" ? "browse-heading" : "")
         }
       >
         {scope === "browse" && (
           <>
-            <CampusArt />
+            <Image
+              src="/norton/building.jpg"
+              width={790}
+              height={539}
+              alt=""
+              unoptimized
+              loading="eager"
+              className="market-campus"
+            />
             <div>
-              <p className="campus-label">
-                <GraduationCap size={20} aria-hidden="true" />
-                Norton University
-              </p>
-              <h1 className="page-title">
-                Campus <em>marketplace</em>
-              </h1>
+              <p className="campus-label">Norton University</p>
+              <h1 className="page-title">Campus Marketplace</h1>
             </div>
           </>
         )}
@@ -369,7 +369,7 @@ export function Browse({
         </div>
       </div>
       <div className="tools">
-        <div className="pills" role="group" aria-label="Listing type">
+        <div className="listing-types" role="group" aria-label="Listing type">
           {listingTypes.map(([value, label, Icon]) => (
             <Button
               key={value}
@@ -432,7 +432,7 @@ export function Browse({
               v && (
                 <Button
                   key={key}
-                  className="max-w-full py-1.5 [overflow-wrap:anywhere]"
+                  className="max-w-full rounded-lg py-1.5 text-left [overflow-wrap:anywhere]"
                   variant="secondary"
                   size="sm"
                   onClick={() => setFilters({ ...filters, [key]: "" })}
@@ -457,7 +457,6 @@ export function Browse({
                 <PosterCard person={item.owner} />
                 <div className="photo">
                   <Photo src={item.photos[0]} title={item.title} />
-                  <CategoryLabel name={item.category} />
                   {(item.status !== "available" ||
                     item.moderation_status === "removed") && (
                     <span className="badge status">
@@ -472,13 +471,9 @@ export function Browse({
                     )}
                 </div>
                 <div className="card-desc">
-                  <div className="flex flex-wrap justify-between gap-x-2 gap-y-1 items-center">
-                    <strong className="price" data-type={item.type}>
-                      {price(item)}
-                    </strong>
-                    <span className="text-xs text-muted font-semibold">
-                      {item.condition}
-                    </span>
+                  <div className="card-meta">
+                    <CategoryLabel name={item.category} />
+                    <span>{item.condition}</span>
                   </div>
                   <h2>
                     <button
@@ -488,14 +483,19 @@ export function Browse({
                       {item.title}
                     </button>
                   </h2>
-                  <div className="card-pickup">
-                    <MapPin size={15} />
-                    {item.location}
-                    {item.type === "donation" &&
-                      item.status === "available" &&
-                      item.moderation_status === "visible" && (
-                        <span> · {item.available_quantity} left</span>
-                      )}
+                  <div className="card-footer">
+                    <strong className="price" data-type={item.type}>
+                      {price(item)}
+                    </strong>
+                    <div className="card-pickup">
+                      <MapPin size={15} aria-hidden="true" />
+                      {item.location}
+                      {item.type === "donation" &&
+                        item.status === "available" &&
+                        item.moderation_status === "visible" && (
+                          <span> · {item.available_quantity} left</span>
+                        )}
+                    </div>
                   </div>
                 </div>
               </article>

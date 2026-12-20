@@ -483,7 +483,7 @@ test("editing a listing with a closed pickup room requires an explicit replaceme
   await expect(page.getByText("Meet at the east entrance.")).toBeVisible();
 });
 
-test("campus motion follows the device preference without disabling keyboard filters", async ({
+test("the marketplace uses a still campus photo and respects motion preferences and keyboard filters", async ({
   page,
 }) => {
   await fixtures(page, { listings: [book] });
@@ -491,15 +491,23 @@ test("campus motion follows the device preference without disabling keyboard fil
   await page.goto("/home");
   const banner = page.locator(".browse-heading");
   await expect(banner).toContainText("Norton University");
-  const plane = banner.locator(".campus-plane");
-  await expect(plane).toBeVisible();
-  await expect(plane).not.toHaveCSS("animation-name", "none");
+  await expect(banner.getByRole("heading")).toHaveText("Campus Marketplace");
+  await expect(banner.locator("video")).toHaveCount(0);
+  const campus = banner.locator("img");
+  await expect(campus).toHaveAttribute("src", "/norton/building.jpg");
+  await expect(campus).toBeVisible();
+  await expect
+    .poll(() => campus.evaluate((img: HTMLImageElement) => img.naturalWidth))
+    .toBeGreaterThan(0);
+  await expect(page.getByRole("article")).not.toHaveCSS(
+    "animation-name",
+    "none",
+  );
   const types = page.getByRole("group", { name: "Listing type" });
   const free = types.getByRole("button", { name: "Free" });
   await free.press("Enter");
   await expect(free).toHaveAttribute("aria-pressed", "true");
   await page.emulateMedia({ reducedMotion: "reduce" });
-  await expect(plane).toHaveCSS("animation-name", "none");
   await expect(page.getByRole("article")).toHaveCSS("animation-name", "none");
   const all = types.getByRole("button", { name: "All items" });
   await all.press("Space");

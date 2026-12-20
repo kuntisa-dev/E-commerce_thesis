@@ -177,7 +177,7 @@ export default function Market({
           </div>
         </div>
       </header>
-      <main className="shell marketplace" id="main">
+      <main className="marketplace" id="main">
         {page !== "browse" && <h1 className="page-title mb-7">{active[1]}</h1>}
         {page === "messages" ? (
           <Messages

@@ -1,4 +1,6 @@
-# Welcome and login media
+# Welcome, login and marketplace media
+
+The signed-in marketplace uses the gallery’s local `building.jpg` as a static banner. A navy gradient keeps the heading legible, and the crop adapts to the screen width. The same demo usage restrictions apply to this photograph across both pages.
 
 The login page uses a single 2048 × 1365 campus photograph, `norton-campus.jpg`, behind the sign-in card. Next.js serves responsive copies. CSS adjusts the crop and adds a blue gradient. Login makes no video requests.
 

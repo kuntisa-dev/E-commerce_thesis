@@ -134,43 +134,6 @@ summary:hover {
   font-weight: 700;
   font-size: 16px;
 }
-.campus-sky {
-  position: relative;
-  isolation: isolate;
-  overflow: hidden;
-  color: white;
-  background:
-    radial-gradient(
-      ellipse 54% 120% at 89% 105%,
-      #fff1ba,
-      #8cd5ff 43%,
-      transparent 86%
-    ),
-    linear-gradient(109deg, #102b72, #174fbd 44%, #4189e6 84%, #7ab9ff);
-}
-.campus-scene {
-  position: absolute;
-  bottom: 0;
-  right: 0;
-  z-index: -1;
-  pointer-events: none;
-  width: min(60%, 628px);
-  aspect-ratio: 750 / 260;
-  background: url("/norton-campus.svg") center / contain no-repeat;
-}
-.campus-flight {
-  position: absolute;
-  width: 30%;
-  top: 4%;
-  left: -5%;
-  overflow: visible;
-  color: #fff9;
-}
-.campus-plane {
-  offset-distance: 100%;
-  offset-anchor: 0 0;
-  transform-box: view-box;
-}
 .campus-label {
   display: flex;
   align-items: center;
@@ -480,13 +443,6 @@ details[open] summary svg {
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  .campus-plane {
-    animation: campus-flight 1.45s cubic-bezier(0.4, 0, 0.15, 1) both;
-  }
-  .campus-trail {
-    stroke-dasharray: 1;
-    animation: draw-route 1.45s cubic-bezier(0.4, 0, 0.15, 1) both;
-  }
   .hero-actions a svg,
   .signin svg,
   summary svg {
@@ -506,26 +462,6 @@ details[open] summary svg {
   }
 }
 
-@keyframes campus-flight {
-  from {
-    offset-distance: 0%;
-    opacity: 0;
-  }
-  12% {
-    opacity: 1;
-  }
-  to {
-    offset-distance: 100%;
-  }
-}
-@keyframes draw-route {
-  from {
-    stroke-dashoffset: 1;
-  }
-  to {
-    stroke-dashoffset: 0;
-  }
-}
 @keyframes fade-in {
   from {
     opacity: 0;

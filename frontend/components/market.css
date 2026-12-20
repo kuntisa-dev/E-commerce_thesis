@@ -1,13 +1,16 @@
 .market {
   min-height: 100dvh;
-  background: #f6f8fd;
+  --market-edge: max(4%, (100% - 1240px) / 2);
+  background: #f6f8fb;
 }
 .market-bar {
   background: white;
   border-bottom: 1px solid var(--color-line);
 }
-.market .shell {
-  width: min(92%, 1240px);
+.market .shell,
+.marketplace > :not(.browse-heading, .tools) {
+  width: auto;
+  margin-inline: var(--market-edge);
 }
 .market-top,
 .market-nav,
@@ -23,7 +26,7 @@
   align-items: center;
 }
 .market-top {
-  height: 76px;
+  height: 74px;
   gap: 12px;
   justify-content: space-between;
 }
@@ -34,25 +37,33 @@
   width: 33px;
 }
 .market-nav {
-  gap: clamp(4px, 0.8vw, 16px);
+  align-self: stretch;
+  gap: clamp(12px, 1.7vw, 28px);
 }
 .market-nav button {
+  position: relative;
+  justify-content: center;
+  height: 100%;
   gap: 7px;
   color: var(--color-muted);
-  font-weight: 680;
+  font-weight: 630;
   font-size: 14px;
-  padding: 12px 10px;
-  border-radius: 12px;
+  padding: 8px 4px;
 }
-.market-nav button:hover {
-  color: var(--color-primary);
-}
+.market-nav button:hover,
 .market-nav button[aria-current] {
-  background: var(--color-tint);
   color: var(--color-primary);
+}
+.market-nav button[aria-current]::after {
+  content: "";
+  position: absolute;
+  inset: auto 0 -1px;
+  height: 3px;
+  background: currentColor;
 }
 .post {
-  box-shadow: 0 3px 8px #1040a22b;
+  border-radius: 9px;
+  box-shadow: 0 2px 4px #1040a21c;
 }
 .dot {
   position: absolute;
@@ -87,30 +98,59 @@
   background: var(--color-tint);
 }
 .marketplace {
-  padding-block: 24px 88px;
+  padding-bottom: 88px;
+}
+.marketplace:not(:has(.browse-heading)) {
+  padding-top: 24px;
 }
 .search-heading {
   justify-content: space-between;
   gap: 24px;
 }
 .browse-heading {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
   flex-direction: column;
   align-items: flex-start;
-  padding: 30px 3.2%;
-  border-radius: 24px;
-  gap: 21px;
+  gap: 22px;
+  padding: 34px var(--market-edge) 36px;
+  background: linear-gradient(110deg, #081f47, #103e81 60%, #17447c);
+  color: white;
+}
+.market-campus {
+  position: absolute;
+  z-index: -1;
+  right: 0;
+  top: 0;
+  height: 100%;
+  width: 56%;
+  object-fit: cover;
+  object-position: center 43%;
+  mask-image: linear-gradient(to right, transparent, #0009 38%, black 80%);
+}
+.browse-heading .campus-label {
+  color: #ffda80;
+  font-size: 12px;
+  letter-spacing: 0.18em;
+  gap: 12px;
+}
+.browse-heading .campus-label::before {
+  content: "";
+  width: 30px;
+  height: 2px;
+  background: currentColor;
 }
 .browse-heading .page-title {
-  margin-top: 6px;
-  font-size: clamp(32px, 3.8vw, 52px);
-}
-.browse-heading .page-title em {
-  color: #ffdc76;
+  margin-top: 7px;
+  font-weight: 680;
+  font-size: clamp(32px, 3.6vw, 48px);
+  letter-spacing: -0.042em;
 }
 .browse-heading .search-input {
   border-color: transparent;
-  box-shadow: 0 5px 15px #071a522b;
-  width: min(48%, 510px);
+  box-shadow: 0 4px 12px #05173326;
+  width: min(54%, 580px);
 }
 .browse-heading .search-input:has(input:focus) {
   outline-color: var(--color-gold);
@@ -127,7 +167,7 @@
   border: 1px solid #c2d0e8;
   min-height: 54px;
   background: white;
-  border-radius: 40px;
+  border-radius: 10px;
   color: var(--color-muted);
   gap: 12px;
   padding: 0 20px;
@@ -164,7 +204,7 @@
   border-left: 1px solid var(--color-line);
 }
 .major-trigger:focus-visible {
-  border-radius: 18px;
+  border-radius: 6px;
   outline-offset: 0;
 }
 .major-trigger:hover,
@@ -268,48 +308,47 @@ input[type="search"]::-webkit-search-cancel-button {
   gap: 16px;
   justify-content: space-between;
   flex-wrap: wrap;
-  margin-block: 22px 20px;
+  margin-block: 20px 24px;
+  padding: 0 var(--market-edge);
+  background: white;
+  border-block: 1px solid var(--color-line);
 }
-.pills {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
+.browse-heading + .tools {
+  margin-top: 0;
+  border-top: 0;
+}
+.listing-types {
+  display: flex;
+  gap: clamp(14px, 2vw, 32px);
+}
+.listing-types button {
   position: relative;
-  isolation: isolate;
-  padding: 4px;
-  border-radius: 40px;
-  background: #e7edf8;
-}
-.pills::before {
-  content: "";
-  position: absolute;
-  inset: 4px auto 4px 4px;
-  width: calc((100% - 8px) / 3);
-  background: var(--color-primary);
-  border-radius: inherit;
-  box-shadow: 0 2px 5px #112e632b;
-  z-index: -1;
-}
-.pills:has(:nth-child(2)[aria-pressed="true"])::before {
-  transform: translateX(100%);
-}
-.pills:has(:nth-child(3)[aria-pressed="true"])::before {
-  transform: translateX(200%);
-}
-.pills button {
-  min-height: 44px;
-  padding: 7px 17px;
+  min-height: 74px;
+  padding: 0 4px;
+  border-radius: 0;
   background: transparent;
-  font-size: 14px;
-  gap: 7px;
+  font-size: 15px;
+  font-weight: 650;
+  color: var(--color-muted);
 }
-.pills button[aria-pressed="true"] {
-  color: white;
-}
-.pills button[aria-pressed="false"]:hover {
+.listing-types button[aria-pressed="true"],
+.listing-types button:hover {
   color: var(--color-primary);
 }
-.pills button:focus-visible {
-  outline-offset: 1px;
+.listing-types button::after {
+  content: "";
+  position: absolute;
+  inset: auto 0 -1px;
+  height: 3px;
+  background: currentColor;
+  transform: scaleX(0);
+}
+.listing-types button[aria-pressed="true"]::after {
+  transform: scaleX(1);
+}
+.listing-types button:focus-visible,
+.market-nav button:focus-visible {
+  outline-offset: -3px;
 }
 .browse-controls {
   display: flex;
@@ -328,13 +367,13 @@ input[type="search"]::-webkit-search-cancel-button {
 .sort {
   min-width: 0;
   gap: 8px;
-  border-radius: 50px;
+  border-radius: 8px;
   background: white;
   padding: 0 17px;
   border: 1px solid var(--color-line);
   height: 44px;
-  font-size: 15px;
-  font-weight: 650;
+  font-size: 14px;
+  font-weight: 600;
   position: relative;
 }
 .sort:hover,
@@ -365,7 +404,7 @@ input[type="search"]::-webkit-search-cancel-button {
 .listings {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 27px 21px;
+  gap: 24px 20px;
 }
 .listing-card {
   display: flex;
@@ -375,8 +414,8 @@ input[type="search"]::-webkit-search-cancel-button {
   min-width: 0;
   background: white;
   border: 1px solid #dee5f1;
-  border-radius: 18px;
-  box-shadow: 0 2px 5px #1336770b;
+  border-radius: 12px;
+  box-shadow: 0 2px 5px #13367708;
 }
 /* Line up photos across a row even when a poster's name or major wraps. */
 @supports (grid-template-rows: subgrid) {
@@ -414,33 +453,42 @@ input[type="search"]::-webkit-search-cancel-button {
   outline-offset: 5px;
 }
 .card-desc {
-  padding: 12px 14px 14px;
+  display: flex;
+  flex-direction: column;
+  padding: 14px 16px 16px;
   flex: 1;
 }
-.photo-category {
-  position: absolute;
-  display: inline-flex;
+.card-meta,
+.card-category,
+.card-footer {
+  display: flex;
   align-items: center;
+  flex-wrap: wrap;
+  gap: 4px 8px;
+  overflow-wrap: anywhere;
+}
+.card-meta {
+  font-size: 13px;
+  color: var(--color-muted);
+  font-weight: 530;
+  line-height: 1.4;
+}
+.card-category {
+  flex-wrap: nowrap;
   gap: 5px;
-  bottom: 11px;
-  left: 11px;
-  max-width: calc(100% - 22px);
-  padding: 5px 10px;
-  background: #fffffff5;
-  font-size: 12px;
-  font-weight: 700;
-  line-height: 1.35;
-  border-radius: 20px;
-  box-shadow: 0 1px 5px #142f521a;
 }
-.photo-category svg,
-.card-pickup svg {
+.card-category::after {
+  content: "";
   flex-shrink: 0;
+  width: 3px;
+  height: 3px;
+  border-radius: 50%;
+  margin-left: 3px;
+  background: #8898ad;
 }
-.photo-category span {
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+.card-footer {
+  margin-top: auto;
+  justify-content: space-between;
 }
 .card-pickup {
   display: flex;
@@ -467,7 +515,7 @@ input[type="search"]::-webkit-search-cancel-button {
 }
 .listing-card .card-poster {
   container: poster / inline-size;
-  padding: clamp(9px, 1vw, 12px) clamp(9px, 1vw, 14px);
+  padding: clamp(9px, 1vw, 13px) clamp(9px, 1.2vw, 16px);
 }
 .card-poster[data-role="Lecturer"] {
   --role-bg: #fff0c9;
@@ -482,6 +530,7 @@ input[type="search"]::-webkit-search-cancel-button {
   align-items: center;
   flex-wrap: wrap;
   gap: 4px 8px;
+  justify-content: space-between;
 }
 .card-poster strong {
   color: var(--color-ink);
@@ -501,8 +550,8 @@ input[type="search"]::-webkit-search-cancel-button {
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  border-radius: 99px;
-  padding: 3px 8px;
+  border-radius: 5px;
+  padding: 3px 7px;
   font-weight: 700;
   font-size: 12px;
   white-space: nowrap;
@@ -547,6 +596,9 @@ input[type="search"]::-webkit-search-cancel-button {
 }
 .filters-toggle {
   flex-shrink: 0;
+  border-radius: 8px;
+  font-size: 14px;
+  font-weight: 600;
 }
 
 .price {
@@ -556,17 +608,18 @@ input[type="search"]::-webkit-search-cancel-button {
   line-height: 1.2;
 }
 .card-desc .price {
-  font-size: 21px;
+  font-size: 22px;
+  font-weight: 760;
   overflow-wrap: anywhere;
 }
 .price[data-type="donation"] {
   color: #097356;
 }
 .card-desc h2 {
-  font-size: 17px;
+  font-size: 18px;
   line-height: 1.34;
   font-weight: 690;
-  margin: 4px 0 6px;
+  margin: 5px 0 12px;
   letter-spacing: -0.02em;
   overflow-wrap: anywhere;
 }
@@ -577,7 +630,7 @@ input[type="search"]::-webkit-search-cancel-button {
   content: "";
   position: absolute;
   inset: 0;
-  border-radius: 17px;
+  border-radius: 12px;
 }
 .save {
   position: absolute;
@@ -609,6 +662,7 @@ input[type="search"]::-webkit-search-cancel-button {
   position: absolute;
   left: 12px;
   top: 12px;
+  border-radius: 6px;
   background: #ffe6af;
   color: #633814;
   pointer-events: none;
@@ -820,13 +874,6 @@ button.notice:hover {
     gap: 3px;
   }
 }
-@media (min-width: 761px) and (max-width: 1279px) {
-  .browse-heading .campus-flight {
-    left: 12%;
-    top: 0;
-    width: 23%;
-  }
-}
 @media (max-width: 980px) {
   .listings {
     grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -846,18 +893,21 @@ button.notice:hover {
     font-size: 12px;
     padding-inline: 3px;
   }
+  .market-nav button[aria-current]::after {
+    inset: -7px 12% auto;
+  }
   .market-top {
-    height: 72px;
+    height: 64px;
   }
   .marketplace {
-    padding-block: 20px 116px;
+    padding-bottom: 116px;
   }
   .browse-heading {
     padding-block: 23px;
     gap: 16px;
   }
   .browse-heading .search-input {
-    width: 51%;
+    width: 56%;
     min-height: 48px;
     padding-inline: 15px;
     gap: 8px;
@@ -865,8 +915,10 @@ button.notice:hover {
   .browse-heading .search-input input {
     height: 46px;
   }
-  .pills button {
-    padding-inline: 10px;
+  .listing-types button {
+    font-size: 14px;
+    gap: 5px;
+    min-height: 68px;
   }
   .market :focus-visible {
     scroll-margin-bottom: 90px;
@@ -928,43 +980,24 @@ button.notice:hover {
 }
 @media (max-width: 760px) {
   .browse-heading {
-    padding: 18px 15px 14px;
-    gap: 14px;
-    border-radius: 20px;
+    padding-block: 22px;
+    gap: 16px;
   }
-  .browse-heading .campus-scene {
-    width: min(65%, 370px);
-    bottom: 53px;
-    right: -4%;
-  }
-  .browse-heading .campus-flight {
-    width: 30%;
-    left: 15%;
-    top: -13%;
-  }
-  .browse-heading::after {
-    content: "";
-    position: absolute;
-    inset: auto 0 0;
-    height: 73px;
-    background: linear-gradient(transparent, #123c8f 30%);
-    z-index: -1;
+  .market-campus {
+    width: 57%;
+    object-position: 57% 45%;
+    mask-image: linear-gradient(to right, transparent, #0006 52%, #000d);
   }
   .browse-heading .campus-label {
     font-size: 10px;
-    letter-spacing: 0.1em;
-    gap: 6px;
+    letter-spacing: 0.14em;
+    gap: 8px;
   }
-  .browse-heading .campus-label svg {
-    width: 16px;
-    height: 16px;
+  .browse-heading .campus-label::before {
+    width: 19px;
   }
   .browse-heading .page-title {
-    font-size: clamp(23px, 6.9vw, 37px);
-    line-height: 1.06;
-  }
-  .browse-heading .page-title em {
-    display: block;
+    font-size: clamp(24px, 6.7vw, 34px);
   }
   .browse-heading .search-input,
   .search-input {
@@ -980,10 +1013,18 @@ button.notice:hover {
     display: grid;
     grid-template-columns: minmax(0, 1fr);
     margin-block: 14px 16px;
-    gap: 10px;
+    padding-bottom: 12px;
+    gap: 12px;
   }
-  .pills button {
-    padding-inline: 3px;
+  .listing-types {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 0;
+    border-bottom: 1px solid var(--color-line);
+  }
+  .listing-types button {
+    min-height: 49px;
+    padding: 0;
     gap: 5px;
   }
   .tools .browse-controls {
@@ -1004,7 +1045,7 @@ button.notice:hover {
   }
   .listings {
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 23px 13px;
+    gap: 14px 12px;
   }
   .marketplace > .page-title {
     font-size: clamp(25px, 6.4vw, 34px);
@@ -1065,7 +1106,7 @@ button.notice:hover {
     width: 17px;
   }
   .listing-card {
-    border-radius: 14px;
+    border-radius: 10px;
   }
   .listing-card .photo {
     aspect-ratio: 3/2;
@@ -1078,16 +1119,24 @@ button.notice:hover {
   }
   .card-desc h2 {
     font-size: 15px;
+    margin-block: 4px 8px;
   }
   .card-pickup {
     font-size: 12px;
   }
-  .photo-category {
-    bottom: 6px;
-    left: 6px;
-    max-width: calc(100% - 12px);
-    padding: 4px 8px;
-    gap: 4px;
+  .card-meta {
+    gap: 2px 5px;
+    font-size: 12px;
+  }
+  .card-category svg {
+    display: none;
+  }
+  .card-category::after {
+    margin: 0;
+  }
+  .card-footer {
+    flex-direction: column;
+    align-items: start;
   }
   .status {
     top: 10px;
@@ -1101,6 +1150,18 @@ button.notice:hover {
   .market-top .avatar {
     width: 35px;
     height: 35px;
+  }
+}
+@media (max-width: 520px) {
+  .browse-heading .page-title {
+    max-width: 8em;
+    font-size: clamp(26px, 7.5vw, 33px);
+    line-height: 1.04;
+  }
+  .market-campus {
+    width: 62%;
+    object-position: 62% 50%;
+    mask-image: linear-gradient(to right, transparent, #0006 34%, black 79%);
   }
 }
 @media (max-width: 440px) {
@@ -1130,8 +1191,8 @@ button.notice:hover {
   }
 }
 @media (max-width: 380px) {
-  .browse-heading .campus-scene {
-    width: 61%;
+  .listing-types button {
+    font-size: 13px;
   }
   .major-trigger {
     font-size: 13px;
@@ -1176,7 +1237,7 @@ button.notice:hover {
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  .pills::before {
+  .listing-types button::after {
     transition: transform 0.27s cubic-bezier(0.22, 0.8, 0.3, 1);
   }
   .market-nav button[aria-current] svg {
