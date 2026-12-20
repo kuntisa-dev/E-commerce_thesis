@@ -1,0 +1,14 @@
+{
+    "Keep at least one active administrator without an end date.": "ត្រូវរក្សាអ្នកគ្រប់គ្រងសកម្មយ៉ាងហោចណាស់ម្នាក់ដែលគ្មានថ្ងៃផុតកំណត់។",
+    "Choose a custom role.": "សូមជ្រើសតួនាទីដែលបង្កើតដោយអ្នកគ្រប់គ្រង។",
+    "That role name is already in use.": "ឈ្មោះតួនាទីនេះកំពុងប្រើរួចហើយ។",
+    "The name has already been taken.": "ឈ្មោះតួនាទីនេះកំពុងប្រើរួចហើយ។",
+    "The name field is required.": "សូមបញ្ចូលឈ្មោះតួនាទី។",
+    "The description field is required.": "សូមបញ្ចូលការពិពណ៌នា។",
+    "The label field is required.": "សូមបញ្ចូលឈ្មោះសិទ្ធិ។",
+    "Remove every assignment before deleting this role.": "សូមដកតួនាទីនេះពីសមាជិកទាំងអស់ រួមទាំងតួនាទីដែលផុតកំណត់ មុនពេលលុប។",
+    "Grant roles only to another active member.": "អាចផ្ដល់តួនាទីដល់សមាជិកសកម្មផ្សេងទៀតប៉ុណ្ណោះ។",
+    "Keep the Member role and use a future end time for new grants.": "រក្សាតួនាទីសមាជិក ហើយកំណត់ពេលបញ្ចប់នៅពេលអនាគតសម្រាប់តួនាទីថ្មី។",
+    "This selection no longer matches the current assignments.": "ជម្រើសនេះលែងត្រូវគ្នានឹងតួនាទីបច្ចុប្បន្ន។",
+    "The proposed access changed. Preview it again before saving.": "សិទ្ធិដែលស្នើបានផ្លាស់ប្ដូរ។ សូមពិនិត្យម្ដងទៀតមុនរក្សាទុក។"
+}

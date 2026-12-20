@@ -25,19 +25,23 @@ Select **All majors** beside search to look up a program by name, shortcut or Kh
 
 The poster details come from fictional membership records. Students with no supplied academic details appear as **Student**. Lecturers and staff show their role and department. Norton still needs to confirm which fields the ID service provides and permits members to see.
 
-### Demonstrate temporary access
+### Manage access
 
-1. As Administrator, open **Users** in [Management System](http://127.0.0.1:8000/admin) and view Sopheak Lim. Select **Report Reviewer**, choose an end time in Cambodia and enter a reason.
-2. Select **Preview access**. Check the affected account and its new `panel.access` and `reports.review` permissions. Choose **Save changes**.
-3. In the lecturer’s session, refresh the marketplace and open Management System. The reviewer can inspect reports. Account controls and role administration remain restricted.
-4. Grant **Moderator** as well. Preview revoking **Report Reviewer**. Moderator still grants the shared permissions. Revoke Moderator and check the same management URL again. Marketplace access remains.
-5. Use **Audit history** as Administrator to filter the recorded decisions. Use **Roles** to create an empty custom role and change its permissions, and **Permissions** to inspect the registered keys and edit their descriptions.
+Sign in as **Administrator**, then open **Management System → [Manage Access](http://127.0.0.1:8000/admin/manage-access)**. The header includes language, text size and help controls. English and Khmer cover this module and navigation. Operator-entered names and descriptions stay in their original language.
+
+1. In **People**, search for Sopheak Lim by name or exact Norton ID. Select **Manage Roles**, check **Report Reviewer**, choose an optional end time in Cambodia and give a reason.
+2. Select **Review Changes**. Check the account, role, expiration and effective permissions, then select **Save Changes**. As the lecturer, refresh the marketplace and open Management System to review reports. Account controls and role administration remain restricted.
+3. Grant **Moderator** as well. Preview removing **Report Reviewer**. The shared permissions remain available through Moderator. Remove both roles to end back-office access. Marketplace access remains.
+4. In **Roles & Permissions**, choose a custom role and change a switch. The amber highlight and count show pending changes. Review the grants, revocations and people affected before saving. **View Members** opens People with that role selected.
+5. **New Role** creates an empty role. Selected permissions remain a draft until you confirm a separate review. The role actions menu also supports editing, duplicating, deleting an unassigned role and editing **Permission details**. Use **Audit Log** to review changes and reasons.
+
+Built-in roles are protected. Only permissions available to custom roles can be copied. Duplicating a role never copies assignments. To remove an expired assignment before deleting its role, use **View Members** and the expired assignments filter. **Users** still handles suspension and reinstatement. Its **Manage Roles** link opens the same assignment drawer.
 
 ### Demonstrate pickup and correction
 
 - Approval reserves one copy. The default deadline is 72 hours after approval and the donor can adjust it. The app stores UTC and shows Cambodia time. Either party can release a reservation. Only the donor records collection. The scheduler releases overdue copies every minute.
 - Approve a book, then deactivate **DCS Room** under **Settings**. The reservation pauses and still holds its copy. In Requests, the donor proposes another pickup. The recipient reviews and accepts it. A superseded proposal cannot be accepted.
-- To demonstrate a reversible removal, grant **Moderator** to the lecturer. Have the student report the staff member’s books. As lecturer, review the report, remove the listing with a reason and resolve the report. The owner requests review from **My listings**. As Administrator, review the appeal in **Reports and listings**. Reversing a removal retains the prior sale or donation status. Paused handoffs need a new proposal and acceptance.
+- To demonstrate a reversible removal, grant **Moderator** to the lecturer. Have the student report the staff member’s books. As lecturer, review the report, remove the listing with a reason and resolve the report. The owner requests review from **My listings**. As Administrator, review the appeal in **Reports → Appeals**. Reversing a removal retains the prior sale or donation status. Paused handoffs need a new proposal and acceptance.
 - If no independent reviewer qualifies, the case remains open and flagged for escalation. No external message is sent. A university escalation contact still needs to be designated.
 - Block a member in Messages to stop new messages in both directions. Existing history and reporting stay available. Only participants can read that conversation.
 
@@ -47,7 +51,7 @@ The scripts target macOS with Bash, PostgreSQL 17 client and server tools, PHP 8
 
 1. Put PostgreSQL tools on PATH or set `PG_BIN` to their bin directory. The default is `/opt/homebrew/opt/postgresql@17/bin`.
 2. Check `php -m`. For the original Homebrew PHP 8.4.15 installation, `./scripts/build-intl` compiles its missing intl extension into `.local/`. The scripts load that extension only in the project processes.
-3. Run `./scripts/setup` once to install locked dependencies, initialize the private database, create local configuration, seed the fictional accounts and build Next.js. This Mac is already configured.
+3. Run `./scripts/setup` once to install locked dependencies, initialize the private database, create local configuration, seed the fictional accounts and build Next.js and the Filament theme. This Mac is already configured.
 4. Run `./scripts/serve start`. Use the exact host `127.0.0.1` on port 3000 so the website and API share cookies. Laravel listens on 8000 and Reverb on 8080.
 
 | Command from project root | Purpose |

@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Filament\Pages\AuditHistory;
+use App\Filament\Pages\ManageAccess;
 use App\Filament\Pages\Permissions;
 use App\Filament\Pages\Roles;
 use App\Filament\Pages\Users;
@@ -110,10 +111,10 @@ class AccessTest extends TestCase
         Access::assign($this->admin, $this->member, $role, 'Cover');
         Access::assign($this->admin, $second, $role, 'Cover');
         $this->actingAs($this->admin);
-        $editor = Livewire::test(Roles::class)->call('select', $role)->set('keys', ['panel.access'])->set('reason', 'End cover')
-            ->call('preview')->assertSee('Sopheak Lim')->assertSee('Dara Sok')->assertSee('reports.review');
+        $editor = Livewire::test(Roles::class)->call('chooseRole', $role)->set('keys', ['panel.access'])->set('reason', 'End cover')
+            ->call('reviewRole')->assertSee('Sopheak Lim')->assertSee('Dara Sok')->assertSee('Read reports');
         $this->assertTrue($this->member->can('reports.review'));
-        $editor->call('save')->assertHasNoErrors();
+        $editor->call('saveRole')->assertHasNoErrors();
         $this->assertFalse($this->member->can('reports.review'));
         $this->assertFalse($second->can('reports.review'));
         $this->assertDatabaseHas('audit_logs', ['action' => 'roles.edit', 'reason' => 'End cover']);
@@ -213,9 +214,9 @@ class AccessTest extends TestCase
         Access::assign($this->admin, $this->member, $role, 'Cover');
         Access::assign($this->admin, $this->member, $mod, 'Cover');
         $this->actingAs($this->admin);
-        Livewire::test(Users::class)->call('select', $this->member->id)->set('grant', false)->set('roles', [(string) $mod])->set('assignmentReason', 'Finished')
-            ->call('save')->assertHasErrors(['preview'])->call('preview')->assertSee('Report Reviewer')->assertSee('listings.remove')
-            ->call('save')->assertHasNoErrors();
+        Livewire::test(ManageAccess::class)->call('switchTab', 'people')->call('personOpen', $this->member->id)->set('personChanges', [$mod => false])->set('personReason', 'Finished')
+            ->call('personSave')->assertHasErrors(['preview'])->call('personPreview')->assertSee('Report Reviewer')->assertSee('Remove listings')
+            ->call('personSave')->assertHasNoErrors();
         $this->assertTrue($this->member->can('reports.review'));
         $this->assertFalse($this->member->can('listings.remove'));
     }
@@ -224,8 +225,8 @@ class AccessTest extends TestCase
     {
         $id = DB::table('permissions')->where('key', 'reports.review')->value('id');
         $this->actingAs($this->admin);
-        Livewire::test(Permissions::class)->call('select', $id)->set('label', 'Inspect cases')->set('description', 'Review open cases')
-            ->set('reason', 'Clarity')->call('save')->assertHasNoErrors()->assertSee('Inspect cases');
+        Livewire::test(Permissions::class)->call('editLabel', $id)->set('permissionLabel', 'Inspect cases')->set('permissionDescription', 'Review open cases')
+            ->set('reason', 'Clarity')->call('saveLabel')->assertHasNoErrors()->assertSee('Inspect cases');
         $this->assertDatabaseHas('permissions', ['key' => 'reports.review', 'label' => 'Inspect cases']);
         $this->assertTrue($this->admin->can('reports.review'));
     }
@@ -248,10 +249,10 @@ class AccessTest extends TestCase
         $role = $this->role('Moderator');
         Access::assign($this->admin, $this->member, $role, 'Practice');
         $this->actingAs($this->admin);
-        $screen = Livewire::test(Roles::class)->call('select', $role)->set('keys', [])->set('reason', 'End coverage')->call('preview');
+        $screen = Livewire::test(Roles::class)->call('chooseRole', $role)->set('keys', [])->set('reason', 'End coverage')->call('reviewRole');
         $second = User::whereDemoRole('student')->firstOrFail();
         Access::assign($this->admin, $second, $role, 'New operator');
-        $screen->call('save')->assertHasErrors(['preview']);
+        $screen->call('saveRole')->assertHasErrors(['preview']);
         $this->assertTrue($second->can('reports.review'));
         $id = Access::create($this->admin, 'Temp', 'Short assignment', 'Rotation');
         Access::edit($this->admin, $id, 'Temp', 'Short assignment', ['panel.access', 'users.view'], 'Rotation');
@@ -286,9 +287,9 @@ class AccessTest extends TestCase
     {
         $this->actingAs($this->admin);
         $date = now()->addWeeks(2)->startOfMinute();
-        $form = Livewire::test(Users::class)->call('select', $this->member->id)->set('roles', [(string) $this->role('Moderator')])
-            ->set('until', $date->copy()->timezone('Asia/Phnom_Penh')->format('Y-m-d\TH:i'))->set('assignmentReason', 'Pilot');
-        $form->call('preview')->assertHasNoErrors()->call('save')->assertHasNoErrors();
+        $form = Livewire::test(ManageAccess::class)->call('switchTab', 'people')->call('personOpen', $this->member->id)->set('personChanges', [$this->role('Moderator') => true])
+            ->set('personExpiry', $date->copy()->timezone('Asia/Phnom_Penh')->format('Y-m-d\TH:i'))->set('personReason', 'Pilot');
+        $form->call('personPreview')->assertHasNoErrors()->call('personSave')->assertHasNoErrors();
         $this->assertDatabaseHas('user_roles', ['role_id' => $this->role('Moderator'), 'user_id' => $this->member->id, 'ends_at' => $date->toDateTimeString()]);
         $this->assertTrue($this->member->can('reports.review'));
         $this->travelTo($date);

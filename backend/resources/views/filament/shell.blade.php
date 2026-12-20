@@ -51,9 +51,11 @@
             if (check !== generation) return;
             if (session?.id !== expected.id) {
                 conceal();
+                window.dispatchEvent(new Event('office-session-ended'));
                 location.replace(@js(config('app.frontend_url').'/home'));
             } else if (session.version !== expected.version) {
                 conceal();
+                window.dispatchEvent(new Event('office-session-ended'));
                 location.replace('/admin');
             } else {
                 root.style.removeProperty('display');

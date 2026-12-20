@@ -1,6 +1,6 @@
 # Phsar Norton RBAC evaluation
 
-Captured 2026-12-19 UTC. Run `./scripts/test-instance evaluation` after building to reproduce on an isolated PostgreSQL database. The latest run writes `.local/evaluation.md`.
+Captured 2026-12-20 UTC. Run `./scripts/test-instance evaluation` after building to reproduce on an isolated PostgreSQL database. The latest run writes `.local/evaluation.md`.
 
 Four fictional accounts sign in through the website. Browser checks open the management pages. API checks use the same sessions. A Laravel fixture assigns roles and moves one two-week assignment past its end time. Selected writes are checked against PostgreSQL. All results apply only to these cases.
 

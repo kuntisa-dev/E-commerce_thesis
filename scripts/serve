@@ -22,6 +22,9 @@ if [[ -f "$pidfile" ]]; then
 fi
 [[ ${1:-} != stop ]] || exit 0
 ./scripts/postgres-local
+if [[ ! -f backend/public/build/access.css || backend/resources/css/access.css -nt backend/public/build/access.css ]]; then
+  (cd frontend && npm run build:office)
+fi
 pids=()
 cleanup(){
   trap - EXIT TERM INT

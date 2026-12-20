@@ -46,7 +46,7 @@ class AdminPanelProvider extends PanelProvider
             ->darkMode(false)
             ->userMenu(false)
             ->sidebarWidth('240px')
-            ->topbar(fn (): bool => ! original_request()->routeIs(ManageAccess::getRouteName()))
+            ->topbar(fn (): bool => ! original_request()->routeIs(ManageAccess::getRouteName(), Roles::getRouteName(), Permissions::getRouteName()))
             ->discoverPages(in: app_path('Filament/Pages'), for: 'App\\Filament\\Pages')
             ->navigation(fn (NavigationBuilder $navigation): NavigationBuilder => $navigation
                 ->items([

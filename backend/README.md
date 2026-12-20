@@ -2,6 +2,15 @@
 
 Laravel 12 serves the marketplace REST API and Filament management pages. Follow the [workspace setup](../README.md) for PostgreSQL, PHP, Reverb and the Next.js client. Composer publishes Filament assets during installation.
 
+## Manage Access
+
+The [Filament page](app/Filament/Pages/ManageAccess.php) serves `/admin/manage-access`. Existing role and permission bookmarks open the same editor. The People tab supports `?tab=people`. The Users link includes an internal account number to open the drawer. Access checks run on mount, on subsequent Livewire requests and in each write service.
+
+- [AccessCatalog](app/Support/AccessCatalog.php) groups the registered actions for display. Donation moderation uses the existing listing rules. Settings follows the category and pickup location permissions. Editing a display label leaves the registered action key intact.
+- [Access](app/Services/Access.php) protects role definitions and grants. The page retains a fingerprint of the server-generated proposal and shows impact in batches of 20 people. The service recomputes access under the transaction lock before saving.
+- [AssignmentReview](app/Services/AssignmentReview.php) applies grants and removals together. A changed reason, assignment, role grant or effective permission requires a new review. Check the end time in Cambodia time. Storage is UTC.
+- The Tailwind stylesheet lives in `resources/css/access.css`. From `frontend/`, run `npm run build:office` to rebuild it independently. The full build includes this step. Deploy `backend/public/build/access.css` with the other public assets and run the pending Laravel migration for role icons and colors. Kantumruy Pro ships with its [font license](public/fonts/kantumruy-pro/LICENSE).
+
 ## Authentication and authorization
 
 - Browser requests use Sanctum sessions and CSRF protection. Direct photo requests also use the web middleware stack. Mutations send the token issued by `/sanctum/csrf-cookie`. The browser uses the session exclusively.

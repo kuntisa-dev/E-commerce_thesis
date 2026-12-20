@@ -62,47 +62,18 @@
                 <details>
                     <summary>Effective permissions</summary>
                     @forelse ($effective as $key => $rolesForKey)
-                        <p class="pn-item">{{ $key }} · <span class="pn-muted">{{ implode(', ', $rolesForKey) }}</span></p>
+                        <p class="pn-item">{{ $permissionLabels[$key] }} · <span class="pn-muted">{{ implode(', ', $rolesForKey) }}</span></p>
                     @empty
                         <p>No active permissions.</p>
                     @endforelse
                 </details>
             </x-filament::section>
             @if(!$member->is(auth()->user()))
-                <x-filament::section>
-                    <div class="pn-form">
-                        <x-filament::tabs label="Role changes">
-                            <x-filament::tabs.item :active="$grant" wire:click="$set('grant', true)">Assign roles</x-filament::tabs.item>
-                            <x-filament::tabs.item :active="!$grant" wire:click="$set('grant', false)">Revoke roles</x-filament::tabs.item>
-                        </x-filament::tabs>
-                        @if(!$member->isActive() && $grant)
-                            <p>Only active members can receive new roles.</p>
-                        @elseif(count($choices))
-                            <div class="pn-grid">
-                                @foreach($choices as $choice)
-                                    <label class="pn-control" wire:key="choice-{{ (int) $grant }}-{{ $choice->id }}">
-                                        <input type="checkbox" wire:model.live="roles" value="{{ $choice->id }}">
-                                        {{ $choice->name }}
-                                    </label>
-                                @endforeach
-                            </div>
-                            @if($grant)
-                                <label class="pn-field">Optional end date and time in Cambodia
-                                    <input type="datetime-local" wire:model.blur="until">
-                                </label>
-                            @endif
-                            <label class="pn-field">Reason for role change
-                                <input maxlength="1000" wire:model="assignmentReason">
-                            </label>
-                            <div><x-filament::button wire:click="preview">Preview access</x-filament::button></div>
-                            @if($comparison)
-                                @include('filament.preview')
-                            @endif
-                        @else
-                            <p>No roles available for this action.</p>
-                        @endif
-                    </div>
-                </x-filament::section>
+                <div>
+                    <x-filament::button tag="a" :href="\App\Filament\Pages\ManageAccess::getUrl(['tab'=>'people','person'=>$member->id])">
+                        {{ __('people.manage') }}
+                    </x-filament::button>
+                </div>
             @endif
         @endcan
     @else

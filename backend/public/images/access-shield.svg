@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" fill="none">
+  <defs>
+    <linearGradient id="edge" x1="0" y1="0" x2=".2" y2="1"><stop stop-color="#80c4ff"/><stop offset=".48" stop-color="#005bff"/><stop offset="1" stop-color="#0c31b3"/></linearGradient>
+    <linearGradient id="rim" x1=".2" y1="0" x2=".7" y2=".9"><stop stop-color="#c2e9ff"/><stop offset=".33" stop-color="#5ab0ff"/><stop offset=".84" stop-color="#2665ff"/><stop offset="1" stop-color="#0045ff"/></linearGradient>
+    <linearGradient id="blue" x1=".15" y1="0" x2=".65" y2="1"><stop stop-color="#328dff"/><stop offset=".52" stop-color="#0050ff"/><stop offset="1" stop-color="#002ec5"/></linearGradient>
+    <linearGradient id="gleam" x1="0" y1="0" x2=".7" y2="1"><stop stop-color="#fff" stop-opacity=".44"/><stop offset="1" stop-color="#a4f3ff" stop-opacity="0"/></linearGradient>
+    <linearGradient id="gold" x1="0" y1="0" x2=".45" y2="1"><stop stop-color="#fff7a7"/><stop offset=".46" stop-color="#ffcd39"/><stop offset="1" stop-color="#f99000"/></linearGradient>
+    <filter id="blur" x="-1" y="-1" width="3" height="3"><feGaussianBlur stdDeviation="3"/></filter>
+    <path id="shell" d="M43 6Q45 5 48 6Q61 14 78 17Q83 18 83 23L82 42Q81 70 51 84Q47 86 43 84Q12 70 11 40L10 22Q10 18 14 17Q31 14 43 6Z"/>
+    <path id="key" fill-rule="evenodd" d="M60 63a17 17 0 1 1 11 10L58 86l-6-1-2 6-8 1 1-9 18-18ZM78 50a5.2 5.2 0 1 0 0 10.4A5.2 5.2 0 0 0 78 50"/>
+  </defs>
+  <ellipse cx="50" cy="91" rx="34" ry="4" fill="#2254da" opacity=".18" filter="url(#blur)"/>
+  <g transform="rotate(-8 46 45)">
+    <use href="#shell" transform="translate(3 3)" fill="url(#edge)"/>
+    <use href="#shell" fill="url(#rim)" stroke="url(#gleam)" stroke-width="1.7"/>
+    <path d="M46 13Q61 22 76 24L75 42Q74 66 47 78Q19 65 18 40L17 24Q34 20 46 13" fill="url(#blue)" stroke="#c0ebff" stroke-opacity=".6" stroke-width="1.2"/>
+    <path d="M46 13Q33 20 17 24l1 16q1 25 29 38Z" fill="url(#gleam)"/>
+    <path d="m31 42 10 10 19-21" stroke="#032fbb" stroke-opacity=".35" stroke-width="8" stroke-linecap="round" stroke-linejoin="round" transform="translate(0 2)"/>
+    <path d="m31 42 10 10 19-21" stroke="white" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
+  </g>
+  <use href="#key" transform="translate(0 4)" fill="#573e19" opacity=".25" filter="url(#blur)"/>
+  <use href="#key" transform="translate(1 2.8)" fill="#c46a00" stroke="#b76503" stroke-linejoin="round" stroke-width="2"/>
+  <use href="#key" fill="url(#gold)" stroke="#ffdb6b" stroke-width="2.4" stroke-linejoin="round"/>
+  <path d="m45 85 19-19m1-13q3-8 11-9" stroke="#fff4ab" stroke-linecap="round" stroke-width="2.2"/>
+</svg>

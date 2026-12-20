@@ -277,18 +277,19 @@ try {
   const grants = await admin.page.context().newPage();
   await grants.goto(api + "/admin/users");
   await grants.getByRole("button", { name: "View Sopheak Lim" }).click();
+  await grants.getByRole("link", { name: "Manage Roles" }).click();
   await grants.getByRole("checkbox", { name: "Report Reviewer" }).check();
   const ends = new Date(Date.now() + 14 * 86400000 + 7 * 3600000)
     .toISOString()
     .slice(0, 16);
-  await grants.getByLabel("Optional end date and time in Cambodia").fill(ends);
+  await grants.getByLabel(/Expiration date and time/).fill(ends);
   await grants
-    .getByLabel("Reason for role change")
+    .getByLabel("Reason for change")
     .fill("Two weeks of report coverage");
-  await grants.getByRole("button", { name: "Preview access" }).click();
+  await grants.getByRole("button", { name: "Review Changes" }).click();
   await expect(
-    grants.getByRole("status").filter({ hasText: "Access preview" }),
-  ).toContainText("reports.review");
+    grants.getByRole("dialog", { name: "Review Changes" }),
+  ).toContainText("Read reports");
   const saving = grants.waitForResponse(
     (r) => r.url().includes("/update") && r.request().method() === "POST",
   );
