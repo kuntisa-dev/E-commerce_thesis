@@ -11,9 +11,24 @@
   z-index: -1;
   overflow: hidden;
 }
-.hero-photo img {
+.hero-photo img,
+.hero-photo video {
   object-fit: cover;
   object-position: center 40%;
+}
+.hero-photo video {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  transition: opacity 200ms ease;
+}
+.hero-photo video[data-ready] {
+  opacity: 1;
+}
+.hero-photo.aerial :is(img, video) {
+  object-position: center 33%;
 }
 .hero-photo::after {
   content: "";
@@ -82,7 +97,8 @@
 .hero :focus-visible {
   outline-color: white;
 }
-.gallery-controls button {
+.gallery-controls button,
+.aerial-toggle {
   display: grid;
   place-items: center;
   width: 44px;
@@ -91,7 +107,14 @@
   border: 1px solid #ffffff99;
   background: #ffffff14;
 }
-.gallery-controls button:is(:hover, :focus-visible) {
+.aerial-toggle {
+  position: absolute;
+  right: 0;
+  top: 24px;
+  background: #03153299;
+}
+.gallery-controls button:is(:hover, :focus-visible),
+.aerial-toggle:is(:hover, :focus-visible) {
   color: var(--navy);
   background: white;
 }
@@ -118,6 +141,23 @@
 .photo-credit:hover {
   text-decoration: underline;
 }
+@media (min-width: 768px) {
+  .hero-photo.aerial {
+    left: auto;
+    width: min(55%, 760px);
+    right: max(0px, 50% - 760px);
+  }
+  .hero-photo.aerial::after {
+    background:
+      linear-gradient(90deg, var(--navy), #09225b99 14%, transparent 40%),
+      linear-gradient(0deg, #031532e6, transparent 32%);
+  }
+}
+@media (min-width: 1521px) {
+  .hero-photo.aerial {
+    mask-image: linear-gradient(90deg, black 83%, transparent);
+  }
+}
 @media (min-width: 768px) and (max-width: 1150px) {
   .hero-photo::after {
     background:
@@ -140,9 +180,17 @@
     bottom: 20px;
   }
 }
+@media (min-width: 560px) and (max-width: 767px) {
+  .hero-photo.aerial :is(img, video) {
+    object-position: center 23%;
+  }
+}
 @media (max-width: 767px) {
   .hero {
-    --photo-height: clamp(220px, 65vw, 345px);
+    --photo-height: clamp(250px, 80vw, 440px);
+  }
+  .aerial-toggle {
+    top: 12px;
   }
   .hero-photo {
     inset: 0 0 auto;
@@ -198,7 +246,7 @@
   }
 }
 @media (prefers-reduced-motion: no-preference) {
-  .hero-photo img {
+  .hero-photo:not(.aerial) img {
     animation: photo-enter 0.55s ease-out;
   }
   .hero-copy {
