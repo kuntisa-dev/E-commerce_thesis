@@ -1,0 +1,380 @@
+.login {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-rows: auto 1fr;
+  grid-template-areas:
+    "campus header"
+    "campus accounts";
+  min-height: 100svh;
+  padding: clamp(14px, 1.5vw, 28px);
+  background: white;
+}
+.login-header,
+.login-copy {
+  width: min(78%, 458px);
+  justify-self: center;
+}
+.login-header {
+  grid-area: header;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding-top: 12px;
+}
+.login-header .text-link {
+  color: var(--color-muted);
+  font-size: 15px;
+}
+.login-copy {
+  grid-area: accounts;
+  align-self: center;
+  padding-block: 38px clamp(38px, 10vh, 98px);
+}
+.login .page-title {
+  display: inline-block;
+  position: relative;
+  font-size: clamp(36px, 3.9vw, 56px);
+  font-weight: 800;
+  letter-spacing: -0.055em;
+}
+.login .page-title svg {
+  position: absolute;
+  width: 0.58em;
+  right: -0.67em;
+  top: -0.05em;
+  color: #f7b925;
+}
+.login-copy > p {
+  color: var(--color-muted);
+  margin: 12px 0 30px;
+  font-size: clamp(16px, 1.25vw, 18px);
+  line-height: 1.5;
+}
+.login-accounts {
+  display: grid;
+  gap: 13px;
+}
+.role-option {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 15px 20px 15px 16px;
+  border-radius: 16px;
+  border: 1px solid var(--color-line);
+  text-align: left;
+  font-size: 17px;
+  line-height: 1.35;
+  font-weight: 750;
+  letter-spacing: -0.02em;
+  transition:
+    background 180ms,
+    border-color 180ms,
+    box-shadow 180ms;
+}
+.role-icon {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 46px;
+  height: 46px;
+  border-radius: 14px;
+  background: var(--color-tint);
+  color: var(--color-primary);
+}
+.role-option[data-role="lecturer"] .role-icon {
+  background: #fff1cc;
+  color: #8c5407;
+}
+.role-option[data-role="staff"] .role-icon {
+  background: #eee9ff;
+  color: #6643a3;
+}
+.role-option[data-role="admin"] .role-icon {
+  background: #e5eaf5;
+  color: #25416d;
+}
+.role-name {
+  display: block;
+  font-size: 14px;
+  margin-top: 3px;
+  color: var(--color-muted);
+  font-weight: 450;
+  letter-spacing: 0;
+}
+.role-option > svg {
+  margin-left: auto;
+  color: var(--color-muted);
+  transition:
+    transform 180ms,
+    color 180ms;
+}
+.role-option:enabled:is(:hover, :focus-visible),
+.role-option[aria-busy="true"] {
+  border-color: #749be6;
+  background: #f4f8ff;
+  box-shadow: 0 5px 15px #153d820c;
+}
+.role-option:enabled:is(:hover, :focus-visible) > svg {
+  color: var(--color-primary);
+  transform: translateX(3px);
+}
+.role-option:disabled {
+  cursor: wait;
+}
+.login-note {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  margin-top: 24px;
+  color: var(--color-muted);
+  font-size: 14px;
+}
+.login-campus {
+  grid-area: campus;
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  background: #09225b;
+  border-radius: clamp(20px, 2vw, 32px);
+  color: white;
+  display: grid;
+  align-items: end;
+}
+.login-campus .campus-media::after {
+  background: linear-gradient(
+    0deg,
+    #031842fa,
+    #052259d6 15%,
+    #06286388 32%,
+    transparent 56%
+  );
+}
+.login-overlay {
+  padding: clamp(22px, 3.6vw, 64px);
+}
+.login-overlay .aerial-toggle {
+  right: 24px;
+}
+.login-overlay :focus-visible {
+  outline-color: white;
+}
+.login-overlay .campus-label {
+  color: #ffdc81;
+  font-size: clamp(12px, 1.06vw, 17px);
+  letter-spacing: 0.21em;
+  gap: 14px;
+}
+.login-overlay .campus-label::before {
+  content: "";
+  height: 2px;
+  width: 36px;
+  background: var(--color-gold);
+}
+.university-kh {
+  font-size: clamp(28px, 3.3vw, 58px);
+  font-weight: 650;
+  line-height: 1.55;
+  margin-block: 8px 18px;
+}
+.login-overlay .gallery-caption {
+  margin-right: auto;
+  font-weight: 550;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .login-university,
+  .role-option {
+    animation: arrive 0.4s ease-out backwards;
+  }
+  .role-option:nth-child(2) {
+    animation-delay: 50ms;
+  }
+  .role-option:nth-child(3) {
+    animation-delay: 100ms;
+  }
+  .role-option:nth-child(4) {
+    animation-delay: 150ms;
+  }
+}
+@media (max-width: 1000px) {
+  .login-header,
+  .login-copy {
+    width: 86%;
+  }
+  .login-overlay {
+    padding: 20px;
+  }
+  .login-overlay .gallery-caption {
+    font-size: 13px;
+  }
+  .login-campus .campus-media.aerial :is(img, video) {
+    object-position: 42% 33%;
+  }
+}
+@media (max-height: 760px), (max-width: 1000px) {
+  .login-header {
+    padding-top: 0;
+  }
+  .login-copy {
+    padding-block: 26px 44px;
+  }
+  .login-accounts {
+    gap: 10px;
+  }
+  .role-option {
+    padding: 11px 15px;
+    font-size: 16px;
+    gap: 13px;
+  }
+  .role-icon {
+    width: 42px;
+    height: 42px;
+    border-radius: 12px;
+  }
+  .login-copy > p {
+    margin: 8px 0 22px;
+  }
+  .login-note {
+    margin-top: 17px;
+  }
+}
+@media (max-width: 639px), (max-width: 767px) and (min-height: 581px) {
+  .login {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto auto 1fr;
+    grid-template-areas: "header" "campus" "accounts";
+    padding: 0 16px;
+  }
+  .login-header,
+  .login-campus,
+  .login-copy {
+    width: min(100%, 480px);
+    justify-self: center;
+  }
+  .login-header {
+    min-height: 66px;
+  }
+  .login-campus {
+    height: clamp(154px, 28svh, 280px);
+    border-radius: 18px;
+  }
+  .login-campus .campus-media.aerial :is(img, video) {
+    object-position: center 20%;
+  }
+  .login-campus .campus-media::after {
+    background: linear-gradient(
+      0deg,
+      #031842ed,
+      #03205f99 25%,
+      transparent 62%
+    );
+  }
+  .login-overlay {
+    padding: 12px;
+  }
+  .login-overlay .aerial-toggle {
+    top: 10px;
+    right: 12px;
+  }
+  .login-overlay .gallery-controls {
+    gap: 8px;
+  }
+  .login-overlay .gallery-caption {
+    gap: 4px;
+    font-size: 12px;
+  }
+  .login-university {
+    display: none;
+  }
+  .login-copy {
+    align-self: start;
+    padding-block: 28px;
+  }
+  .login .page-title {
+    font-size: clamp(32px, 9.6vw, 44px);
+  }
+  .login-copy > p {
+    font-size: 16px;
+    margin: 7px 0 18px;
+  }
+  .login-note {
+    font-size: 13px;
+  }
+  @media (max-height: 740px) {
+    .login-header {
+      min-height: 56px;
+    }
+    .login-campus {
+      height: clamp(136px, 24svh, 174px);
+    }
+    .login-copy {
+      padding-block: 20px;
+    }
+    .login-accounts {
+      gap: 8px;
+    }
+    .role-option {
+      padding: 8px 12px;
+    }
+    .role-name {
+      margin-top: 1px;
+    }
+  }
+}
+@media (min-width: 640px) and (max-height: 580px) {
+  .login {
+    padding-block: 6px;
+  }
+  .login-campus .campus-media::after {
+    background: linear-gradient(
+      0deg,
+      #031842fa,
+      #042058ba 36%,
+      transparent 68%
+    );
+  }
+  .login-copy {
+    padding-block: 4px;
+  }
+  .login .page-title {
+    font-size: 32px;
+  }
+  .login-copy > p {
+    margin: 4px 0 12px;
+    font-size: 15px;
+  }
+  .login-accounts {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+  .role-option {
+    position: relative;
+    flex-direction: column;
+    align-items: start;
+    gap: 4px;
+    padding: 8px 10px;
+    font-size: 14px;
+    border-radius: 12px;
+  }
+  .role-icon {
+    width: 32px;
+    height: 32px;
+    border-radius: 9px;
+  }
+  .role-icon svg {
+    width: 19px;
+  }
+  .role-option > svg {
+    position: absolute;
+    right: 12px;
+    top: 14px;
+    width: 17px;
+  }
+  .role-name {
+    margin-top: 0;
+    font-size: 13px;
+  }
+  .login-note {
+    font-size: 13px;
+    margin-top: 10px;
+  }
+}

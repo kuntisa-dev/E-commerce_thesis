@@ -1,0 +1,85 @@
+.campus-media {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  overflow: hidden;
+}
+.campus-media img,
+.campus-media video {
+  object-fit: cover;
+  object-position: center 40%;
+}
+.campus-media video {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  transition: opacity 200ms ease;
+}
+.campus-media video[data-ready] {
+  opacity: 1;
+}
+.campus-media.aerial :is(img, video) {
+  object-position: center 33%;
+}
+
+.campus-media::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+}
+.gallery-controls,
+.gallery-caption {
+  display: flex;
+  align-items: center;
+}
+.gallery-controls button,
+.aerial-toggle {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  border: 1px solid #ffffff99;
+  background: #ffffff14;
+}
+.aerial-toggle {
+  position: absolute;
+  right: 0;
+  top: 24px;
+  background: #03153299;
+}
+.gallery-controls button:is(:hover, :focus-visible),
+.aerial-toggle:is(:hover, :focus-visible) {
+  color: #09225b;
+  background: white;
+}
+.gallery-controls {
+  gap: 9px;
+}
+.gallery-caption {
+  gap: 7px;
+  margin-right: 14px;
+  font-size: 15px;
+  font-weight: 650;
+}
+.gallery-caption svg {
+  color: var(--color-gold);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .campus-media:not(.aerial) img {
+    animation: photo-enter 0.55s ease-out;
+  }
+}
+@keyframes photo-enter {
+  from {
+    opacity: 0.6;
+    transform: scale(1.027);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}

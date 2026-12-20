@@ -5,35 +5,10 @@
   background: var(--navy);
   color: white;
 }
-.hero-photo {
-  position: absolute;
-  inset: 0 0 0 32%;
-  z-index: -1;
-  overflow: hidden;
+.hero .campus-media {
+  left: 32%;
 }
-.hero-photo img,
-.hero-photo video {
-  object-fit: cover;
-  object-position: center 40%;
-}
-.hero-photo video {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  opacity: 0;
-  transition: opacity 200ms ease;
-}
-.hero-photo video[data-ready] {
-  opacity: 1;
-}
-.hero-photo.aerial :is(img, video) {
-  object-position: center 33%;
-}
-.hero-photo::after {
-  content: "";
-  position: absolute;
-  inset: 0;
+.hero .campus-media::after {
   background:
     linear-gradient(
       90deg,
@@ -75,8 +50,6 @@
   text-wrap: pretty;
 }
 .hero-actions,
-.gallery-controls,
-.gallery-caption,
 .photo-credit {
   display: flex;
   align-items: center;
@@ -97,41 +70,10 @@
 .hero :focus-visible {
   outline-color: white;
 }
-.gallery-controls button,
-.aerial-toggle {
-  display: grid;
-  place-items: center;
-  width: 44px;
-  height: 44px;
-  border-radius: 50%;
-  border: 1px solid #ffffff99;
-  background: #ffffff14;
-}
-.aerial-toggle {
-  position: absolute;
-  right: 0;
-  top: 24px;
-  background: #03153299;
-}
-.gallery-controls button:is(:hover, :focus-visible),
-.aerial-toggle:is(:hover, :focus-visible) {
-  color: var(--navy);
-  background: white;
-}
-.gallery-controls {
-  gap: 9px;
+.hero .gallery-controls {
   position: absolute;
   bottom: 32px;
   right: 0;
-}
-.gallery-caption {
-  gap: 7px;
-  margin-right: 14px;
-  font-size: 15px;
-  font-weight: 650;
-}
-.gallery-caption svg {
-  color: var(--color-gold);
 }
 .photo-credit {
   font-size: 14px;
@@ -142,24 +84,24 @@
   text-decoration: underline;
 }
 @media (min-width: 768px) {
-  .hero-photo.aerial {
+  .hero .campus-media.aerial {
     left: auto;
     width: min(55%, 760px);
     right: max(0px, 50% - 760px);
   }
-  .hero-photo.aerial::after {
+  .hero .campus-media.aerial::after {
     background:
       linear-gradient(90deg, var(--navy), #09225b99 14%, transparent 40%),
       linear-gradient(0deg, #031532e6, transparent 32%);
   }
 }
 @media (min-width: 1521px) {
-  .hero-photo.aerial {
+  .hero .campus-media.aerial {
     mask-image: linear-gradient(90deg, black 83%, transparent);
   }
 }
 @media (min-width: 768px) and (max-width: 1150px) {
-  .hero-photo::after {
+  .hero .campus-media::after {
     background:
       linear-gradient(90deg, var(--navy), #09225bbf 29%, transparent 72%),
       linear-gradient(0deg, #031532ed, transparent 42%);
@@ -176,12 +118,12 @@
     padding-inline: 20px;
     gap: 12px;
   }
-  .gallery-controls {
+  .hero .gallery-controls {
     bottom: 20px;
   }
 }
 @media (min-width: 560px) and (max-width: 767px) {
-  .hero-photo.aerial :is(img, video) {
+  .hero .campus-media.aerial :is(img, video) {
     object-position: center 23%;
   }
 }
@@ -189,14 +131,14 @@
   .hero {
     --photo-height: clamp(250px, 80vw, 440px);
   }
-  .aerial-toggle {
+  .hero .aerial-toggle {
     top: 12px;
   }
-  .hero-photo {
+  .hero .campus-media {
     inset: 0 0 auto;
     height: var(--photo-height);
   }
-  .hero-photo::after {
+  .hero .campus-media::after {
     background: linear-gradient(
       0deg,
       var(--navy),
@@ -208,11 +150,11 @@
     padding-block: calc(var(--photo-height) + 14px) 42px;
     max-width: 530px;
   }
-  .gallery-controls {
+  .hero .gallery-controls {
     inset: calc(var(--photo-height) - 64px) 0 auto;
     gap: 8px;
   }
-  .gallery-caption {
+  .hero .gallery-caption {
     margin-right: auto;
     font-size: 13px;
     gap: 4px;
@@ -241,25 +183,12 @@
   }
 }
 @media (max-width: 389px) {
-  .gallery-caption {
+  .hero .gallery-caption {
     font-size: 12px;
   }
 }
 @media (prefers-reduced-motion: no-preference) {
-  .hero-photo:not(.aerial) img {
-    animation: photo-enter 0.55s ease-out;
-  }
   .hero-copy {
     animation: arrive 0.38s ease-out;
-  }
-}
-@keyframes photo-enter {
-  from {
-    opacity: 0.6;
-    transform: scale(1.027);
-  }
-  to {
-    opacity: 1;
-    transform: scale(1);
   }
 }

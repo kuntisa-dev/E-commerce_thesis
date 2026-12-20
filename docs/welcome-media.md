@@ -1,6 +1,6 @@
-# Welcome page media
+# Welcome and login media
 
-The welcome gallery opens with an aerial view of Norton University. All media is served from `frontend/public/norton` without an external player or requests to the university website.
+The welcome and login pages share the campus gallery in `frontend/components/campus-gallery.tsx`. It opens with an aerial view of Norton University. Login places the gallery beside the accounts on wide screens and above them on phones in portrait. All media is served from `frontend/public/norton` without an external player or requests to the university website.
 
 ## Aerial view
 
