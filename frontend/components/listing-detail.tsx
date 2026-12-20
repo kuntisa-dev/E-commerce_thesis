@@ -284,7 +284,7 @@ export function ListingDetail({
                   (active ? (
                     <>
                       <div className="flex flex-wrap gap-1 items-center">
-                        <strong className="text-forest">
+                        <strong className="text-primary">
                           Request {active.status}
                         </strong>
                         <Button

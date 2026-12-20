@@ -181,7 +181,7 @@ export default function Welcome() {
             <HandHeart
               size={40}
               strokeWidth={1.7}
-              className="text-forest mb-5"
+              className="text-primary mb-5"
             />
             <h2>Community guidelines</h2>
             <p>

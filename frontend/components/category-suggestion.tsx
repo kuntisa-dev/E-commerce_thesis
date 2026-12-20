@@ -60,7 +60,7 @@ export function CategorySuggestion({
     setText(null);
   };
   return (
-    <div className="rounded-2xl bg-mint p-4 space-y-3">
+    <div className="rounded-2xl bg-tint p-4 space-y-3">
       <label className="field">
         Text to review
         <textarea

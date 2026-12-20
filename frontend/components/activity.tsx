@@ -384,7 +384,7 @@ function Thread({
           <h2 className="font-bold">{chat.other.name}</h2>
           <button
             onClick={() => openItem(chat.listing_id)}
-            className="flex items-center gap-1 text-sm text-forest hover:underline text-left w-full"
+            className="flex items-center gap-1 text-sm text-primary hover:underline text-left w-full"
           >
             <span className="truncate">{chat.title}</span>
             <ArrowUpRight size={14} />

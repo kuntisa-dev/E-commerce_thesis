@@ -483,6 +483,31 @@ test("editing a listing with a closed pickup room requires an explicit replaceme
   await expect(page.getByText("Meet at the east entrance.")).toBeVisible();
 });
 
+test("campus motion follows the device preference without disabling keyboard filters", async ({
+  page,
+}) => {
+  await fixtures(page, { listings: [book] });
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await page.goto("/home");
+  const banner = page.locator(".browse-heading");
+  await expect(banner).toContainText("Norton University");
+  const plane = banner.locator(".campus-plane");
+  await expect(plane).toBeVisible();
+  await expect(plane).not.toHaveCSS("animation-name", "none");
+  const types = page.getByRole("group", { name: "Listing type" });
+  const free = types.getByRole("button", { name: "Free" });
+  await free.press("Enter");
+  await expect(free).toHaveAttribute("aria-pressed", "true");
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await expect(plane).toHaveCSS("animation-name", "none");
+  await expect(page.getByRole("article")).toHaveCSS("animation-name", "none");
+  const all = types.getByRole("button", { name: "All items" });
+  await all.press("Space");
+  await expect(all).toHaveAttribute("aria-pressed", "true");
+  await expect(free).toHaveAttribute("aria-pressed", "false");
+  await expect(page.getByRole("article")).toContainText(book.title);
+});
+
 test("the poster's name, role and department appear above the product on desktop and mobile", async ({
   page,
 }) => {

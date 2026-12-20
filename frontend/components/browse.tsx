@@ -16,6 +16,9 @@ import {
   Armchair,
   Bike,
   Tag,
+  GraduationCap,
+  Gift,
+  Layers,
 } from "lucide-react";
 import Image from "next/image";
 import { useSearchParams } from "next/navigation";
@@ -26,7 +29,7 @@ import {
 } from "@/lib/browse-query";
 import { MajorPicker } from "./major-picker";
 import { PosterCard } from "./poster-card";
-import { motion } from "motion/react";
+import { CampusArt } from "./campus-art";
 import {
   type Listing,
   type Options,
@@ -37,6 +40,12 @@ import {
 } from "@/lib/api";
 import { Modal, State } from "./ui/shared";
 import { Button } from "./ui/button";
+
+const listingTypes = [
+  ["", "All items", Layers],
+  ["sale", "For sale", Tag],
+  ["donation", "Free", Gift],
+] as const;
 
 const categoryIcons = new Map<string, ReactNode>(
   Object.entries({
@@ -71,7 +80,7 @@ export function Photo({ src, title }: { src?: string; title: string }) {
       onError={() => setFailed(true)}
     />
   ) : (
-    <div className="grid place-items-center size-full bg-mint text-forest">
+    <div className="grid place-items-center size-full bg-tint text-primary">
       <ImageOff size={30} />
     </div>
   );
@@ -83,6 +92,7 @@ export function Save({ item }: { item: Listing }) {
       variant="ghost"
       size="icon"
       aria-pressed={item.saved}
+      data-just-saved={save.isSuccess && item.saved}
       aria-label={(item.saved ? "Unsave " : "Save ") + item.title}
       onClick={() => save.mutate()}
       disabled={save.isPending}
@@ -315,13 +325,23 @@ export function Browse({
     <>
       <div
         className={
-          "search-heading " + (scope === "browse" ? "browse-heading" : "")
+          "search-heading " +
+          (scope === "browse" ? "browse-heading campus-sky" : "")
         }
       >
         {scope === "browse" && (
-          <h1 className="page-title">
-            Campus <em>marketplace</em>
-          </h1>
+          <>
+            <CampusArt />
+            <div>
+              <p className="campus-label">
+                <GraduationCap size={20} aria-hidden="true" />
+                Norton University
+              </p>
+              <h1 className="page-title">
+                Campus <em>marketplace</em>
+              </h1>
+            </div>
+          </>
         )}
         <div className="search-input">
           <Search size={21} />
@@ -349,18 +369,15 @@ export function Browse({
         </div>
       </div>
       <div className="tools">
-        <div className="pills">
-          {[
-            ["", "All items"],
-            ["sale", "For sale"],
-            ["donation", "Free"],
-          ].map(([value, label]) => (
+        <div className="pills" role="group" aria-label="Listing type">
+          {listingTypes.map(([value, label, Icon]) => (
             <Button
               key={value}
-              variant={type === value ? "default" : "ghost"}
+              variant="ghost"
               aria-pressed={type === value}
               onClick={() => setType(value)}
             >
+              <Icon size={16} aria-hidden="true" />
               {label}
             </Button>
           ))}
@@ -434,13 +451,7 @@ export function Browse({
       )}
       {listings.data?.length ? (
         <>
-          <motion.section
-            className="listings"
-            aria-label="Listings"
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            transition={{ duration: 0.18 }}
-          >
+          <section className="listings" aria-label="Listings">
             {listings.data.map((item) => (
               <article key={item.id} className="listing-card">
                 <PosterCard person={item.owner} />
@@ -462,7 +473,9 @@ export function Browse({
                 </div>
                 <div className="card-desc">
                   <div className="flex flex-wrap justify-between gap-x-2 gap-y-1 items-center">
-                    <strong className="price">{price(item)}</strong>
+                    <strong className="price" data-type={item.type}>
+                      {price(item)}
+                    </strong>
                     <span className="text-xs text-muted font-semibold">
                       {item.condition}
                     </span>
@@ -487,7 +500,7 @@ export function Browse({
                 </div>
               </article>
             ))}
-          </motion.section>
+          </section>
           {listings.hasNextPage && (
             <div className="mt-8 text-center">
               <Button

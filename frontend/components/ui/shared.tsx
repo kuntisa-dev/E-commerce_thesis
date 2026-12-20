@@ -35,14 +35,12 @@ export function Brand({ home }: { home?: () => void }) {
           d="M4 17a5 5 0 0 1 5-5h28a5 5 0 0 1 5 5l2 23c.3 4-2 7-7 7H9c-5 0-7.3-3-7-7z"
           fill="currentColor"
         />
-        <path
-          d="M13 26c2 12 18 12 20 0"
-          stroke="#ffcf59"
-          strokeWidth="3.6"
-          strokeLinecap="round"
-        />
+        <path d="M10 22q7 0 12 4v13q-5-4-12-4z" fill="white" />
+        <path d="M36 22q-7 0-12 4v13q5-4 12-4z" fill="#ffce53" />
       </svg>
-      Phsar Norton
+      <span>
+        Phsar <span>Norton</span>
+      </span>
     </Link>
   );
 }

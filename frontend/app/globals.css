@@ -1,13 +1,20 @@
 @import "tailwindcss";
+@font-face {
+  font-family: "Kantumruy Pro";
+  src: url("/fonts/kantumruy-pro/khmer.woff2") format("woff2");
+  font-weight: 100 700;
+  font-display: swap;
+  unicode-range: U+1780-17FF, U+19E0-19FF;
+}
 @theme {
-  --color-ink: #122e23;
-  --color-forest: #116342;
-  --color-muted: #53635b;
-  --color-mint: #e6f2e8;
-  --color-paper: #fdfbf4;
-  --color-line: #d5ded5;
-  --color-gold: #f6b530;
-  --font-sans: "DM Sans Variable", Arial, sans-serif;
+  --color-ink: #122345;
+  --color-primary: #194fbd;
+  --color-muted: #50617b;
+  --color-tint: #eaf1ff;
+  --color-paper: #fbfcff;
+  --color-line: #d7e0ef;
+  --color-gold: #ffce53;
+  --font-sans: "DM Sans Variable", "Kantumruy Pro", Arial, sans-serif;
 }
 :root {
   color-scheme: light;
@@ -44,7 +51,7 @@ button:disabled {
   cursor: not-allowed;
 }
 :focus-visible {
-  outline: 3px solid #288264;
+  outline: 3px solid #2760ce;
   outline-offset: 4px;
 }
 .skip {
@@ -68,7 +75,8 @@ svg {
 .top {
   position: relative;
   z-index: 2;
-  border-bottom: 1px solid #213d271a;
+  background: white;
+  border-bottom: 1px solid var(--color-line);
 }
 .top-in,
 .landing-nav,
@@ -91,11 +99,15 @@ svg {
   font-weight: 860;
   gap: 10px;
   white-space: nowrap;
-  color: #124c35;
+  color: var(--color-ink);
 }
 .brand svg {
+  color: var(--color-primary);
   width: 37px;
   height: auto;
+}
+.brand span span {
+  color: var(--color-primary);
 }
 .landing-nav {
   gap: clamp(24px, 3.1vw, 56px);
@@ -111,7 +123,7 @@ svg {
 .landing-nav a:hover,
 .text-link:hover,
 summary:hover {
-  color: var(--color-forest);
+  color: var(--color-primary);
   text-decoration: underline;
   text-underline-offset: 5px;
 }
@@ -137,8 +149,8 @@ summary:hover {
   letter-spacing: 0.085em;
   text-transform: uppercase;
   font-weight: 800;
-  color: #15563a;
-  background: #e6efdf;
+  color: var(--color-primary);
+  background: var(--color-tint);
   padding: 7px 14px;
   border-radius: 100px;
 }
@@ -148,13 +160,13 @@ summary:hover {
   letter-spacing: -0.062em;
   font-weight: 795;
   margin: 24px 0 33px;
-  color: #142f22;
+  color: var(--color-ink);
 }
 .hero h1 em {
   font-family: "Fraunces Variable", Georgia, serif;
   font-weight: 620;
   letter-spacing: -0.061em;
-  color: var(--color-forest);
+  color: var(--color-primary);
   position: relative;
   font-size: 1.034em;
 }
@@ -170,7 +182,7 @@ summary:hover {
 }
 .hero-copy > p {
   max-width: 465px;
-  color: #46534c;
+  color: var(--color-muted);
   font-size: clamp(17px, 1.38vw, 20px);
   line-height: 1.62;
   letter-spacing: -0.012em;
@@ -195,11 +207,60 @@ summary:hover {
   mix-blend-mode: multiply;
   margin-left: 0;
 }
+.campus-sky {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  color: white;
+  background:
+    radial-gradient(
+      ellipse 54% 120% at 89% 105%,
+      #fff1ba,
+      #8cd5ff 43%,
+      transparent 86%
+    ),
+    linear-gradient(109deg, #102b72, #174fbd 44%, #4189e6 84%, #7ab9ff);
+}
+.campus-scene {
+  position: absolute;
+  bottom: 0;
+  right: 0;
+  z-index: -1;
+  pointer-events: none;
+  width: min(60%, 628px);
+  aspect-ratio: 750 / 260;
+  background: url("/norton-campus.svg") center / contain no-repeat;
+}
+.campus-flight {
+  position: absolute;
+  width: 30%;
+  top: 4%;
+  left: -5%;
+  overflow: visible;
+  color: #fff9;
+}
+.campus-plane {
+  offset-distance: 100%;
+  offset-anchor: 0 0;
+  transform-box: view-box;
+}
+.campus-label {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  font-size: 13px;
+  font-weight: 750;
+  text-transform: uppercase;
+  letter-spacing: 0.145em;
+}
+.campus-label svg {
+  color: var(--color-gold);
+}
 .how {
   text-align: center;
-  background: #f1f5e9;
+  background: #edf4ff;
   padding: 58px 0 70px;
-  border-block: 1px solid #e1e8d9;
+  border-block: 1px solid #dde8fb;
 }
 .welcome h2,
 .page-title {
@@ -234,15 +295,15 @@ summary:hover {
   width: 76px;
   height: 76px;
   position: relative;
-  background: #c8e5c6;
+  background: #ccdefe;
   border-radius: 48% 52% 46% 54%;
-  color: #164e35;
+  color: #173b78;
 }
 .step-icon > span {
   position: absolute;
   top: -3px;
   right: -5px;
-  border: 3px solid #f1f5e9;
+  border: 3px solid #edf4ff;
   display: grid;
   place-items: center;
   width: 29px;
@@ -250,21 +311,21 @@ summary:hover {
   border-radius: 50%;
   font-weight: 750;
   font-size: 13px;
-  background: #184b35;
+  background: #173b78;
   color: white;
 }
 .how li:nth-child(2) .step-icon {
   background: #ffdf8c;
 }
 .how li:nth-child(3) .step-icon {
-  background: #fac7ad;
+  background: #e1d9ff;
 }
 .trail {
   width: 35%;
   position: absolute;
   top: 16px;
   right: -17.5%;
-  stroke: #789683;
+  stroke: #7794bf;
   stroke-width: 2.2;
   stroke-linecap: round;
   stroke-linejoin: round;
@@ -326,7 +387,7 @@ details[open] summary svg {
 }
 .scrim {
   inset: 0;
-  background: #081e17a3;
+  background: #09193399;
   backdrop-filter: blur(3px);
 }
 .modal {
@@ -335,12 +396,12 @@ details[open] summary svg {
   transform: translate(-50%, -50%);
   width: min(92vw, 460px);
   max-height: 90dvh;
-  background: #fffefa;
+  background: #fff;
   overflow: auto;
   overscroll-behavior: contain;
   border-radius: 24px;
   padding: 26px 28px 30px;
-  box-shadow: 0 20px 85px #00170c1a;
+  box-shadow: 0 20px 85px #04123035;
 }
 .modal.wide {
   width: min(94vw, 760px);
@@ -361,7 +422,7 @@ details[open] summary svg {
   padding: 10px 16px;
 }
 .role-option:hover {
-  background: var(--color-mint);
+  background: var(--color-tint);
 }
 .avatar {
   display: inline-grid;
@@ -369,8 +430,8 @@ details[open] summary svg {
   border-radius: 50%;
   width: 38px;
   height: 38px;
-  background: var(--color-mint);
-  color: var(--color-forest);
+  background: var(--color-tint);
+  color: var(--color-primary);
   font-size: 14px;
   font-weight: 800;
   flex-shrink: 0;
@@ -448,7 +509,7 @@ details[open] summary svg {
     width: 100%;
     left: 0;
     gap: 0;
-    box-shadow: 0 15px 25px #12362010;
+    box-shadow: 0 15px 25px #12264d15;
     border-bottom: 1px solid var(--color-line);
     font-size: 16px;
   }
@@ -558,7 +619,7 @@ details[open] summary svg {
   *,
   *::before,
   *::after {
-    animation-duration: 0.01ms !important;
+    animation: none !important;
     transition: none !important;
   }
 }
@@ -566,14 +627,14 @@ details[open] summary svg {
 .page-title em {
   font-family: "Fraunces Variable", serif;
   font-weight: 600;
-  color: var(--color-forest);
+  color: var(--color-primary);
 }
 .login .page-title {
   font-size: clamp(28px, 2.8vw, 40px);
 }
 .login {
   display: grid;
-  grid-template-columns: minmax(340px, 450px) 1fr;
+  grid-template-columns: min(48%, 450px) 1fr;
   align-items: center;
   gap: 6%;
   min-height: calc(100dvh - 87px);
@@ -585,24 +646,149 @@ details[open] summary svg {
   line-height: 1.6;
   text-wrap: pretty;
 }
-.login .campus {
-  width: 100%;
+.login-campus {
+  display: grid;
+  grid-template-rows: 1fr;
+  align-items: center;
+  border-radius: 32px;
+  padding-bottom: 40%;
+  min-height: clamp(350px, 40vw, 490px);
+  background:
+    radial-gradient(
+      ellipse 80% 45% at 75% 91%,
+      #ffefa9,
+      #88ceff 60%,
+      transparent
+    ),
+    linear-gradient(155deg, #102b72, #1955bd 38%, #7ab9ff 85%);
+}
+.login-campus .campus-scene {
+  width: 122%;
+  right: -1%;
+}
+.login-campus .campus-flight {
+  width: 24%;
+  left: 19%;
+  top: -12%;
+}
+.login-campus .campus-label {
+  justify-content: center;
+  color: #ffe095;
+  margin-top: 8px;
+  font-size: clamp(12px, 1.25vw, 15px);
+  letter-spacing: 0.24em;
+}
+.university-kh {
+  font-size: clamp(26px, 2.9vw, 42px);
+  font-weight: 650;
+  line-height: 1.7;
 }
 .role-option:nth-child(2) .avatar {
-  background: #ffdf8c;
+  background: #fff0c9;
+  color: #764609;
 }
 .role-option:nth-child(3) .avatar {
-  background: #fac7ad;
+  background: #eee9ff;
+  color: #624097;
 }
 .role-option:nth-child(4) .avatar {
   background: #e5e8f3;
+  color: var(--color-ink);
 }
 @media (max-width: 767px) {
   .login {
     display: block;
     max-width: 440px;
   }
-  .login .campus {
-    margin-top: 32px;
+  .login-campus {
+    margin-top: 26px;
+    min-height: max(280px, min(75vw, 330px));
+    border-radius: 22px;
+    padding-bottom: 46%;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .campus-plane {
+    animation: campus-flight 1.45s cubic-bezier(0.4, 0, 0.15, 1) both;
+  }
+  .campus-trail {
+    stroke-dasharray: 1;
+    animation: draw-route 1.45s cubic-bezier(0.4, 0, 0.15, 1) both;
+  }
+  .hero h1 svg {
+    animation: underline 0.6s 0.22s ease-out both;
+  }
+  .campus,
+  .role-option {
+    animation: arrive 0.4s ease-out backwards;
+  }
+  .role-option:nth-child(2) {
+    animation-delay: 50ms;
+  }
+  .role-option:nth-child(3) {
+    animation-delay: 100ms;
+  }
+  .role-option:nth-child(4) {
+    animation-delay: 150ms;
+  }
+  .role-option > svg,
+  .hero-actions a svg,
+  .signin svg,
+  summary svg {
+    transition: transform 0.2s ease-out;
+  }
+  .role-option:is(:hover, :focus-visible) > svg,
+  .hero-actions a:first-child:is(:hover, :focus-visible) svg {
+    transform: translateX(4px);
+  }
+  .signin:is(:hover, :focus-visible) svg {
+    transform: translate(2px, -2px);
+  }
+  .scrim {
+    animation: fade-in 0.14s ease-out;
+  }
+  .modal {
+    animation: arrive 0.2s ease-out;
+  }
+}
+
+@keyframes campus-flight {
+  from {
+    offset-distance: 0%;
+    opacity: 0;
+  }
+  12% {
+    opacity: 1;
+  }
+  to {
+    offset-distance: 100%;
+  }
+}
+@keyframes draw-route {
+  from {
+    stroke-dashoffset: 1;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+@keyframes underline {
+  from {
+    clip-path: inset(0 100% 0 0);
+  }
+  to {
+    clip-path: inset(0);
+  }
+}
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes arrive {
+  from {
+    opacity: 0;
+    translate: 0 9px;
   }
 }

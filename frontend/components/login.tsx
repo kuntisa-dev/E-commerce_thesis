@@ -7,8 +7,8 @@ import {
   School,
   ShieldCheck,
 } from "lucide-react";
-import Image from "next/image";
 import Link from "next/link";
+import { CampusArt } from "./campus-art";
 import { errorText, type Session } from "@/lib/api";
 import { Brand, State } from "./ui/shared";
 import { Button } from "./ui/button";
@@ -96,14 +96,15 @@ export default function Login({
             </>
           )}
         </div>
-        <Image
-          className="campus"
-          src="/campus.webp"
-          alt=""
-          width={1536}
-          height={1024}
-          sizes="(max-width: 767px) 95vw, 48vw"
-        />
+        <div className="login-campus campus-sky">
+          <div className="text-center">
+            <p className="university-kh" lang="km">
+              សាកលវិទ្យាល័យន័រតុន
+            </p>
+            <p className="campus-label">Norton University</p>
+          </div>
+          <CampusArt />
+        </div>
       </main>
     </>
   );

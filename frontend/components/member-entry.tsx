@@ -6,7 +6,6 @@ import {
   useQuery,
   useQueryClient,
 } from "@tanstack/react-query";
-import { MotionConfig } from "motion/react";
 import { Toaster } from "sonner";
 import dynamic from "next/dynamic";
 import { useRouter } from "next/navigation";
@@ -115,10 +114,8 @@ export default function MemberEntry(props: EntryProps) {
   );
   return (
     <QueryClientProvider client={client}>
-      <MotionConfig reducedMotion="user">
-        <App {...props} />
-        <Toaster position="bottom-center" richColors />
-      </MotionConfig>
+      <App {...props} />
+      <Toaster position="bottom-center" richColors />
     </QueryClientProvider>
   );
 }
