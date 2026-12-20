@@ -8,6 +8,7 @@ use App\Models\ListingImage;
 use App\Models\User;
 use App\Services\CoverPreview;
 use App\Services\MajorDirectory;
+use App\Services\StudyArea;
 use App\Support\ResultPage;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -20,7 +21,7 @@ use Throwable;
 
 class ListingController
 {
-    public function options(MajorDirectory $directory): array
+    public function options(Request $request, MajorDirectory $directory): array
     {
         Gate::authorize('listings.view');
         Gate::authorize('profiles.view');
@@ -37,6 +38,8 @@ class ListingController
             'majors' => $majors,
             'major_directory' => $directory->choices($majors),
             'study_areas' => config('study_areas'),
+            'profile_area' => StudyArea::profile($request->user()),
+            'area_limit' => StudyArea::LIMIT,
             'study_years' => $studies->pluck('study_year')->filter()->unique()->sort()->values(),
             'categories' => $categories->keys()->map(fn ($name) => (string) $name),
             'category_ids' => (object) $categories->all(),
@@ -61,7 +64,7 @@ class ListingController
             'scope' => 'nullable|in:mine,saved',
             'major' => 'nullable|string|max:255',
             'study_year' => 'nullable|integer|min:1|max:32767',
-            'sort' => 'nullable|in:newest,price_asc,price_desc,category,poster,study_year,major',
+            'sort' => 'nullable|in:newest,for_you,price_asc,price_desc,category,poster,study_year,major',
         ]);
         $member = $request->user();
         // Reuse the active owner for search, study filters and sorting. Only hydrate this page.
@@ -78,7 +81,10 @@ class ListingController
             }
         }
 
-        foreach (['category', 'study_area', 'type', 'condition', 'location'] as $field) {
+        if (isset($filters['study_area'])) {
+            $query->whereJsonContains('study_areas', $filters['study_area']);
+        }
+        foreach (['category', 'type', 'condition', 'location'] as $field) {
             if (isset($filters[$field])) {
                 $query->where($field, $filters[$field]);
             }
@@ -114,7 +120,20 @@ class ListingController
             $query->where(fn ($prices) => $prices->where('price', '<=', $filters['max_price'])->orWhereNull('price'));
         }
         $sort = $filters['sort'] ?? 'newest';
-        if (in_array($sort, ['price_asc', 'price_desc'], true)) {
+        if ($sort === 'for_you' && ! isset($filters['scope'])) {
+            $query->where('owner_id', '!=', $member->id)->where('status', 'available');
+            if ($area = StudyArea::profile($member)) {
+                // Rank the entire filtered result before paging. Avoid multiplying rows for multi-area items.
+                if (DB::getDriverName() === 'pgsql') {
+                    $query->orderByRaw('(listings.study_areas @> ?::jsonb) DESC', [json_encode([$area])]);
+                } else {
+                    $query->orderByRaw('EXISTS (SELECT 1 FROM json_each(listings.study_areas) WHERE value = ?) DESC', [$area]);
+                }
+                if ($member->role === 'student' && $member->study_year) {
+                    $query->orderByRaw('CASE WHEN target_year = ? THEN 0 WHEN target_year IS NULL THEN 1 ELSE 2 END', [$member->study_year]);
+                }
+            }
+        } elseif (in_array($sort, ['price_asc', 'price_desc'], true)) {
             $query->orderBy(DB::raw('COALESCE(price, 0)'), $sort === 'price_asc' ? 'asc' : 'desc');
         } elseif ($sort === 'category') {
             $query->orderByRaw('LOWER(category)');
@@ -172,7 +191,7 @@ class ListingController
             'title' => 'required|string|max:120',
             'description' => 'required|string|max:4000',
             'category' => 'required|string|exists:categories,name',
-            'study_area' => ['nullable', 'string', Rule::in(array_keys(config('study_areas')))],
+            'target_year' => 'nullable|integer|between:1,8',
             'location' => 'required|string|exists:pickup_locations,name',
             'condition' => 'required|in:New,Like new,Good,Fair',
             'type' => ['required', Rule::in($editing ? [$listing->type] : ['sale', 'donation'])],
@@ -183,10 +202,22 @@ class ListingController
             'instructions' => 'exclude_unless:type,donation|required|string|max:2000',
         ];
         $attributes = Validator::make($request->all() + $listing->only(array_keys($rules)), $rules)->validate();
+        $validAreas = Rule::in(array_keys(config('study_areas')));
         $request->validate([
+            'study_area' => ['nullable', 'string', $validAreas],
+            'study_areas' => ['nullable', 'array', 'list', 'max:'.StudyArea::LIMIT],
+            'study_areas.*' => ['required', 'string', 'distinct', $validAreas],
             'photos' => 'sometimes|array|min:1|max:5',
             'photos.*' => 'bail|required|image|mimes:jpg,jpeg,png,webp|max:5120|dimensions:min_width=1,min_height=1',
         ]);
+
+        if ($request->has(['study_area', 'study_areas']) && $request->input('study_area') !== $request->input('study_areas.0')) {
+            throw ValidationException::withMessages(['study_areas' => 'Send one set of study areas.']);
+        }
+        $areas = $request->input('study_areas') ?? ($request->filled('study_area') ? [$request->input('study_area')] : []);
+        if (count($areas) > 1 && in_array('General', $areas, true)) {
+            throw ValidationException::withMessages(['study_areas' => 'Choose General alone or select specific areas.']);
+        }
 
         $paths = [];
         $preview = null;
@@ -198,7 +229,7 @@ class ListingController
                 }
             }
 
-            [$saved, $oldPaths] = DB::transaction(function () use ($listing, $editing, $attributes, $paths, $preview, $request) {
+            [$saved, $oldPaths] = DB::transaction(function () use ($listing, $editing, $attributes, $paths, $preview, $request, $areas) {
                 $current = $editing ? Listing::lockForUpdate()->findOrFail($listing->id) : $listing;
                 abort_if($current->isClosed() || $current->moderation_status !== 'visible', 422, 'This listing is closed.');
 
@@ -215,8 +246,9 @@ class ListingController
 
                 // A partial update must preserve concurrent edits to other fields.
                 $current->fill($editing ? array_intersect_key($attributes, $request->all()) : $attributes);
-                if ($request->has('study_area')) {
-                    $current->study_area_manual = isset($attributes['study_area']);
+                if ($request->hasAny(['study_areas', 'study_area'])) {
+                    $current->study_area_manual = (bool) $areas;
+                    $current->study_areas = $areas;
                 }
                 if ($editing && $current->isDonation()) {
                     $current->reconcileStock();

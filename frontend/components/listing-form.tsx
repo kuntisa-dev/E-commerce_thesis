@@ -15,20 +15,7 @@ import { Button } from "./ui/button";
 import { Modal, State } from "./ui/shared";
 import { conditions, Photo, Select } from "./browse";
 
-// Preview the same ordered title keywords the API applies at save time.
-function automaticArea(title: string, areas: Record<string, string[]>) {
-  const words =
-    " " + title.toLowerCase().replace(/[^\p{L}\p{M}\p{N}]+/gu, " ") + " ";
-  return (
-    Object.entries(areas).find(([, keywords]) =>
-      keywords.some((word) =>
-        words.includes(
-          /\p{Script=Khmer}/u.test(word) ? word : " " + word + " ",
-        ),
-      ),
-    )?.[0] ?? "General"
-  );
-}
+import { AreaSelection } from "./study-areas";
 
 export function ListingForm({
   listing,
@@ -42,6 +29,7 @@ export function ListingForm({
   published: () => void;
 }) {
   const [title, setTitle] = useState(listing?.title ?? "");
+  const [description, setDescription] = useState(listing?.description ?? "");
   const [room, setRoom] = useState(listing?.location ?? "");
   const [category, setCategory] = useState(listing?.category ?? "");
   const [type, setType] = useState(listing?.type || "sale");
@@ -205,20 +193,6 @@ export function ListingForm({
               initial={listing?.condition}
             />
           </div>
-          {options.data.study_areas && (
-            <Select
-              label="Study area"
-              name="study_area"
-              empty={
-                title.trim()
-                  ? "Automatic · " +
-                    automaticArea(title, options.data.study_areas)
-                  : "Automatic · based on title"
-              }
-              options={Object.keys(options.data.study_areas)}
-              initial={listing?.study_area_manual ? listing.study_area : ""}
-            />
-          )}
           <label className="field">
             Description
             <textarea
@@ -227,9 +201,35 @@ export function ListingForm({
               rows={3}
               required
               maxLength={4000}
-              defaultValue={listing?.description}
+              value={description}
+              onChange={(e) => setDescription(e.target.value)}
             />
           </label>
+          {options.data.study_areas && (
+            <>
+              <AreaSelection
+                title={title}
+                description={description}
+                category={category}
+                options={options.data}
+                listing={listing}
+              />
+              <label className="field">
+                Course year (optional)
+                <select
+                  name="target_year"
+                  defaultValue={listing?.target_year ?? ""}
+                >
+                  <option value="">Any year</option>
+                  {[1, 2, 3, 4, 5, 6, 7, 8].map((year) => (
+                    <option value={year} key={year}>
+                      Year {year}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            </>
+          )}
           <div className="grid sm:grid-cols-2 gap-4">
             {type === "sale" ? (
               <div className="grid grid-cols-[1fr_100px] gap-2">

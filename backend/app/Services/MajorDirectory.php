@@ -28,6 +28,19 @@ final class MajorDirectory
         return isset($this->names[$term]) ? $this->terms[$this->names[$term]] : [$term];
     }
 
+    public function area(?string $program): ?string
+    {
+        $term = mb_strtolower(trim($program ?? ''));
+        $name = mb_strtolower($this->names[$term] ?? $term);
+        foreach (array_keys(config('study_areas')) as $area) {
+            if ($area !== 'General' && in_array($name, array_map('mb_strtolower', [$area, ...(config('area_majors')[$area] ?? [])]), true)) {
+                return $area;
+            }
+        }
+
+        return null;
+    }
+
     public function choices(Collection $visibleMajors): Collection
     {
         $available = [];

@@ -635,6 +635,20 @@
   padding: 2px 6px;
   background: #ecf3fc;
 }
+.listing-areas {
+  display: flex;
+  gap: 4px;
+  flex-wrap: wrap;
+  flex-basis: 100%;
+}
+.listing-areas:empty {
+  display: none;
+}
+.listing-areas .card-area {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+}
 .card-meta span + .card-area::before {
   content: none;
 }
@@ -959,5 +973,143 @@
   .categories .area-art + span {
     font-size: 11px;
     letter-spacing: -0.05em;
+  }
+}
+
+.recommendation-note {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 16px 20px;
+  margin-top: 14px;
+  border: 1px solid #cbdbf8;
+  border-radius: 16px;
+  background: linear-gradient(108deg, #e7efff, #f2f7ff 70%, #fff8e8);
+}
+.recommendation-icon {
+  display: grid;
+  flex: none;
+  width: 44px;
+  height: 44px;
+  border-radius: 14px;
+  place-items: center;
+  color: #ffdc78;
+  background: #163f96;
+}
+.recommendation-note h2 {
+  font-size: 18px;
+  font-weight: 740;
+  letter-spacing: -0.02em;
+}
+.recommendation-note p,
+.area-picker p {
+  font-size: 14px;
+  color: var(--color-muted);
+}
+.card-area[data-match="true"] {
+  color: #0c5e48;
+  background: #dbf7eb;
+}
+.area-picker {
+  min-width: 0;
+  border-radius: 12px;
+  padding: 0 13px 8px;
+  border: 1px solid #b9c8e0;
+}
+.area-picker legend {
+  padding-inline: 4px;
+  margin-inline-start: -4px;
+  font-size: 14px;
+  font-weight: 680;
+}
+.area-preview,
+.area-preview div,
+.area-picker button,
+.area-choices label {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.area-preview {
+  justify-content: space-between;
+}
+.area-preview div {
+  flex-wrap: wrap;
+  font-size: 13px;
+  color: var(--color-muted);
+  padding-block: 6px;
+}
+.area-picker button {
+  font-size: 14px;
+  font-weight: 680;
+  color: var(--color-primary);
+  flex-shrink: 0;
+  min-height: 44px;
+}
+.area-picker button:hover {
+  text-decoration: underline;
+}
+.area-picker button[aria-expanded="true"] svg {
+  transform: rotate(180deg);
+}
+.area-choices {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 155px), 1fr));
+  gap: 6px;
+  margin-block: 10px;
+}
+.area-choices label {
+  min-height: 44px;
+  border: 1px solid var(--color-line);
+  padding: 6px 8px;
+  border-radius: 10px;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.area-choices label:has(:checked) {
+  color: var(--color-primary);
+  border-color: currentColor;
+  background: var(--color-tint);
+}
+.area-choices label:has(:disabled) {
+  color: var(--color-muted);
+  cursor: default;
+}
+.area-choices input {
+  accent-color: var(--color-primary);
+  width: 16px;
+  height: 16px;
+  flex: none;
+}
+@media (max-width: 560px) {
+  .category-mode {
+    gap: 0;
+  }
+  .category-mode button {
+    padding: 7px 0;
+    gap: 4px;
+    flex-direction: column;
+    min-height: 58px;
+    font-size: clamp(12px, 3.3vw, 14px);
+    white-space: nowrap;
+    flex: 1 1 auto;
+  }
+  .recommendation-note {
+    padding: 12px;
+    gap: 10px;
+  }
+  .recommendation-note h2 {
+    font-size: 16px;
+  }
+  .recommendation-note p {
+    font-size: 13px;
+  }
+  .area-choices {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .area-choices label {
+    font-size: 13px;
+    overflow-wrap: anywhere;
   }
 }

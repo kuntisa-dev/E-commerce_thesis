@@ -14,13 +14,19 @@ class Listing extends Model
 {
     protected $guarded = ['id'];
 
-    protected $casts = ['price' => 'float', 'study_area_manual' => 'boolean'];
+    protected $casts = ['price' => 'float', 'study_area_manual' => 'boolean', 'study_areas' => 'array', 'target_year' => 'integer'];
 
     protected static function booted(): void
     {
         static::saving(function (Listing $listing) {
-            if (! $listing->study_area_manual && $listing->isDirty(['title', 'study_area', 'study_area_manual'])) {
-                $listing->study_area = StudyArea::forTitle($listing->title);
+            if (! $listing->study_area_manual && $listing->isDirty(['title', 'description', 'category', 'study_areas', 'study_area_manual'])) {
+                $listing->study_areas = StudyArea::suggest(
+                    $listing->title, $listing->description ?? '', $listing->category,
+                    $listing->category === 'Books' ? StudyArea::profile($listing->owner) : null,
+                );
+            }
+            if ($listing->isDirty('study_areas')) {
+                $listing->study_area = $listing->study_areas[0];
             }
         });
     }

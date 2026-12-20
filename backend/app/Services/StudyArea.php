@@ -2,21 +2,42 @@
 
 namespace App\Services;
 
+use App\Models\User;
+
 final class StudyArea
 {
-    // Match words or phrases in English, and substrings in unspaced Khmer titles.
+    public const LIMIT = 3;
+
     public static function forTitle(string $title): string
     {
-        $words = ' '.preg_replace('/[^\p{L}\p{M}\p{N}]+/u', ' ', mb_strtolower($title)).' ';
-        foreach (config('study_areas') as $area => $keywords) {
-            foreach ($keywords as $keyword) {
-                $needle = preg_match('/\p{Khmer}/u', $keyword) ? $keyword : " $keyword ";
-                if (str_contains($words, $needle)) {
-                    return $area;
+        return self::suggest($title, '', '', null)[0];
+    }
+
+    public static function profile(User $member): ?string
+    {
+        $program = $member->role === 'student' ? $member->major : $member->department;
+
+        return app(MajorDirectory::class)->area($program);
+    }
+
+    /** @return list<string> Title matches first, then supporting detail, then a narrow fallback for course material. */
+    public static function suggest(string $title, string $description, string $category, ?string $profile): array
+    {
+        $matches = [];
+        foreach ([$title, $description] as $text) {
+            $words = ' '.preg_replace('/[^\p{L}\p{M}\p{N}]+/u', ' ', mb_strtolower($text)).' ';
+            foreach (config('study_areas') as $area => $keywords) {
+                foreach ($keywords as $keyword) {
+                    $needle = preg_match('/\p{Khmer}/u', $keyword) ? $keyword : " $keyword ";
+                    if (str_contains($words, $needle)) {
+                        $matches[$area] = true;
+                        break;
+                    }
                 }
             }
         }
 
-        return 'General';
+        return $matches ? array_slice(array_keys($matches), 0, self::LIMIT)
+            : [$category === 'Books' && $profile ? $profile : 'General'];
     }
 }

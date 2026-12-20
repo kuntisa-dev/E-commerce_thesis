@@ -204,7 +204,7 @@ export default function Market({
         ) : page === "requests" ? (
           <Requests user={user} openItem={select} />
         ) : (
-          <Browse key={page} scope={page} openItem={select} />
+          <Browse user={user} key={page} scope={page} openItem={select} />
         )}
       </main>
       {editing !== undefined ? (

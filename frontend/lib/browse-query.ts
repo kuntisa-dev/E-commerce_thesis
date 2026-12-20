@@ -1,5 +1,6 @@
 export const sortLabels = {
   newest: "Newest first",
+  for_you: "Best match",
   category: "Category A–Z",
   poster: "Poster A–Z",
   study_year: "Study year",

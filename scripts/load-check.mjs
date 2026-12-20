@@ -73,6 +73,25 @@ function workload(student, index) {
     ["next", "listings?page=2", page],
     ["major", "listings?sort=major", page],
     [
+      "for-you",
+      "listings?sort=for_you",
+      (r) =>
+        assert.ok(
+          page(r).every(
+            (item) =>
+              item.owner.id !== student.id && item.status === "available",
+          ),
+        ),
+    ],
+    [
+      "study-area",
+      "listings?study_area=Architecture",
+      (r) =>
+        assert.ok(
+          page(r).every((item) => item.study_areas.includes("Architecture")),
+        ),
+    ],
+    [
       "search",
       "listings?q=CS",
       (r) => {

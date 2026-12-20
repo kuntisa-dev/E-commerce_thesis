@@ -15,6 +15,8 @@ import {
   Palette,
   Pill,
   Scale,
+  Sparkles,
+  Store,
   Zap,
   type LucideIcon,
 } from "lucide-react";
@@ -57,7 +59,21 @@ function AreaIcon({ name }: { name: string }) {
   );
 }
 
+export type DiscoveryMode = "for_you" | "all" | "areas" | "types";
+
+const modes = [
+  ["for_you", "For You", Sparkles],
+  ["all", "All items", Store],
+  ["areas", "Study areas", GraduationCap],
+  ["types", "Item types", Package],
+] as const;
+
 export function Categories({
+  mode,
+  switchMode,
+  marketplace,
+  profileArea,
+  year,
   names,
   selected,
   choose,
@@ -65,6 +81,11 @@ export function Categories({
   area,
   chooseArea,
 }: {
+  mode: DiscoveryMode;
+  switchMode: (mode: DiscoveryMode) => void;
+  marketplace: boolean;
+  profileArea?: string | null;
+  year?: number | null;
   names: string[];
   selected: string;
   choose: (category: string) => void;
@@ -73,8 +94,7 @@ export function Categories({
   chooseArea: (area: string) => void;
 }) {
   const [expanded, setExpanded] = useState(false);
-  const [bySubject, setBySubject] = useState(!!area || !selected);
-  const studies = !!areas.length && bySubject;
+  const studies = !!areas.length && mode === "areas";
   const choices = studies ? areas : names;
   const current = studies ? area : selected;
   const label = studies ? "study areas" : "categories";
@@ -118,45 +138,66 @@ export function Categories({
     <>
       {areas.length > 0 && (
         <div className="category-mode" role="group" aria-label="Browse by">
-          <button
-            type="button"
-            aria-pressed={studies}
-            onClick={() => setBySubject(true)}
-          >
-            <GraduationCap size={19} aria-hidden="true" />
-            Study areas
-          </button>
-          <button
-            type="button"
-            aria-pressed={!studies}
-            onClick={() => setBySubject(false)}
-          >
-            <Package size={18} aria-hidden="true" />
-            Item types
-          </button>
+          {modes.map(
+            ([key, text, Icon]) =>
+              (marketplace || key === "areas" || key === "types") && (
+                <button
+                  key={key}
+                  type="button"
+                  aria-pressed={mode === key}
+                  onClick={() => switchMode(key)}
+                >
+                  <Icon size={19} aria-hidden="true" />
+                  {text}
+                </button>
+              ),
+          )}
         </div>
       )}
-      <div
-        className="categories"
-        role="group"
-        aria-label={studies ? "Browse by study area" : "Browse by category"}
-      >
-        {tile("")}
-        {shortcuts.map(tile)}
-        {overflow && (
-          <button
-            type="button"
-            aria-label={"More " + label}
-            aria-haspopup="dialog"
-            aria-expanded={expanded}
-            data-selected={!!current && !shortcuts.includes(current)}
-            onClick={() => setExpanded(true)}
-          >
-            <Ellipsis size={32} aria-hidden="true" />
-            More
-          </button>
-        )}
-      </div>
+      {mode === "for_you" && (
+        <section className="recommendation-note" aria-label="Recommendations">
+          <span className="recommendation-icon">
+            <Sparkles size={22} aria-hidden="true" />
+          </span>
+          <div>
+            <h2>
+              {profileArea
+                ? [profileArea, year && "Year " + year]
+                    .filter(Boolean)
+                    .join(" · ")
+                : "Around campus"}
+            </h2>
+            <p>
+              {profileArea
+                ? "Matching items first, followed by other available listings."
+                : "Latest available items from other campus members."}
+            </p>
+          </div>
+        </section>
+      )}
+      {(mode === "areas" || mode === "types") && (
+        <div
+          className="categories"
+          role="group"
+          aria-label={studies ? "Browse by study area" : "Browse by category"}
+        >
+          {tile("")}
+          {shortcuts.map(tile)}
+          {overflow && (
+            <button
+              type="button"
+              aria-label={"More " + label}
+              aria-haspopup="dialog"
+              aria-expanded={expanded}
+              data-selected={!!current && !shortcuts.includes(current)}
+              onClick={() => setExpanded(true)}
+            >
+              <Ellipsis size={32} aria-hidden="true" />
+              More
+            </button>
+          )}
+        </div>
+      )}
       {expanded && (
         <Modal title={"All " + label} close={() => setExpanded(false)}>
           <div className="categories">

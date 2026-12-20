@@ -180,8 +180,13 @@ test("sale edits persist and a sold listing leaves active search results", async
   const modal = page.getByRole("dialog");
   const title = "Practice sale " + Date.now();
   await modal.getByLabel("Title", { exact: true }).fill(title);
-  const studyArea = modal.getByRole("combobox", { name: "Study area" });
-  await studyArea.selectOption("Law");
+  const areas = modal.getByRole("group", { name: "Study areas" });
+  await areas
+    .getByRole("button", { name: "Edit areas" })
+    .click({ timeout: 4000 });
+  await areas.getByRole("checkbox", { name: "Law" }).check();
+  await areas.getByRole("checkbox", { name: "Business" }).check();
+  await modal.getByLabel("Course year").selectOption("3");
   await modal.getByRole("combobox", { name: "Category" }).selectOption("Books");
   await modal.getByRole("combobox", { name: "Condition" }).selectOption("New");
   await modal.getByLabel("Description").fill("Boxed set of workbooks");
@@ -195,8 +200,10 @@ test("sale edits persist and a sold listing leaves active search results", async
   await modal.getByRole("button", { name: "Publish listing" }).click();
   await page.getByRole("heading", { name: title }).click();
   await modal.getByText("Edit listing").click();
-  await expect(studyArea).toHaveValue("Law");
-  await studyArea.selectOption("");
+  await expect(areas).toContainText("Law");
+  await expect(areas).toContainText("Business");
+  await expect(modal.getByLabel("Course year")).toHaveValue("3");
+  await areas.getByRole("button", { name: "Use automatic" }).click();
   await modal.getByLabel("Title", { exact: true }).fill(title + " · Ruler");
   await modal.getByLabel("Price").fill("22");
   await modal.getByText("Save changes").click();
@@ -644,17 +651,85 @@ test("study areas classify items across sellers and combine with item types on a
   await page.getByRole("button", { name: "Post item" }).click();
   const form = page.getByRole("dialog");
   const title = form.getByLabel("Title", { exact: true });
-  const field = form.getByRole("combobox", { name: "Study area", exact: true });
+  const field = form.getByRole("group", { name: "Study areas" });
+  const preview = field.getByRole("status");
   await title.fill("T-square and ruler");
-  await expect(field.locator("option:checked")).toHaveText(/Architecture/);
+  await expect(preview).toContainText("Architecture");
   await title.fill("Digital multimeter");
-  await expect(field.locator("option:checked")).toHaveText(/Electrical/);
-  await field.selectOption("Pharmacy");
+  await expect(preview).toContainText("Electrical");
+  await field.getByRole("button", { name: "Edit areas" }).click();
+  await field.getByRole("checkbox", { name: "Pharmacy" }).check();
   await title.fill("Laptop");
-  await expect(field).toHaveValue("Pharmacy");
-  await field.selectOption("");
-  await expect(field.locator("option:checked")).toHaveText(/IT & Software/);
+  await expect(preview).toContainText("Pharmacy");
+  await expect(preview).not.toContainText("Architecture");
+  await field.getByRole("button", { name: "Use automatic" }).click();
+  await expect(preview).toContainText("IT & Software");
+  await expect(preview).toContainText("Architecture");
+  await title.fill("Lecture notes");
+  await form
+    .getByRole("combobox", { name: "Category", exact: true })
+    .selectOption("Books");
+  await expect(preview).toContainText("Architecture");
+  await form.getByLabel("Description").fill("Commercial law");
+  await expect(preview).toContainText("Law");
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(
     375,
   );
+});
+
+test("For You ranks multi-area items on mobile and All items restores the marketplace", async ({
+  page,
+  playwright,
+}) => {
+  const seller = await member(playwright.request, "staff");
+  const title = "Year three model kit " + Date.now();
+  const offer = await seller.call("listings", "POST", {
+    title,
+    description: "Includes instructions",
+    location: "Library",
+    category: "Other",
+    condition: "Good",
+    price: 5,
+    currency: "USD",
+    type: "sale",
+    study_areas: ["Civil Engineering", "Architecture"],
+    target_year: 3,
+  });
+  expect(offer.status()).toBe(201);
+  const item = await offer.json();
+  try {
+    await page.setViewportSize({ width: 360, height: 820 });
+    await signIn(page, "Student");
+    const nav = page.getByRole("group", { name: "Browse by" });
+    await nav.getByRole("button", { name: "For You" }).click({ timeout: 4000 });
+    await expect(page).toHaveURL(/sort=for_you/);
+    await expect(
+      page.getByRole("region", { name: "Recommendations" }),
+    ).toContainText("Architecture");
+    const cards = page.getByRole("article");
+    await expect(cards.first()).toContainText(title);
+    await expect(cards.first()).toContainText("Year 3");
+    await expect(cards.first()).toContainText("Architecture");
+    await expect(cards.filter({ hasText: "Dara Sok" })).toHaveCount(0);
+    await page.reload();
+    await expect(nav.getByRole("button", { name: "For You" })).toHaveAttribute(
+      "aria-pressed",
+      "true",
+    );
+    await expect(cards.first()).toContainText(title);
+    await nav.getByRole("button", { name: "All items" }).click();
+    await expect(page).not.toHaveURL(/sort=for_you/);
+    await expect(cards.filter({ hasText: "Dara Sok" }).first()).toBeVisible();
+    await nav.getByRole("button", { name: "Study areas" }).click();
+    await page
+      .getByRole("button", { name: "Architecture", exact: true })
+      .click();
+    await expect(cards.filter({ hasText: title })).toHaveCount(1);
+    expect(
+      await page.evaluate(() => document.documentElement.scrollWidth),
+    ).toBe(360);
+  } finally {
+    await seller.call("listings/" + item.id, "DELETE");
+    await seller.client.dispose();
+  }
 });

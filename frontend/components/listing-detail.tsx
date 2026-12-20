@@ -1,3 +1,4 @@
+import { listingAreas } from "./study-areas";
 import { useState, useLayoutEffect, useRef } from "react";
 import {
   Flag,
@@ -171,7 +172,10 @@ export function ListingDetail({
           </div>
           <div className="detail-meta">
             <span>{item.category}</span>
-            {item.study_area && <span>{item.study_area}</span>}
+            {listingAreas(item).map((area) => (
+              <span key={area}>{area}</span>
+            ))}
+            {item.target_year && <span>Year {item.target_year}</span>}
             <span>{item.condition}</span>
             <time dateTime={item.created_at}>{stamp(item.created_at)}</time>
           </div>

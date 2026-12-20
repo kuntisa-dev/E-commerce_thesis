@@ -10,7 +10,20 @@ Open **All majors** beside the search box or choose **Seller’s major** in Filt
 
 **Study areas** groups items from every member by their intended use. For example, a student studying Architecture can sell a computer under **IT & Software**. Filtering by both fields finds [computing supplies sold by Architecture students](http://127.0.0.1:3000/home?study_area=IT+%26+Software&major=Architecture).
 
-The [study area vocabulary](../backend/config/study_areas.php) supplies the tile order and title keywords. The first matching area wins. English matching uses whole words and phrases, and Khmer matching supports text without spaces. General covers unmatched titles. The API stores an indexed area on each listing so that filtering happens before pagination. Sellers can set one area manually or return to automatic matching. The verified academic profile is unchanged.
+The [study area vocabulary](../backend/config/study_areas.php) supplies the tile order and English and Khmer keywords. Matching checks the title first and then the description. English uses whole words and phrases. Khmer supports text without spaces. Up to three distinct matches appear in vocabulary order within each field. Unmatched books use the seller’s mapped area if available. Everything else without a match goes into General. Editing the suggestions switches the item to manual mode. General can only appear alone. The seller's academic profile stays unchanged.
+
+The listing API accepts an ordered `study_areas` array. An empty array or null restores automatic matching. Omitting the field on an edit preserves manual choices. Older clients can send a single `study_area`, which also remains in responses as the first area. The `study_area` query filter matches any member of the array. A PostgreSQL GIN index supports the filter. A separate optional `target_year` from 1 to 8 describes the intended course year. The existing `study_year` filter still refers to the seller.
+
+## How For You works
+
+[For You](http://127.0.0.1:3000/home?sort=for_you) uses the signed-in viewer's verified major for students or department for other members. The [program map](../backend/config/area_majors.php) groups known programs into marketplace areas after the major directory resolves aliases. An exact area name also works. With no mapped program, members see the newest available posts from other people.
+
+1. Apply normal visibility rules and search filters. Exclude the viewer's own posts and reserved items.
+2. Put items matching the viewer’s area first. Each listing appears once even if it has several areas.
+3. Within each group, students with a known year see their course year first, then any year, then other years.
+4. Sort ties by newest creation date and then descending ID. Return up to 24 items per page.
+
+The browser previews suggestions locally and the API recomputes automatic matches when saving. The ranking uses no browsing history or external model. A saved link contains the sort choice. The person opening it gets their own recommendations.
 
 ## Maintaining the search vocabulary
 

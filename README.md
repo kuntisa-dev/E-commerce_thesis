@@ -17,11 +17,15 @@ Start the built app from the repository root with `./scripts/serve start`. Open 
 
 Anyone with access to this local server can choose any demo identity. Keep the servers on loopback and use synthetic data. Use the numeric ID shown in Users for console operations. An account’s student, lecturer or staff affiliation never grants management access.
 
-### Browse by study area, item type or poster
+### Find items for your classes
+
+Choose [For You](http://127.0.0.1:3000/home?sort=for_you) to see available items from other members. Items for your study area appear first. Within each group, your course year comes first, then items for any year, then other years. Newer listings break ties. **All items** clears the filters and brings back your own and reserved items. Everyone uses the same marketplace.
 
 On **Browse**, choose **Study areas → IT & Software** to find laptops and programming books from any member. Then choose **Item types → Books** to [show only computing books](http://127.0.0.1:3000/home?category=Books&study_area=IT+%26+Software). Use **More** for additional fields or **Clear all** to remove filters.
 
-When posting or editing, **Study area** previews a match from the title. A ruler or scissors goes to Architecture, a multimeter to Electrical, and an unmatched title to General. Choose a different area when needed. The choice stays in place through title changes until you select **Automatic** again.
+When posting or editing, **Study areas** suggests up to three areas from your title and description. A laptop can appear under IT & Software and Architecture. An Arduino kit can appear under IT & Software and Electrical. If a book has no keyword match, the app uses your study area when available. Other unmatched items appear under General.
+
+Select **Edit areas** to change the suggestions. Your choices stay in place through edits until you select **Use automatic**. Set **Course year** if the item is for a specific year of study. Leave it on **Any year** for general supplies.
 
 Search for a name such as **Dara Sok** or a major such as **Architecture**. Select **Item types → Bags**, then open **Filters** and select **Year 3**. The green backpack shows the poster’s name, year of study and major. The **Newest first** menu also sorts by category, poster name, study year or major.
 

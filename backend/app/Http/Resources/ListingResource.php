@@ -19,6 +19,8 @@ class ListingResource extends JsonResource
 
         return [
             'study_area' => $this->study_area,
+            'study_areas' => $this->study_areas,
+            'target_year' => $this->target_year,
             'study_area_manual' => $this->when($isOwner, (bool) $this->study_area_manual),
             ...$this->only(['id', 'title', 'description', 'category', 'condition', 'location', 'type', 'price', 'currency', 'quantity', 'collection_times', 'status', 'moderation_status', 'created_at']),
             'owner' => $this->owner->marketplaceProfile(includeStudies: $isOwner || $visible),

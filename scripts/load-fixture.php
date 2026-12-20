@@ -37,12 +37,15 @@ DB::transaction(function () {
     }
 
     // Reuse the demo's mix of sales and donations, with distinct posts per owner.
-    DB::statement(<<<'SQL'
+    $withAreas = DB::getSchemaBuilder()->hasColumn('listings', 'study_areas');
+    $areaFields = $withAreas ? ', study_area, study_areas, target_year' : '';
+    $areaValues = $withAreas ? ', l.study_area, l.study_areas, 1 + (u.id % 4)' : '';
+    DB::statement(<<<SQL
         INSERT INTO listings (owner_id, title, description, category, location, condition, type,
-                              price, currency, quantity, collection_times, instructions, created_at, updated_at)
+                              price, currency, quantity, collection_times, instructions, created_at, updated_at{$areaFields})
         SELECT u.id, l.title || ' #' || u.id, l.description, l.category, l.location, l.condition, l.type,
                l.price, l.currency, l.quantity, l.collection_times, l.instructions,
-               now() - (u.id * 13 + l.id) * interval '1 minute', now()
+               now() - (u.id * 13 + l.id) * interval '1 minute', now(){$areaValues}
         FROM users u CROSS JOIN (SELECT * FROM listings WHERE seed_key IS NOT NULL ORDER BY id LIMIT 10) l
         WHERE u.university_id LIKE 'load-%'
         SQL);

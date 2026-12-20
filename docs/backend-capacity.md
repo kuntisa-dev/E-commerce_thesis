@@ -29,6 +29,18 @@ At 100 sessions, the first catalog page took 537.6 ms at the 95th percentile. Ma
 
 After the API run, 100 authenticated students downloaded the same 30,032-byte WebP cover at once from private local storage. All 100 matched the original bytes and returned the expected image type and cache policy. Median time was 222.8 ms and the 95th percentile was 414.8 ms. This single-file check does not simulate a catalog of uncached large images.
 
+## Study area and recommendation check, 20 December 2026
+
+The updated workload adds one **For You** read and one **Architecture** filter per session. It also populates the synthetic listings with area and course year data. The current runner sends 13 requests per student. The earlier table records the original 11-request workload.
+
+| Concurrent students | Requests | Errors | Overall p95 | For You p95 | Area filter p95 |
+| ---: | ---: | ---: | ---: | ---: | ---: |
+| 25 | 325 | 0 | 192.8 ms | 207.9 ms | 193.9 ms |
+| 50 | 650 | 0 | 341.7 ms | 356.6 ms | 356.7 ms |
+| 100 | 1,300 | 0 | 602.1 ms | 625.7 ms | 597.7 ms |
+
+All 2,275 mixed requests passed. The harness checked that recommended posts were available and belonged to other members, and that every Architecture result included that area. The 100-session burst lasted 7.18 seconds. These local results cover short bursts only.
+
 ## Reproduction
 
 The [runner](../scripts/load-check) uses PHP 8.4.15 with `PHP_CLI_SERVER_WORKERS=4`, PostgreSQL 17.7 and a Node 25.2.1 client on the same Mac with 10 logical CPUs and 32 GiB of memory. Sessions and the Laravel cache use PostgreSQL. The temporary server binds only to 127.0.0.1 on port 18763. Use the local setup in the [README](../README.md), keep the load test port free and run each command separately during a quiet period.

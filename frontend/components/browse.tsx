@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import {
+  Check,
   Search,
   SlidersHorizontal,
   MapPin,
@@ -24,10 +25,12 @@ import {
   sortLabels,
 } from "@/lib/browse-query";
 import { MajorPicker } from "./major-picker";
-import { Categories } from "./categories";
+import { listingAreas } from "./study-areas";
+import { Categories, type DiscoveryMode } from "./categories";
 import { PosterCard } from "./poster-card";
 import {
   type Listing,
+  type Member,
   type Options,
   price,
   useFavorite,
@@ -276,9 +279,11 @@ function FilterDialog({
   );
 }
 export function Browse({
+  user,
   scope,
   openItem,
 }: {
+  user: Member;
   scope: "browse" | "mine" | "saved";
   openItem: (id: number) => void;
 }) {
@@ -290,6 +295,10 @@ export function Browse({
   const [local, setLocal] = useState({ ...clear, sort: "newest" });
   const { sort, ...filters } =
     scope === "browse" ? { ...local, ...readBrowseQuery(searchParams) } : local;
+  const [menu, setMenu] = useState<DiscoveryMode>(
+    filters.category && !filters.study_area ? "types" : "areas",
+  );
+  const personalized = sort === "for_you";
   function setFilters(next: Filters, order = sort) {
     const selected = { ...next, sort: order };
     setLocal(selected);
@@ -334,11 +343,13 @@ export function Browse({
       filters.study_area ||
       (filtered
         ? "Results"
-        : sort === "newest"
-          ? "Latest listings"
-          : "All listings");
-  const reset = () => {
-    setFilters(clear);
+        : personalized
+          ? "For You"
+          : sort === "newest"
+            ? "Latest listings"
+            : "All listings");
+  const reset = (order = sort) => {
+    setFilters(clear, order);
     setType("");
     setQuery("");
     setTerm("");
@@ -420,6 +431,19 @@ export function Browse({
       </div>
       {options.data ? (
         <Categories
+          mode={personalized ? "for_you" : menu}
+          marketplace={scope === "browse"}
+          profileArea={options.data.profile_area}
+          year={user.study_year}
+          switchMode={(next) => {
+            if (next === "for_you" || next === "all") {
+              setMenu("all");
+              reset(next === "for_you" ? "for_you" : "newest");
+            } else {
+              setMenu(next);
+              if (personalized) setFilters(filters, "newest");
+            }
+          }}
           names={options.data.categories}
           areas={Object.keys(options.data.study_areas ?? {})}
           area={filters.study_area}
@@ -460,7 +484,9 @@ export function Browse({
               onClick={() => setType(value)}
             >
               <Icon size={18} aria-hidden="true" />
-              {label}
+              {value === "" && scope === "browse" && options.data?.study_areas
+                ? "All offers"
+                : label}
             </Button>
           ))}
         </div>
@@ -489,11 +515,13 @@ export function Browse({
               value={sort}
               onChange={(e) => setFilters(filters, e.target.value)}
             >
-              {Object.entries(sortLabels).map(([key, label]) => (
-                <option key={key} value={key}>
-                  {label}
-                </option>
-              ))}
+              {Object.entries(sortLabels)
+                .filter(([key]) => key !== "for_you" || scope === "browse")
+                .map(([key, label]) => (
+                  <option key={key} value={key}>
+                    {label}
+                  </option>
+                ))}
             </select>
             <ChevronDown size={15} aria-hidden="true" />
           </label>
@@ -539,7 +567,11 @@ export function Browse({
                 </Button>
               ),
           )}
-          <button type="button" onClick={reset} className="reset-filters">
+          <button
+            type="button"
+            onClick={() => reset()}
+            className="reset-filters"
+          >
             Clear all
           </button>
         </div>
@@ -588,9 +620,43 @@ export function Browse({
                   <div className="card-meta">
                     <span>{item.category}</span>
                     <span>{item.condition}</span>
-                    {item.study_area && item.study_area !== "General" && (
-                      <span className="card-area">{item.study_area}</span>
-                    )}
+                    <div className="listing-areas">
+                      {listingAreas(item)
+                        .filter((area) => area !== "General")
+                        .map((area) => (
+                          <span
+                            key={area}
+                            className="card-area"
+                            data-match={
+                              personalized &&
+                              area === options.data?.profile_area
+                            }
+                          >
+                            {personalized &&
+                              area === options.data?.profile_area && (
+                                <Check
+                                  size={13}
+                                  aria-label="Matches your study area"
+                                />
+                              )}
+                            {area}
+                          </span>
+                        ))}
+                      {item.target_year && (
+                        <span
+                          className="card-area"
+                          data-match={
+                            personalized && item.target_year === user.study_year
+                          }
+                        >
+                          {personalized &&
+                            item.target_year === user.study_year && (
+                              <Check size={13} aria-label="Matches your year" />
+                            )}
+                          Year {item.target_year}
+                        </span>
+                      )}
+                    </div>
                   </div>
                   <div className="card-footer">
                     <div className="card-pickup">
@@ -642,7 +708,7 @@ export function Browse({
             }
           />
           {!listings.isPending && filtered && (
-            <Button onClick={reset} variant="outline">
+            <Button onClick={() => reset()} variant="outline">
               Clear search and filters
             </Button>
           )}
