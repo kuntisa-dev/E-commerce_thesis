@@ -1,10 +1,10 @@
 # Illustration and demo photography
 
-Generated locally for this project with the built-in imagegen tool. The campus scene is illustrative. No real student or real listing is shown.
+The current welcome page features [Norton University photos and a film](welcome-media.md). The original illustration and private demo catalog images described below were generated for the project.
 
-## Welcome page
+## Original welcome illustration
 
-Saved as `frontend/public/campus.webp`.
+Saved as `frontend/public/campus.webp` and retained as a browser test fixture.
 
 Use case: illustration-story. Asset for the RIGHT side of an art-directed campus marketplace homepage. Create a single beautiful hand-drawn editorial illustration, horizontal 3:2 landscape. A charming moment on a Cambodian university campus between two happy stylish Cambodian university students in their early twenties. On the LEFT a tall young man, handsome, tousled short black hair, dark forest green unbuttoned short-sleeved shirt over white tee with golden yellow backpack, and on the RIGHT a young woman with black hair up in a high ponytail with wispy bangs wearing a sunshine golden yellow top and a cream canvas tote bag over her shoulder with a green daisy print. They face each other with warm smiles and make eye contact as they hand each other a stack of 3 colorful green and cream and red-orange textbooks in the middle of the image. Their waists and the exchange of books visible; people are large and dominant in foreground. Behind them a pale mint and sage sketch of a modern multistorey Cambodian campus building with concrete exterior balconies and tropical palm trees on either side, muted pastel pale blue sky shape and a big round sunny pale yellow sun. In the very foreground some lush green tropical leaves framing the bottom. Add a few small hand drawn orange accent lines radiating from the books, and dark ink swifts in the sky. Distinct high-end contemporary retro editorial print illustration with confident fine very dark pine uneven ink outlines, a few subtle hatching details and subtle risograph grain texture, large flat blocks of rich forest green and marigold, natural golden tan skin, warm white, mint and black, a very limited color palette, playful and sophisticated proportions. NOT anime, NOT vector corporate art. NO lettering, NO text or logos. This is a single self-contained vignette with irregular organic shaped edges, blending out to pure white on all sides, plenty of white in sky. No rectangular frame. No gradients. The bottom should end in a nearly flat horizontal baseline with organic leaf tips rising either side. Center everything, fill the canvas with only a 3% margin, don't crop heads or bags.
 

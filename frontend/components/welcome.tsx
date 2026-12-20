@@ -1,11 +1,14 @@
 import Image from "next/image";
 import {
+  ArrowLeft,
   ArrowRight,
   ArrowUpRight,
   ChevronDown,
   GraduationCap,
   HandHeart,
+  MapPin,
   MessagesSquare,
+  Play,
   ShoppingBag,
   UserRound,
   Menu,
@@ -13,8 +16,128 @@ import {
 } from "lucide-react";
 import { useState } from "react";
 import Link from "next/link";
-import { Brand } from "./ui/shared";
+import { Brand, Modal } from "./ui/shared";
 import { Button } from "./ui/button";
+import campus from "@/public/norton/building.jpg";
+import library from "@/public/norton/library.jpg";
+import exhibition from "@/public/norton/exhibition.webp";
+import "./welcome.css";
+
+const photos = [
+  {
+    src: campus,
+    alt: "Norton University’s Chroy Changvar building under a blue sky",
+    caption: "Chroy Changvar campus",
+  },
+  {
+    src: library,
+    alt: "Students studying together at tables in Norton University’s library",
+    caption: "University library",
+  },
+  {
+    src: exhibition,
+    alt: "Norton students presenting architectural models at the 2023 exhibition",
+    caption: "Student exhibition · 2023",
+  },
+];
+const filmId = "jGwdi4lNcvo";
+
+function CampusHero() {
+  const [current, setCurrent] = useState(0);
+  const [watching, setWatching] = useState(false);
+  const photo = photos[current];
+  function changePhoto(direction: number) {
+    setCurrent((index) => (index + direction + photos.length) % photos.length);
+  }
+
+  return (
+    <section className="hero" aria-labelledby="welcome-heading">
+      <div className="hero-photo">
+        <Image
+          key={photo.src.src}
+          src={photo.src}
+          alt={photo.alt}
+          fill
+          sizes="(max-width: 767px) 100vw, 68vw"
+          placeholder="blur"
+          preload={current === 0}
+        />
+      </div>
+      <div className="shell hero-inner">
+        <div className="hero-copy">
+          <div className="campus-label">
+            <GraduationCap size={22} aria-hidden="true" /> Norton University
+          </div>
+          <h1 id="welcome-heading">
+            Your campus
+            <br />
+            <em>marketplace.</em>
+          </h1>
+          <p>
+            Buy, sell, and share books, tech, and everyday essentials with
+            Norton students, lecturers, and staff.
+          </p>
+          <div className="hero-actions">
+            <Button asChild size="lg">
+              <Link href="/login">
+                Get started <ArrowRight size={20} aria-hidden="true" />
+              </Link>
+            </Button>
+            <button className="watch-film" onClick={() => setWatching(true)}>
+              <span>
+                <Play size={16} fill="currentColor" aria-hidden="true" />
+              </span>
+              Watch campus film
+            </button>
+          </div>
+        </div>
+        <div
+          className="gallery-controls"
+          role="group"
+          aria-label="Campus photos"
+        >
+          <div className="gallery-caption" role="status" aria-atomic="true">
+            <MapPin size={17} aria-hidden="true" />
+            {photo.caption}
+            <span className="sr-only">
+              Photo {current + 1} of {photos.length}
+            </span>
+          </div>
+          <button aria-label="Previous photo" onClick={() => changePhoto(-1)}>
+            <ArrowLeft size={19} aria-hidden="true" />
+          </button>
+          <button aria-label="Next photo" onClick={() => changePhoto(1)}>
+            <ArrowRight size={19} aria-hidden="true" />
+          </button>
+        </div>
+      </div>
+      {watching && (
+        <Modal title="Norton University" close={() => setWatching(false)} wide>
+          <div className="campus-film">
+            <iframe
+              title="Happy Birthday Norton University! (2022)"
+              src={`https://www.youtube-nocookie.com/embed/${filmId}?autoplay=1&playsinline=1&rel=0`}
+              allow="autoplay; encrypted-media; picture-in-picture; fullscreen"
+              referrerPolicy="strict-origin-when-cross-origin"
+              allowFullScreen
+            />
+            <div className="film-credit">
+              <span>University anniversary film · 2022</span>
+              <a
+                className="text-link"
+                href={`https://www.youtube.com/watch?v=${filmId}`}
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                Open on YouTube <ArrowUpRight size={16} aria-hidden="true" />
+              </a>
+            </div>
+          </div>
+        </Modal>
+      )}
+    </section>
+  );
+}
 
 const steps = [
   [
@@ -87,57 +210,7 @@ export default function Welcome() {
         </div>
       </header>
       <main id="main">
-        <section className="shell hero">
-          <div className="hero-copy">
-            <div className="kicker">
-              <GraduationCap size={21} strokeWidth={2} /> Norton University
-            </div>
-            <h1>
-              Your campus
-              <br />
-              <em>
-                marketplace.
-                <svg
-                  aria-hidden="true"
-                  viewBox="0 0 340 20"
-                  preserveAspectRatio="none"
-                >
-                  <path
-                    fill="currentColor"
-                    d="M1 15Q94 -4 239 4Q286 5 338 14L339 17Q218 8 155 11T5 19Z"
-                  />
-                  <path
-                    d="M45 17Q92 9 237 11L265 14Q170 11 45 19Z"
-                    fill="currentColor"
-                  />
-                </svg>
-              </em>
-            </h1>
-            <p>
-              Buy, sell, and give away everyday essentials with fellow students,
-              lecturers, and staff at Norton University.
-            </p>
-            <div className="hero-actions">
-              <Button asChild size="lg">
-                <Link href="/login">
-                  Get started <ArrowRight size={20} />
-                </Link>
-              </Button>
-              <a className="text-link" href="#how">
-                How it works <ChevronDown size={18} />
-              </a>
-            </div>
-          </div>
-          <Image
-            className="campus"
-            src="/campus.webp"
-            alt="Two students exchanging textbooks on campus"
-            width={1536}
-            height={1024}
-            sizes="(max-width: 760px) 95vw, (max-width:1320px) 54vw, 710px"
-            priority
-          />
-        </section>
+        <CampusHero />
         <section className="how" id="how">
           <div className="shell">
             <h2>
@@ -210,6 +283,15 @@ export default function Welcome() {
       </main>
       <footer className="shell flex flex-wrap justify-between items-center gap-4 py-8 border-t border-line">
         <Brand />
+        <a
+          className="photo-credit"
+          href="https://www.norton-u.com/about/library-facility"
+          target="_blank"
+          rel="noopener noreferrer"
+        >
+          Photography by Norton University{" "}
+          <ArrowUpRight size={15} aria-hidden="true" />
+        </a>
         <a href="#home" className="text-link">
           Back to top ↑
         </a>

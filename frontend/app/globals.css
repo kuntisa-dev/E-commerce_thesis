@@ -81,9 +81,7 @@ svg {
 .top-in,
 .landing-nav,
 .brand,
-.hero-actions,
-.text-link,
-.kicker {
+.text-link {
   display: flex;
   align-items: center;
 }
@@ -131,81 +129,10 @@ summary:hover {
   padding-inline: 23px;
   gap: 11px;
 }
-.hero {
-  display: grid;
-  grid-template-columns: 45% 55%;
-  align-items: center;
-  padding-block: clamp(68px, 6.65vw, 110px) clamp(72px, 6.85vw, 118px);
-}
-.hero-copy {
-  position: relative;
-  z-index: 1;
-}
-.kicker {
-  width: fit-content;
-  gap: 8px;
-  font-size: 13px;
-  line-height: 1.3;
-  letter-spacing: 0.085em;
-  text-transform: uppercase;
-  font-weight: 800;
-  color: var(--color-primary);
-  background: var(--color-tint);
-  padding: 7px 14px;
-  border-radius: 100px;
-}
-.hero h1 {
-  font-size: clamp(56px, 5.78vw, 85px);
-  line-height: 1.04;
-  letter-spacing: -0.062em;
-  font-weight: 795;
-  margin: 24px 0 33px;
-  color: var(--color-ink);
-}
-.hero h1 em {
-  font-family: "Fraunces Variable", Georgia, serif;
-  font-weight: 620;
-  letter-spacing: -0.061em;
-  color: var(--color-primary);
-  position: relative;
-  font-size: 1.034em;
-}
-.hero h1 svg {
-  position: absolute;
-  width: 74%;
-  height: 0.21em;
-  right: 3%;
-  bottom: -0.015em;
-  z-index: -1;
-  color: #ffc444;
-  transform: rotate(-1deg);
-}
-.hero-copy > p {
-  max-width: 465px;
-  color: var(--color-muted);
-  font-size: clamp(17px, 1.38vw, 20px);
-  line-height: 1.62;
-  letter-spacing: -0.012em;
-  text-wrap: pretty;
-}
-.hero-actions {
-  gap: 30px;
-  margin-top: 32px;
-}
-.hero-actions [data-slot="button"] {
-  gap: 16px;
-  padding-inline: 30px;
-}
 .text-link {
   gap: 8px;
   font-weight: 700;
   font-size: 16px;
-}
-.campus {
-  width: 106%;
-  max-width: none;
-  mix-blend-mode: multiply;
-  margin-left: 0;
 }
 .campus-sky {
   position: relative;
@@ -258,9 +185,9 @@ summary:hover {
 }
 .how {
   text-align: center;
-  background: #edf4ff;
-  padding: 58px 0 70px;
-  border-block: 1px solid #dde8fb;
+  background: white;
+  padding: 52px 0 68px;
+  border-bottom: 1px solid var(--color-line);
 }
 .welcome h2,
 .page-title {
@@ -303,7 +230,7 @@ summary:hover {
   position: absolute;
   top: -3px;
   right: -5px;
-  border: 3px solid #edf4ff;
+  border: 3px solid white;
   display: grid;
   place-items: center;
   width: 29px;
@@ -451,35 +378,14 @@ details[open] summary svg {
   .landing-nav {
     margin-right: 0;
   }
-  .hero h1 {
-    font-size: 6.05vw;
-  }
-  .hero-copy > p {
-    max-width: 96%;
-  }
-  .hero-actions {
-    gap: 18px;
-  }
-  .hero-actions [data-slot="button"] {
-    padding-inline: 24px;
-  }
   .text-link {
     font-size: 15px;
   }
 }
 @media (max-width: 940px) {
-  .hero-actions .text-link {
-    display: none;
-  }
   .landing-nav {
     gap: 17px;
     font-size: 14px;
-  }
-  .hero {
-    padding-block: 62px;
-  }
-  .hero h1 {
-    margin: 20px 0 24px;
   }
   .brand {
     gap: 8px;
@@ -512,46 +418,6 @@ details[open] summary svg {
     box-shadow: 0 15px 25px #12264d15;
     border-bottom: 1px solid var(--color-line);
     font-size: 16px;
-  }
-  .hero {
-    display: flex;
-    flex-direction: column;
-    gap: 36px;
-    text-align: center;
-    padding: 46px 0 0;
-  }
-  .hero-copy {
-    width: 100%;
-  }
-  .kicker {
-    margin: auto;
-    font-size: 11px;
-  }
-  .hero h1 {
-    font-size: clamp(40px, 12.4vw, 68px);
-    margin: 18px 0 24px;
-  }
-  .hero-copy > p {
-    margin: auto;
-    max-width: 420px;
-    font-size: 16.5px;
-    line-height: 1.55;
-  }
-  .hero-actions {
-    margin-top: 24px;
-    justify-content: center;
-  }
-  .hero-actions [data-slot="button"] {
-    min-height: 50px;
-    font-size: 16px;
-  }
-  .hero-actions .text-link {
-    display: flex;
-  }
-  .campus {
-    width: 100%;
-    max-width: 500px;
-    margin: 0 auto -3px;
   }
   .how {
     padding-block: 44px;
@@ -596,9 +462,6 @@ details[open] summary svg {
   }
 }
 @media (max-width: 390px) {
-  .hero-actions .text-link {
-    display: none;
-  }
   .brand {
     font-size: 19px;
   }
@@ -716,10 +579,6 @@ details[open] summary svg {
     stroke-dasharray: 1;
     animation: draw-route 1.45s cubic-bezier(0.4, 0, 0.15, 1) both;
   }
-  .hero h1 svg {
-    animation: underline 0.6s 0.22s ease-out both;
-  }
-  .campus,
   .role-option {
     animation: arrive 0.4s ease-out backwards;
   }
@@ -771,14 +630,6 @@ details[open] summary svg {
   }
   to {
     stroke-dashoffset: 0;
-  }
-}
-@keyframes underline {
-  from {
-    clip-path: inset(0 100% 0 0);
-  }
-  to {
-    clip-path: inset(0);
   }
 }
 @keyframes fade-in {
