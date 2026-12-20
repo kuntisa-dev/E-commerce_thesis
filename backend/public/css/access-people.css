@@ -1,0 +1,196 @@
+.ma-directory {
+    container-type: inline-size;
+    min-width: 0;
+    overflow: hidden;
+}
+
+.ma-directory-filters {
+    display: grid;
+    grid-template-columns: minmax(0, 1.65fr) minmax(0, 1fr) minmax(0, 1.2fr) minmax(0, 1fr) auto;
+    gap: 12px;
+    align-items: center;
+    padding: 20px 24px;
+}
+
+.ma-directory-filters:not(:has(button)) { grid-template-columns: minmax(0, 1.65fr) minmax(0, 1fr) minmax(0, 1.2fr) minmax(0, 1fr); }
+.ma-directory-filters > label, .ma-directory-filters .ma-input { min-width: 0; width: 100%; }
+.ma-directory-search { position: relative; }
+.ma-directory-search .ma-icon { position: absolute; left: 14px; top: calc(50% - 10px); color: var(--ma-muted); }
+.ma .ma-directory-search input.ma-input { padding-inline-start: 44px; }
+.ma-directory-search .ma-sr-only {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    clip-path: inset(50%);
+}
+.ma-directory-expired {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-height: 44px;
+    margin: -8px 24px 12px;
+    cursor: pointer;
+}
+.ma-person-tag.ma-person-expired { color: #854405; background: #fff8e5; }
+
+.ma-people-table {
+    width: 100%;
+    table-layout: fixed;
+    border-collapse: collapse;
+    color: var(--ma-ink);
+    text-align: left;
+    font-size: .9375rem;
+}
+
+.ma-people-table :is(th, td) {
+    padding: 16px 10px;
+    vertical-align: middle;
+    text-align: left;
+    overflow-wrap: anywhere;
+    border-block: 1px solid var(--ma-line);
+}
+
+.ma-people-table tr > :first-child { width: 21%; padding-inline-start: 24px; }
+.ma-people-table tr > :nth-child(2) { width: 13%; }
+.ma-people-table tr > :nth-child(5) { width: 13%; }
+.ma-people-table tr > :last-child { width: 12rem; text-align: right; padding-inline-end: 24px; }
+.ma-people-table thead th {
+    background: #f7f9fc;
+    color: var(--ma-muted);
+    font-weight: 600;
+    padding-block: 12px;
+    font-size: .875rem;
+}
+.ma-people-table tbody tr:hover { background: #fafcff; }
+.ma-people-table .ma-btn { font-size: .875rem; padding-inline: 12px; color: var(--ma-blue); }
+
+.ma-person-name, .ma-person-self, .ma-person-status, .ma-directory-pages, .ma-directory-pages > div {
+    display: flex;
+    gap: 12px;
+    align-items: center;
+}
+.ma-person-name { font-weight: 600; }
+.ma-person-avatar {
+    display: grid;
+    width: 40px;
+    height: 40px;
+    flex: none;
+    place-items: center;
+    border-radius: 50%;
+    background: #eaf1ff;
+    color: #154ac8;
+    font-size: .875rem;
+    text-transform: uppercase;
+}
+.ma-person-tags { display: flex; gap: 6px; flex-wrap: wrap; }
+.ma-person-tag {
+    font-size: .875rem;
+    padding: 4px 10px;
+    border-radius: 6px;
+    background: #f1f5f9;
+    color: #344764;
+    font-weight: 500;
+    max-width: 100%;
+}
+.ma-person-status { display: inline-flex; gap: 7px; font-size: .875rem; font-weight: 600; }
+.ma-person-status::before { content: ''; flex: none; width: 8px; height: 8px; border-radius: 50%; background: currentColor; }
+.ma-person-active { color: #107338; }
+.ma-person-active::before { background: #16a34a; }
+.ma-person-suspended { color: #b42318; }
+.ma-person-departed { color: var(--ma-muted); }
+.ma-person-self { font-size: .875rem; gap: 8px; color: var(--ma-muted); justify-content: flex-end; }
+.ma-directory-pages { justify-content: space-between; flex-wrap: wrap; padding: 16px 24px; color: var(--ma-muted); font-size: .875rem; }
+.ma-directory-empty { text-align: center; color: var(--ma-muted); padding: 40px 16px; }
+.ma-directory-empty svg { width: 36px; margin: 0 auto 12px; }
+.ma-directory-empty h3 { color: var(--ma-ink); font-weight: 600; font-size: 1.125rem; }
+.ma-directory-empty button { margin-top: 16px; }
+
+@container (width < 56rem) {
+    .ma-directory .ma-directory-filters,
+    .ma-directory .ma-directory-filters:not(:has(button)) { grid-template-columns: repeat(2, minmax(0, 1fr)); padding: 16px; }
+    .ma-directory-filters button { grid-column: 1 / -1; justify-self: end; }
+    .ma-people-table, .ma-people-table tbody, .ma-people-table tbody tr { display: block; }
+    .ma-people-table thead { position: absolute; clip-path: inset(50%); width: 1px; overflow: hidden; }
+    .ma-people-table tbody tr { padding: 12px 16px; border-block-start: 1px solid var(--ma-line); }
+    .ma-people-table tbody tr > :is(td, th):nth-child(n) {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 8px;
+        padding: 6px 0;
+        width: 100%;
+        border: none;
+        text-align: right;
+    }
+    .ma-people-table tbody tr th .ma-person-name { text-align: left; }
+    .ma-people-table td[data-label]::before {
+        content: attr(data-label);
+        font-size: .875rem;
+        color: var(--ma-muted);
+        text-align: left;
+        flex: 0 0 40%;
+    }
+    .ma-people-table .ma-person-tags { justify-content: flex-end; }
+    .ma-people-table td:last-child > * { width: 100%; justify-content: center; }
+}
+@container (width < 32rem) {
+    .ma-directory .ma-directory-filters,
+    .ma-directory .ma-directory-filters:not(:has(button)) { grid-template-columns: minmax(0, 1fr); }
+    .ma-directory-pages { padding: 16px; }
+}
+
+.ma dialog.ma-people-dialog {
+    position: fixed;
+    inset: 0 0 0 auto;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    width: min(32rem, 100%);
+    max-width: 100%;
+    height: 100dvh;
+    max-height: 100dvh;
+    background: white;
+    box-shadow: -6px 0 24px rgb(7 27 70 / 10%);
+    color: var(--ma-ink);
+    overflow-wrap: anywhere;
+}
+.ma-people-dialog::backdrop { background: rgb(7 27 70 / 38%); }
+.ma-people-dialog form { display: grid; grid-template-rows: auto minmax(0, 1fr) auto; height: 100%; }
+.ma-people-dialog header, .ma-people-dialog footer {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    border-block-end: 1px solid var(--ma-line);
+    padding: 16px 24px;
+}
+.ma-people-dialog h2 { font-size: 1.25rem; font-weight: 700; }
+.ma-people-dialog footer { border-block-start: 1px solid var(--ma-line); border-block-end: none; }
+.ma-person-body { display: flex; flex-direction: column; gap: 20px; overflow-y: auto; padding: 20px 24px; overscroll-behavior: contain; }
+.ma-person-body > * { flex-shrink: 0; min-width: 0; }
+.ma-person-body small, .ma-person-body p { font-size: .875rem; color: var(--ma-muted); }
+.ma-person-profile p { margin: -6px 0 0 52px; }
+.ma-person-body :is(h3, legend, summary) { font-weight: 600; font-size: 1rem; }
+.ma-person-body :is(h3, legend) { margin-bottom: 8px; }
+.ma-person-body summary { cursor: pointer; min-height: 44px; padding-block: 10px; color: var(--ma-blue); }
+.ma-person-choice { display: flex; align-items: center; gap: 8px; border-block-end: 1px solid var(--ma-line); }
+.ma-person-choice label { display: flex; flex: 1; min-width: 0; gap: 12px; align-items: center; min-height: 48px; cursor: pointer; }
+.ma-person-choice label:has(:disabled) { cursor: default; color: var(--ma-muted); }
+.ma-person-choice input, .ma-directory-expired input { width: 20px; height: 20px; flex: none; accent-color: var(--ma-blue); }
+.ma-person-changed, .ma-person-body .ma-person-warning { background: #fff8e5; }
+.ma-person-changed small { color: #854405; font-weight: 600; }
+.ma-person-field { display: grid; grid-template-columns: minmax(0, 1fr); gap: 6px; }
+.ma-person-field .ma-input { min-width: 0; max-width: 100%; }
+.ma-person-field textarea.ma-input { height: auto; min-height: 76px; resize: vertical; }
+.ma-person-permissions li { padding-block: 8px; border-block-end: 1px solid var(--ma-line); }
+.ma-person-permissions small { display: block; }
+.ma-person-warning { padding: 12px; border-radius: 8px; }
+
+@media (width < 36rem) {
+    .ma dialog.ma-people-dialog { width: 100%; }
+    .ma-people-dialog header, .ma-people-dialog footer, .ma-person-body { padding: 16px; }
+    .ma-people-dialog footer { flex-wrap: wrap; }
+    .ma-people-dialog footer .ma-btn { flex: 1 0 auto; max-width: 100%; }
+    .ma-person-choice, .ma-person-choice label { flex-wrap: wrap; }
+}
