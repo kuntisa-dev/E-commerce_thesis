@@ -1,4 +1,4 @@
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   Search,
   SlidersHorizontal,
@@ -9,12 +9,9 @@ import {
   ImageOff,
   ArrowDownUp,
   LayoutGrid,
-  Monitor,
-  BookOpen,
-  Backpack,
-  Shirt,
-  Armchair,
-  Bike,
+  List,
+  ArrowRight,
+  Images,
   Tag,
   Gift,
   Layers,
@@ -27,6 +24,7 @@ import {
   sortLabels,
 } from "@/lib/browse-query";
 import { MajorPicker } from "./major-picker";
+import { Categories } from "./categories";
 import { PosterCard } from "./poster-card";
 import {
   type Listing,
@@ -45,24 +43,19 @@ const listingTypes = [
   ["donation", "Free", Gift],
 ] as const;
 
-const categoryIcons = new Map<string, ReactNode>(
-  Object.entries({
-    Electronics: <Monitor size={14} aria-hidden="true" />,
-    Books: <BookOpen size={14} aria-hidden="true" />,
-    Bags: <Backpack size={14} aria-hidden="true" />,
-    Clothing: <Shirt size={14} aria-hidden="true" />,
-    Furniture: <Armchair size={14} aria-hidden="true" />,
-    Sports: <Bike size={14} aria-hidden="true" />,
-  }),
-);
+type View = "grid" | "list";
+const viewOptions = [
+  ["grid", LayoutGrid],
+  ["list", List],
+] as const;
+const viewKey = "phsar-norton:listing-view";
 
-function CategoryLabel({ name }: { name: string }) {
-  return (
-    <span className="card-category">
-      {categoryIcons.get(name) ?? <Tag aria-hidden="true" size={14} />}
-      <span>{name}</span>
-    </span>
-  );
+function preferredView(): View {
+  try {
+    return localStorage.getItem(viewKey) === "list" ? "list" : "grid";
+  } catch {
+    return "grid";
+  }
 }
 
 export function Photo({ src, title }: { src?: string; title: string }) {
@@ -172,7 +165,7 @@ function FilterDialog({
         <State query={options} />
       ) : (
         <form
-          className="space-y-4"
+          className="filter-form space-y-4"
           onSubmit={(e) => {
             e.preventDefault();
             const f = Object.fromEntries(
@@ -261,7 +254,7 @@ function FilterDialog({
               Maximum price must be at least the minimum price.
             </p>
           )}
-          <div className="flex justify-between">
+          <div className="dialog-actions">
             <Button type="button" variant="ghost" onClick={() => apply(clear)}>
               Reset
             </Button>
@@ -299,6 +292,17 @@ export function Browse({
     }
   }
   const [show, setShow] = useState(false);
+  const [view, setView] = useState(preferredView);
+  const results = useRef<HTMLDivElement>(null);
+  const search = useRef<HTMLInputElement>(null);
+  function chooseView(next: View) {
+    setView(next);
+    try {
+      localStorage.setItem(viewKey, next);
+    } catch {
+      // The layout still changes if persistent storage is disabled.
+    }
+  }
   const count = Object.values(filters).filter(Boolean).length;
   useEffect(() => {
     const handle = setTimeout(() => setTerm(query.trim()), 240);
@@ -313,6 +317,15 @@ export function Browse({
   }))
     if (value) params.set(name, value);
   const listings = usePagedResource<Listing>("/listings?" + params, 30000);
+  const filtered = !!(count || type || term);
+  const heading = term
+    ? "Search results"
+    : filters.category ||
+      (filtered
+        ? "Matching items"
+        : sort === "newest"
+          ? "Latest listings"
+          : "All listings");
   const reset = () => {
     setFilters(clear);
     setType("");
@@ -343,10 +356,23 @@ export function Browse({
             </div>
           </>
         )}
-        <div className="search-input">
-          <Search size={21} />
+        <form
+          role="search"
+          className="search-input"
+          onSubmit={(e) => {
+            e.preventDefault();
+            if (!query.trim()) {
+              search.current?.focus();
+              return;
+            }
+            setTerm(query.trim());
+            results.current?.focus({ preventScroll: true });
+            results.current?.scrollIntoView({ block: "start" });
+          }}
+        >
           <input
             type="search"
+            ref={search}
             maxLength={120}
             value={query}
             placeholder="Search listings"
@@ -354,7 +380,16 @@ export function Browse({
             onChange={(e) => setQuery(e.target.value)}
           />
           {query && (
-            <button aria-label="Clear search" onClick={() => setQuery("")}>
+            <button
+              type="button"
+              className="clear-search"
+              aria-label="Clear search"
+              onClick={() => {
+                setQuery("");
+                setTerm("");
+                search.current?.focus();
+              }}
+            >
               <X size={19} />
             </button>
           )}
@@ -366,9 +401,32 @@ export function Browse({
               onChange={(major) => setFilters({ ...filters, major })}
             />
           )}
-        </div>
+          <button type="submit" aria-label="Search" className="run-search">
+            <Search size={19} aria-hidden="true" />
+            <span>Search</span>
+          </button>
+        </form>
       </div>
-      <div className="tools">
+      {options.data ? (
+        <Categories
+          names={options.data.categories}
+          selected={filters.category}
+          choose={(category) => setFilters({ ...filters, category })}
+        />
+      ) : (
+        <State query={options} />
+      )}
+      <div className="tools" ref={results} tabIndex={-1}>
+        <div className="results-summary" role="status">
+          <h2>{heading}</h2>
+          {listings.data && (
+            <span>
+              {listings.data.length}
+              {listings.hasNextPage ? "+" : ""}
+              <span className="sr-only"> listings</span>
+            </span>
+          )}
+        </div>
         <div className="listing-types" role="group" aria-label="Listing type">
           {listingTypes.map(([value, label, Icon]) => (
             <Button
@@ -383,22 +441,6 @@ export function Browse({
           ))}
         </div>
         <div className="browse-controls">
-          <label className="sort category-picker">
-            <LayoutGrid aria-hidden="true" size={16} />
-            <select
-              aria-label="Browse by category"
-              value={filters.category}
-              onChange={(event) =>
-                setFilters({ ...filters, category: event.target.value })
-              }
-            >
-              <option value="">All categories</option>
-              {options.data?.categories.map((category) => (
-                <option key={category}>{category}</option>
-              ))}
-            </select>
-            <ChevronDown aria-hidden="true" size={15} />
-          </label>
           <Button
             className="filters-toggle"
             aria-label={count ? "Filters (" + count + ")" : "Filters"}
@@ -423,10 +465,23 @@ export function Browse({
             </select>
             <ChevronDown size={15} />
           </label>
+          <div role="group" aria-label="Listing layout" className="view-switch">
+            {viewOptions.map(([mode, Icon]) => (
+              <button
+                key={mode}
+                type="button"
+                aria-label={mode === "grid" ? "Grid view" : "List view"}
+                aria-pressed={view === mode}
+                onClick={() => chooseView(mode)}
+              >
+                <Icon size={19} aria-hidden="true" />
+              </button>
+            ))}
+          </div>
         </div>
       </div>
       {count > 0 && (
-        <div className="flex flex-wrap gap-2 pb-5">
+        <div className="active-filters">
           {Object.entries(filters).map(
             ([key, v]) =>
               v && (
@@ -447,16 +502,25 @@ export function Browse({
                 </Button>
               ),
           )}
+          <button type="button" onClick={reset} className="reset-filters">
+            Clear all
+          </button>
         </div>
       )}
       {listings.data?.length ? (
         <>
-          <section className="listings" aria-label="Listings">
+          <section className="listings" data-view={view} aria-label="Listings">
             {listings.data.map((item) => (
               <article key={item.id} className="listing-card">
                 <PosterCard person={item.owner} />
                 <div className="photo">
                   <Photo src={item.photos[0]} title={item.title} />
+                  {item.photos.length > 1 && (
+                    <span className="photo-count">
+                      <Images size={14} aria-hidden="true" />
+                      {item.photos.length}
+                    </span>
+                  )}
                   {(item.status !== "available" ||
                     item.moderation_status === "removed") && (
                     <span className="badge status">
@@ -471,31 +535,36 @@ export function Browse({
                     )}
                 </div>
                 <div className="card-desc">
-                  <div className="card-meta">
-                    <CategoryLabel name={item.category} />
-                    <span>{item.condition}</span>
-                  </div>
-                  <h2>
-                    <button
-                      className="full-hit"
-                      onClick={() => openItem(item.id)}
-                    >
-                      {item.title}
-                    </button>
-                  </h2>
-                  <div className="card-footer">
+                  <div className="card-title">
+                    <h3>
+                      <button
+                        className="full-hit"
+                        onClick={() => openItem(item.id)}
+                      >
+                        {item.title}
+                      </button>
+                    </h3>
                     <strong className="price" data-type={item.type}>
                       {price(item)}
                     </strong>
+                  </div>
+                  <div className="card-meta">
+                    <span>{item.category}</span>
+                    <span>{item.condition}</span>
+                  </div>
+                  <div className="card-footer">
                     <div className="card-pickup">
                       <MapPin size={15} aria-hidden="true" />
-                      {item.location}
+                      <span>{item.location}</span>
                       {item.type === "donation" &&
                         item.status === "available" &&
                         item.moderation_status === "visible" && (
                           <span> · {item.available_quantity} left</span>
                         )}
                     </div>
+                    <span className="card-view" aria-hidden="true">
+                      View <ArrowRight size={16} />
+                    </span>
                   </div>
                 </div>
               </article>
@@ -523,7 +592,7 @@ export function Browse({
           <State
             query={listings}
             empty={
-              count || type || term
+              filtered
                 ? "No items match these filters."
                 : scope === "saved"
                   ? "Tap the heart on a listing to save it here."
@@ -532,7 +601,7 @@ export function Browse({
                     : "No listings are available yet."
             }
           />
-          {!listings.isPending && !!(count || type || term) && (
+          {!listings.isPending && filtered && (
             <Button onClick={reset} variant="outline">
               Clear search and filters
             </Button>

@@ -34,6 +34,7 @@ import { ListingDetail } from "./listing-detail";
 import { ListingForm } from "./listing-form";
 import { Requests, Messages, LoadMore } from "./activity";
 import "./market.css";
+import "./catalog.css";
 
 const pages = [
   ["browse", "Browse", Store],

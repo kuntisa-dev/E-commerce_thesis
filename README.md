@@ -19,7 +19,9 @@ Anyone with access to this local server can choose any demo identity. Keep the s
 
 ### Browse by category or poster
 
-On **Browse**, search for a name such as **Dara Sok** or a major such as **Architecture**. Choose **Bags** from **All categories**, then open **Filters** and select **Year 3**. The green backpack shows the poster’s name, year of study and major. The **Newest first** menu also sorts by category, poster name, study year or major.
+On **Browse**, search for a name such as **Dara Sok** or a major such as **Architecture**. Select the **Bags** tile below search, then open **Filters** and select **Year 3**. The green backpack shows the poster’s name, year of study and major. The **Newest first** menu also sorts by category, poster name, study year or major.
+
+Select **All** to browse every category. Switch between **Grid view** and **List view** to change how products appear. Your browser remembers the layout. Open a card and tap its photo to enlarge it, then choose **Zoom in** for a closer look. The heart saves an item without opening it.
 
 Select **All majors** beside search to look up a program by name, shortcut or Khmer keyword. The picker shows majors with listings first. Bookmark the page to reuse a major, study year, category and sort order after signing in. See the [major search guide and sources](docs/major-search.md).
 

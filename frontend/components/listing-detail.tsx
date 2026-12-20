@@ -1,6 +1,11 @@
-import { useState } from "react";
+import { useState, useLayoutEffect, useRef } from "react";
 import {
   Flag,
+  Maximize2,
+  ZoomIn,
+  ZoomOut,
+  ChevronLeft,
+  ChevronRight,
   HandHeart,
   MapPin,
   MessageCircle,
@@ -45,7 +50,6 @@ export function ListingDetail({
 }: Details) {
   const query = useResource<Listing>("/listings/" + id, true, 15000);
   const item = query.data;
-  const [index, setIndex] = useState(0);
   const [appealing, setAppealing] = useState(false);
   const [report, setReport] = useState(false);
   const [message, setMessage] = useState(false);
@@ -134,7 +138,6 @@ export function ListingDetail({
         </form>
       </Modal>
     );
-  const shown = item.photos[index] || item.photos[0];
   return (
     <Modal wide title={item.title} close={close}>
       <div className="details-grid">
@@ -148,28 +151,13 @@ export function ListingDetail({
               </Button>
             )}
           </div>
-          <div className="photo detail-photo">
-            <Photo key={shown} src={shown} title={item.title} />
-            {open && <Save item={item} />}
-          </div>
-          {item.photos.length > 1 && (
-            <div className="flex flex-wrap gap-2 mt-3">
-              {item.photos.map((src, i) => (
-                <button
-                  className="thumb"
-                  key={src}
-                  aria-pressed={index === i}
-                  onClick={() => setIndex(i)}
-                >
-                  <Photo title={"View photo " + (i + 1)} src={src} />
-                </button>
-              ))}
-            </div>
-          )}
+          <ProductPhotos item={item} canSave={open} />
         </div>
-        <div className="space-y-4">
+        <div className="detail-info space-y-4">
           <div className="flex items-center gap-3 flex-wrap">
-            <strong className="price text-3xl">{price(item)}</strong>
+            <strong className="price text-3xl" data-type={item.type}>
+              {price(item)}
+            </strong>
             {removed && (
               <span className="badge bg-amber-100 text-amber-900">Removed</span>
             )}
@@ -179,14 +167,14 @@ export function ListingDetail({
                 : item.status}
             </span>
           </div>
-          <p className="text-sm text-muted">
-            {item.category} · {item.condition} · {stamp(item.created_at)}
-          </p>
-          <p className="wrap-anywhere whitespace-pre-wrap">
-            {item.description}
-          </p>
+          <div className="detail-meta">
+            <span>{item.category}</span>
+            <span>{item.condition}</span>
+            <time dateTime={item.created_at}>{stamp(item.created_at)}</time>
+          </div>
           {(!active || active.status === "pending") && (
             <div className="pickup">
+              <h3>Campus pickup</h3>
               <p>
                 <MapPin size={17} />
                 {item.location}
@@ -349,9 +337,126 @@ export function ListingDetail({
               </>
             )
           )}
+          <div className="detail-description">
+            <h3>Description</h3>
+            <p className="wrap-anywhere whitespace-pre-wrap">
+              {item.description}
+            </p>
+          </div>
         </div>
       </div>
     </Modal>
+  );
+}
+
+function ProductPhotos({ item, canSave }: { item: Listing; canSave: boolean }) {
+  const [index, setIndex] = useState(0);
+  const [enlarged, setEnlarged] = useState(false);
+  const [zoom, setZoom] = useState(false);
+  const frame = useRef<HTMLDivElement>(null);
+  const count = item.photos.length;
+  const current = index < count ? index : 0;
+  const shown = item.photos[current];
+  const move = (delta: number) => {
+    setZoom(false);
+    setIndex((current + count + delta) % count);
+  };
+  useLayoutEffect(() => {
+    const box = frame.current;
+    if (!box || !zoom) return;
+    box.scrollLeft = (box.scrollWidth - box.clientWidth) / 2;
+    box.scrollTop = (box.scrollHeight - box.clientHeight) / 2;
+  }, [zoom]);
+  return (
+    <div
+      className="product-photos"
+      onKeyDown={(e) => {
+        if (!enlarged || count < 2 || e.target === frame.current) return;
+        if (e.key === "ArrowRight") move(1);
+        if (e.key === "ArrowLeft") move(-1);
+      }}
+    >
+      <div className="photo detail-photo">
+        <Photo key={shown} src={shown} title={item.title} />
+        {shown && (
+          <button
+            className="enlarge-photo"
+            aria-label="Enlarge photo"
+            onClick={() => setEnlarged(true)}
+          >
+            <Maximize2 size={19} aria-hidden="true" />
+          </button>
+        )}
+        {canSave && <Save item={item} />}
+      </div>
+      {count > 1 && (
+        <div className="flex flex-wrap gap-2 mt-3">
+          {item.photos.map((src, i) => (
+            <button
+              className="thumb"
+              key={src}
+              aria-pressed={current === i}
+              aria-label={"View photo " + (i + 1)}
+              onClick={() => setIndex(i)}
+            >
+              <Photo title={"View photo " + (i + 1)} src={src} />
+            </button>
+          ))}
+        </div>
+      )}
+      {enlarged && shown && (
+        <Modal
+          title="Product photos"
+          wide
+          close={() => {
+            setEnlarged(false);
+            setZoom(false);
+          }}
+        >
+          <div
+            className="enlarged-photo"
+            ref={frame}
+            data-zoom={zoom}
+            tabIndex={zoom ? 0 : undefined}
+            role="region"
+            aria-label="Photo preview"
+          >
+            <div className="photo">
+              <Photo key={shown} src={shown} title={item.title} />
+            </div>
+          </div>
+          <div className="photo-controls">
+            <Button variant="secondary" onClick={() => setZoom(!zoom)}>
+              {zoom ? <ZoomOut size={18} /> : <ZoomIn size={18} />}
+              {zoom ? "Fit photo" : "Zoom in"}
+            </Button>
+            {count > 1 && (
+              <>
+                <Button
+                  size="icon"
+                  variant="outline"
+                  aria-label="Previous photo"
+                  onClick={() => move(-1)}
+                >
+                  <ChevronLeft size={20} />
+                </Button>
+                <span role="status">
+                  {current + 1} / {count}
+                </span>
+                <Button
+                  size="icon"
+                  variant="outline"
+                  aria-label="Next photo"
+                  onClick={() => move(1)}
+                >
+                  <ChevronRight size={20} />
+                </Button>
+              </>
+            )}
+          </div>
+        </Modal>
+      )}
+    </div>
   );
 }
 

@@ -492,8 +492,9 @@ test("marketplace cards show the poster and sort or filter by category and studi
     await expect(cards.first()).toContainText(value);
   }
   await page
-    .getByRole("combobox", { name: "Browse by category" })
-    .selectOption("Bags");
+    .getByRole("group", { name: "Browse by category" })
+    .getByRole("button", { name: "Bags", exact: true })
+    .click();
   await expect(cards).toHaveCount(1);
   await page.getByRole("button", { name: /Filters/ }).click();
   const dialog = page.getByRole("dialog");

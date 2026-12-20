@@ -73,7 +73,7 @@ export function ListingForm({
         >
           <input name="type" type="hidden" value={type} />
           {!listing && (
-            <div className="flex gap-2">
+            <div className="post-type">
               <Button
                 type="button"
                 aria-pressed={type === "sale"}
@@ -290,7 +290,7 @@ export function ListingForm({
                 : errorText(save.error)}
             </div>
           )}
-          <div className="flex gap-3 justify-end">
+          <div className="dialog-actions">
             <Button type="button" variant="ghost" onClick={close}>
               Cancel
             </Button>

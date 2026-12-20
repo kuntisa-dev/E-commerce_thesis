@@ -494,7 +494,7 @@ test("the marketplace uses a still campus photo and respects motion preferences 
   await expect(banner.getByRole("heading")).toHaveText("Campus Marketplace");
   await expect(banner.locator("video")).toHaveCount(0);
   const campus = banner.locator("img");
-  await expect(campus).toHaveAttribute("src", "/norton/building.jpg");
+  await expect(campus).toHaveAttribute("src", /\/norton\/building\.jpg$/);
   await expect(campus).toBeVisible();
   await expect
     .poll(() => campus.evaluate((img: HTMLImageElement) => img.naturalWidth))
@@ -680,4 +680,87 @@ test("exact shortcuts avoid unrelated majors with listings", async ({
   await expect(
     page.getByRole("button", { name: "Computer Science", exact: true }),
   ).toBeVisible();
+});
+
+test("category shortcuts, view preferences and photo controls work on small screens", async ({
+  page,
+}) => {
+  const item = { ...book, photos: ["/campus.webp", "/norton/building.jpg"] };
+  await fixtures(page, {
+    listings: [item],
+    "listings/12": item,
+    options: {
+      ...options,
+      categories: [
+        "Electronics",
+        "Books",
+        "Bags",
+        "Furniture",
+        "Sports",
+        "Clothing",
+        "Other",
+        "School supplies",
+      ],
+    },
+  });
+  await page.setViewportSize({ width: 320, height: 740 });
+  await page.goto("/home?sort=major&study_year=3");
+  const shortcuts = page.getByRole("group", { name: "Browse by category" });
+  const books = shortcuts.getByRole("button", { name: "Books", exact: true });
+  await books.click();
+  await expect(books).toHaveAttribute("aria-pressed", "true");
+  expect(Object.fromEntries(new URL(page.url()).searchParams)).toMatchObject({
+    sort: "major",
+    category: "Books",
+    study_year: "3",
+  });
+  await button(page, "More categories").click();
+  await page
+    .getByRole("dialog")
+    .getByRole("button", { name: "School supplies" })
+    .click();
+  await expect(page).toHaveURL(/category=School\+supplies/);
+  await shortcuts.getByRole("button", { name: "All categories" }).click();
+  await expect(page).not.toHaveURL(/category=/);
+  await button(page, "List view").click();
+  await page.reload();
+  await expect(button(page, "List view")).toHaveAttribute(
+    "aria-pressed",
+    "true",
+  );
+  const card = page.getByRole("article");
+  await expect(card.getByText("View", { exact: true })).toBeVisible();
+  const photo = await card.locator(".photo").boundingBox();
+  await page.mouse.click(photo!.x + 20, photo!.y + 50);
+  await button(page, "Enlarge photo").click();
+  await button(page, "Zoom in").click();
+  const preview = page.getByRole("region", { name: "Photo preview" });
+  expect(
+    await preview.evaluate((el) => el.scrollWidth / el.clientWidth),
+  ).toBeCloseTo(2, 1);
+  await button(page, "Next photo").click();
+  await expect(button(page, "Zoom in")).toBeVisible();
+  const viewer = page.getByRole("dialog", { name: "Product photos" });
+  await expect(viewer.getByRole("img")).toHaveAttribute(
+    "src",
+    /\/norton\/building\.jpg$/,
+  );
+  await page.keyboard.press("ArrowLeft");
+  await expect(viewer.getByRole("img")).toHaveAttribute(
+    "src",
+    /\/campus\.webp$/,
+  );
+  await page.keyboard.press("Escape");
+  await expect(button(page, "Enlarge photo")).toBeVisible();
+  await page.keyboard.press("Escape");
+  await button(page, "Grid view").click();
+  await expect(button(page, "Grid view")).toHaveAttribute(
+    "aria-pressed",
+    "true",
+  );
+  await button(page, "Clear all").click();
+  await expect(page).toHaveURL(/home\?sort=major/);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(
+    320,
+  );
 });

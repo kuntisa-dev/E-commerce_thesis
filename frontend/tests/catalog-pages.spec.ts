@@ -91,8 +91,9 @@ test("Browse loads another page on demand, handles a retry and resets after filt
   );
   expect(reads).toBe(pageReads);
   await page
-    .getByRole("combobox", { name: "Browse by category" })
-    .selectOption("Books");
+    .getByRole("group", { name: "Browse by category" })
+    .getByRole("button", { name: "Books", exact: true })
+    .click();
   await expect(cards).toHaveCount(1);
   await expect(cards.first()).toContainText("Book 5");
 });
