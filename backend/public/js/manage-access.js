@@ -16,7 +16,7 @@
             roleQuery: "",
             closed: [],
             leaving: false,
-            formDirty: false,
+            dialogDirty: false,
             lastFocus: null,
             get changes() {
                 const current = this.$wire.keys,
@@ -24,6 +24,18 @@
                 return (
                     current.filter((k) => !original.includes(k)).length +
                     original.filter((k) => !current.includes(k)).length
+                );
+            },
+            get formDirty() {
+                const w = this.$wire;
+                if (!w.editing) return this.dialogDirty;
+                // Edit and Review are separate dialogs for the same draft.
+                const original = w.original;
+                return (
+                    w.roleName !== original.name ||
+                    w.roleDescription !== original.description ||
+                    w.roleIcon !== original.icon ||
+                    w.roleColor !== original.color
                 );
             },
             get dirty() {
@@ -64,6 +76,7 @@
                 const url = new URL(location.href);
                 url.searchParams.set("lang", select.value);
                 url.searchParams.set("tab", this.$wire.tab);
+                if (!this.$wire.personId) url.searchParams.delete("person");
                 location.assign(url);
             },
             resetSearch() {
@@ -128,6 +141,13 @@
                 this.$watch("query", () => {
                     this.closed = [];
                 });
+                this.$watch("$wire.personId", (id) => {
+                    if (id) return;
+                    const url = new URL(location.href);
+                    if (!url.searchParams.has("person")) return;
+                    url.searchParams.delete("person");
+                    history.replaceState(history.state, "", url);
+                });
             },
             enabled(keys) {
                 return keys.filter((key) => this.has(key)).length;
@@ -155,9 +175,10 @@
                 this.$nextTick(() => {
                     if (!this.$el.isConnected) return;
                     this.$el.showModal();
+                    if (this.$wire.editing) return;
                     const initial = this.signature();
                     this.$watch("signature()", (value) => {
-                        this.formDirty = value !== initial;
+                        this.dialogDirty = value !== initial;
                     });
                 });
             },
@@ -190,7 +211,7 @@
                 this.lastFocus = null;
             },
             destroy() {
-                this.formDirty = false;
+                this.dialogDirty = false;
                 if (this.$el.open) this.$el.close();
                 this.restoreFocus();
             },

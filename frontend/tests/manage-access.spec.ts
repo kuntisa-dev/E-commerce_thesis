@@ -141,6 +141,70 @@ test("a new role starts empty, confirmed grants survive reload and unassigned ro
   await expect(page.getByText(name + " East", { exact: true })).toHaveCount(0);
 });
 
+test("a metadata-only role edit keeps its draft warning through review", async ({
+  page,
+}) => {
+  await page.getByRole("button", { name: /^Report Reviewer.*member/i }).click();
+  await expect(
+    page.getByRole("heading", { name: "Report Reviewer", exact: true }),
+  ).toBeVisible();
+  await button(page, "Role actions").click();
+  await button(page, "Edit Role").click();
+  const dialog = page.getByRole("dialog");
+  const name = dialog.getByLabel("Role name");
+  await name.fill("Report Reviewer East");
+  await button(page, "Review Changes").click();
+  await expect(
+    dialog.getByRole("heading", { name: "Review Changes" }),
+  ).toBeVisible();
+  await expect(dialog.getByLabel("Reason for change")).toBeEmpty();
+  expect
+    .soft(
+      await page.evaluate(() => {
+        const unload = new Event("beforeunload", { cancelable: true });
+        window.dispatchEvent(unload);
+        return unload.defaultPrevented;
+      }),
+    )
+    .toBe(true);
+
+  await button(page, "Go Back").click();
+  await expect(name).toHaveValue("Report Reviewer East");
+  const prompts: string[] = [];
+  page.once("dialog", async (prompt) => {
+    prompts.push(prompt.type());
+    await prompt.dismiss();
+  });
+  await button(page, "Cancel").click();
+  expect(prompts).toEqual(["confirm"]);
+  await expect(name).toHaveValue("Report Reviewer East");
+});
+
+test("a closed People drawer stays closed on language change", async ({
+  page,
+}) => {
+  await page.goto(office + "/admin/users");
+  await page
+    .getByLabel("Find by name or exact Norton ID")
+    .fill("demo-lecturer");
+  await button(page, "View Sopheak Lim").click();
+  await page.getByRole("link", { name: "Manage Roles", exact: true }).click();
+
+  const drawer = page.getByRole("dialog");
+  await expect(drawer).toContainText("Sopheak Lim");
+  await expect(page).toHaveURL(/[?&]person=\d+/);
+  await drawer.getByRole("button", { name: "Close", exact: true }).click();
+  await expect(drawer).toBeHidden();
+  await expect.soft(page).not.toHaveURL(/[?&]person=/, { timeout: 2000 });
+
+  await page.getByLabel("Language").selectOption("km");
+  await expect(
+    page.getByRole("heading", { name: "គ្រប់គ្រងសិទ្ធិ", exact: true }),
+  ).toBeVisible();
+  await expect(page).toHaveURL(/[?&]tab=people(?:&|$)/);
+  await expect(drawer).toBeHidden();
+});
+
 test("People assignment review preserves overlapping permissions on a phone", async ({
   page,
 }) => {
