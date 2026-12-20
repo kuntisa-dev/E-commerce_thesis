@@ -21,19 +21,31 @@ export type Poster = User & {
 };
 export type Member = Poster & { panel_access: boolean };
 
-export function posterDetails(person: Poster) {
+export function posterProfile(person: Poster) {
   if (person.role === "student") {
-    return (
-      [
+    return {
+      role: "Student",
+      detail: [
         person.study_year ? "Year " + person.study_year : "",
         person.major?.trim(),
       ]
         .filter(Boolean)
-        .join(" · ") || "Student"
-    );
+        .join(" · "),
+    } as const;
   }
-  const role = person.role === "lecturer" ? "Lecturer" : "Staff";
-  return [role, person.department].filter(Boolean).join(" · ");
+  const role =
+    person.role === "lecturer"
+      ? "Lecturer"
+      : person.role === "staff"
+        ? "Staff"
+        : "Member";
+  return { role, detail: person.department?.trim() } as const;
+}
+
+export function posterDetails(person: Poster) {
+  const { role, detail } = posterProfile(person);
+  if (role === "Student") return detail || role;
+  return [role, detail].filter(Boolean).join(" · ");
 }
 export type Session = {
   user: Member | null;

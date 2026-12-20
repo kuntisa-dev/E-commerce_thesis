@@ -19,9 +19,9 @@ import {
   useAction,
   useResource,
   stamp,
-  posterDetails,
 } from "@/lib/api";
-import { Modal, State, Avatar } from "./ui/shared";
+import { Modal, State } from "./ui/shared";
+import { PosterCard } from "./poster-card";
 import { Button } from "./ui/button";
 import { Photo, Save } from "./browse";
 import { PickupSummary } from "./pickup";
@@ -139,6 +139,15 @@ export function ListingDetail({
     <Modal wide title={item.title} close={close}>
       <div className="details-grid">
         <div>
+          <div className="detail-poster">
+            <PosterCard person={item.owner} />
+            {!own && (
+              <Button variant="ghost" size="sm" onClick={() => setReport(true)}>
+                <Flag size={15} />
+                Report
+              </Button>
+            )}
+          </div>
           <div className="photo detail-photo">
             <Photo key={shown} src={shown} title={item.title} />
             {open && <Save item={item} />}
@@ -156,21 +165,6 @@ export function ListingDetail({
                 </button>
               ))}
             </div>
-          )}
-          <div className="member">
-            <Avatar name={item.owner.name} />
-            <span>
-              <strong>{item.owner.name}</strong>
-              <small className="block text-muted wrap-anywhere">
-                {posterDetails(item.owner)}
-              </small>
-            </span>
-          </div>
-          {!own && (
-            <Button variant="ghost" size="sm" onClick={() => setReport(true)}>
-              <Flag size={15} />
-              Report
-            </Button>
           )}
         </div>
         <div className="space-y-4">

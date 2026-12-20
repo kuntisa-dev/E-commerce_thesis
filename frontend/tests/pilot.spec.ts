@@ -483,6 +483,47 @@ test("editing a listing with a closed pickup room requires an explicit replaceme
   await expect(page.getByText("Meet at the east entrance.")).toBeVisible();
 });
 
+test("the poster's name, role and department appear above the product on desktop and mobile", async ({
+  page,
+}) => {
+  const lecturer = {
+    ...other,
+    name: "Sopheak Lim",
+    role: "lecturer",
+    department: "Software Development",
+  };
+  const listing = { ...book, owner: lecturer, photos: ["/campus.webp"] };
+  await fixtures(page, {
+    listings: [listing, { ...listing, id: 13, owner: other }],
+    "listings/12": listing,
+  });
+  await page.goto("/home");
+  const card = page.getByRole("article").filter({ hasText: lecturer.name });
+  const header = card.locator("header");
+  await expect(header).toContainText(lecturer.name);
+  await expect(header.getByText("Lecturer", { exact: true })).toBeVisible();
+  await expect(header.getByText(lecturer.department)).toBeVisible();
+  const staff = page.getByRole("article").filter({ hasText: other.name });
+  await expect(staff.locator("header").getByText("Staff")).toBeVisible();
+  await expect(staff.locator("header")).toContainText(other.department);
+  for (const width of [1280, 1024, 390, 320]) {
+    await page.setViewportSize({ width, height: 800 });
+    const poster = await header.boundingBox();
+    const photo = await card.getByRole("img").boundingBox();
+    const price = await card.getByText("Free", { exact: true }).boundingBox();
+    expect(poster!.y + poster!.height).toBeLessThanOrEqual(photo!.y + 1);
+    expect(photo!.y + photo!.height).toBeLessThanOrEqual(price!.y + 1);
+    await card.getByRole("button", { name: /Save/ }).click({ trial: true });
+    expect(
+      await page.evaluate(() => document.documentElement.scrollWidth),
+    ).toBe(width);
+  }
+  await card.getByRole("button", { name: book.title, exact: true }).click();
+  const dialog = page.getByRole("dialog");
+  await expect(dialog.getByText("Lecturer", { exact: true })).toBeVisible();
+  await expect(dialog.getByText(lecturer.department)).toBeVisible();
+});
+
 test("a student without a supplied year or major has a readable fallback on narrow screens", async ({
   page,
 }) => {
@@ -504,7 +545,10 @@ test("a student without a supplied year or major has a readable fallback on narr
   await page.goto("/home");
   const card = page.getByRole("article");
   await expect(card).toContainText("Long Student Name");
-  await expect(card.getByText("Student", { exact: true })).toBeVisible();
+  await expect(card.getByText("Student", { exact: true })).toHaveCount(1);
+  await expect(
+    card.locator("header").getByText("Student", { exact: true }),
+  ).toBeVisible();
   await expect(card).not.toContainText(/Year|null|undefined|Unknown/);
   expect(
     await page.evaluate(() => document.documentElement.scrollWidth),

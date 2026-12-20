@@ -470,9 +470,13 @@ test("marketplace cards show the poster and sort or filter by category and studi
   await expect(headphones).toContainText("Electronics");
   await expect(headphones).toContainText("Dara Sok");
   await expect(headphones).toContainText("Year 3 · Architecture");
-  await expect(
-    cards.filter({ hasText: "13-inch silver laptop" }),
-  ).toContainText("Lecturer · Computer Science");
+  await expect(headphones.locator("header").getByText("Student")).toBeVisible();
+  const lecturer = cards
+    .filter({ hasText: "13-inch silver laptop" })
+    .locator("header");
+  await expect(lecturer).toContainText("Sopheak Lim");
+  await expect(lecturer.getByText("Lecturer", { exact: true })).toBeVisible();
+  await expect(lecturer).toContainText("Computer Science");
   const sort = page.getByRole("combobox", { name: "Sort listings" });
   for (const [key, value] of [
     ["category", "Bags"],

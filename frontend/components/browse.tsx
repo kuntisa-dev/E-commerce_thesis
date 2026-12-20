@@ -25,17 +25,17 @@ import {
   sortLabels,
 } from "@/lib/browse-query";
 import { MajorPicker } from "./major-picker";
+import { PosterCard } from "./poster-card";
 import { motion } from "motion/react";
 import {
   type Listing,
   type Options,
   price,
-  posterDetails,
   useFavorite,
   useResource,
   usePagedResource,
 } from "@/lib/api";
-import { Avatar, Modal, State } from "./ui/shared";
+import { Modal, State } from "./ui/shared";
 import { Button } from "./ui/button";
 
 const categoryIcons = new Map<string, ReactNode>(
@@ -443,12 +443,25 @@ export function Browse({
           >
             {listings.data.map((item) => (
               <article key={item.id} className="listing-card">
+                <PosterCard person={item.owner} />
                 <div className="photo">
                   <Photo src={item.photos[0]} title={item.title} />
                   <CategoryLabel name={item.category} />
+                  {(item.status !== "available" ||
+                    item.moderation_status === "removed") && (
+                    <span className="badge status">
+                      {item.moderation_status === "removed"
+                        ? "Removed"
+                        : item.status}
+                    </span>
+                  )}
+                  {item.moderation_status === "visible" &&
+                    ["available", "reserved"].includes(item.status) && (
+                      <Save item={item} />
+                    )}
                 </div>
                 <div className="card-desc">
-                  <div className="flex justify-between gap-2 items-center">
+                  <div className="flex flex-wrap justify-between gap-x-2 gap-y-1 items-center">
                     <strong className="price">{price(item)}</strong>
                     <span className="text-xs text-muted font-semibold">
                       {item.condition}
@@ -472,28 +485,6 @@ export function Browse({
                       )}
                   </div>
                 </div>
-                <div className={"card-poster poster-" + item.owner.role}>
-                  <Avatar name={item.owner.name} />
-                  <div>
-                    <strong>
-                      <span className="sr-only">Posted by </span>
-                      {item.owner.name}
-                    </strong>
-                    <span>{posterDetails(item.owner)}</span>
-                  </div>
-                </div>
-                {(item.status !== "available" ||
-                  item.moderation_status === "removed") && (
-                  <span className="badge status">
-                    {item.moderation_status === "removed"
-                      ? "Removed"
-                      : item.status}
-                  </span>
-                )}
-                {item.moderation_status === "visible" &&
-                  ["available", "reserved"].includes(item.status) && (
-                    <Save item={item} />
-                  )}
               </article>
             ))}
           </motion.section>
