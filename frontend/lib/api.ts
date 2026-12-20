@@ -123,6 +123,8 @@ export type Message = {
   id: number;
   sender_id: number;
   body: string;
+  voice_ms?: number | null;
+  voice_peaks?: number[] | null;
   created_at: string;
 };
 export type Notice = {

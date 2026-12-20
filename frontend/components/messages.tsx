@@ -37,6 +37,7 @@ import { LoadMore } from "./activity";
 import { Report } from "./listing-detail";
 import { Photo } from "./browse";
 import { ChatForm } from "./chat-form";
+import { VoicePlayer, pauseVoice } from "./voice-player";
 import "./messages.css";
 
 type InboxProps = {
@@ -354,7 +355,10 @@ function Thread({
           size="icon"
           variant="ghost"
           className="thread-back"
-          onClick={back}
+          onClick={() => {
+            pauseVoice();
+            back();
+          }}
           aria-label="Back to conversations"
         >
           <ArrowLeft size={20} />
@@ -393,7 +397,7 @@ function Thread({
       <ChatListing chat={chat} openItem={openItem} />
       <History chat={chat} user={user} selected={selected} />
       {chat.can_message ? (
-        <ChatForm chat={chat.id} drafts={drafts} />
+        <ChatForm key={String(selected)} chat={chat.id} drafts={drafts} />
       ) : (
         <p role="status" className="thread-closed">
           <LockKeyhole size={18} aria-hidden="true" />
@@ -508,7 +512,21 @@ function History({
                     (m.sender_id === user.id ? "outgoing" : "incoming")
                   }
                 >
-                  <p>{m.body}</p>
+                  {m.voice_ms && m.voice_peaks ? (
+                    <VoicePlayer
+                      source={
+                        "/conversations/" +
+                        chat.id +
+                        "/messages/" +
+                        m.id +
+                        "/voice"
+                      }
+                      milliseconds={m.voice_ms}
+                      peaks={m.voice_peaks}
+                    />
+                  ) : (
+                    <p>{m.body}</p>
+                  )}
                   <time
                     dateTime={m.created_at}
                     title={label + " · " + clock.format(date)}

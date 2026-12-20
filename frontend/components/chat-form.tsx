@@ -1,8 +1,10 @@
 import { useLayoutEffect, useRef, useState } from "react";
 import * as Dropdown from "@radix-ui/react-dropdown-menu";
-import { LoaderCircle, Send, Zap } from "lucide-react";
+import { LoaderCircle, Mic, Send, Square, Trash2, Zap } from "lucide-react";
 import { http, useAction, type Chat } from "@/lib/api";
 import { Button } from "./ui/button";
+import { useVoiceRecorder } from "@/lib/voice";
+import { pauseVoice, VoicePlayer, voiceTime, Waveform } from "./voice-player";
 
 const replies = [
   "What time works for you?",
@@ -23,6 +25,14 @@ export function ChatForm({
   drafts?: Map<number, string>;
 }) {
   const [body, setBody] = useState(() => (chat && drafts?.get(chat)) || "");
+  const {
+    state: voice,
+    start,
+    stop,
+    discard,
+    panel: recorderRef,
+  } = useVoiceRecorder();
+  const recording = !!voice;
   const field = useRef<HTMLTextAreaElement>(null);
   function update(text: string) {
     setBody(text);
@@ -32,32 +42,116 @@ export function ChatForm({
     }
   }
   useLayoutEffect(() => {
-    const input = field.current!;
-    function resize() {
+    const input = field.current;
+    if (!input) return;
+    const resize = () => {
       input.style.height = "auto";
       input.style.height = input.scrollHeight + "px";
-    }
+    };
     resize();
     window.addEventListener("resize", resize);
     return () => window.removeEventListener("resize", resize);
-  }, [body]);
+  }, [body, recording]);
   const send = useAction(
-    async (text: string) =>
-      (
-        await http.post<Chat>(
-          chat
-            ? "/conversations/" + chat + "/messages"
-            : "/listings/" + listing + "/conversations",
-          { body: text.trim() },
-        )
-      ).data,
-    (result) => {
+    async (content: string | Blob) => {
+      const url = chat
+        ? "/conversations/" + chat + "/messages"
+        : "/listings/" + listing + "/conversations";
+      if (typeof content === "string") {
+        return {
+          result: (await http.post<Chat>(url, { body: content.trim() })).data,
+          voice: false,
+        };
+      }
+      const data = new FormData();
+      data.append("voice", content, "voice.wav");
+      return { result: (await http.post<Chat>(url, data)).data, voice: true };
+    },
+    ({ result, voice }) => {
       // A send might finish after switching away and starting another draft.
-      if (!chat || !drafts || drafts.get(chat) === body) update("");
+      if (voice) discard();
+      else if (!chat || !drafts || drafts.get(chat) === body) update("");
       if (!chat) openChat?.(result.id);
     },
     ["/conversations"],
   );
+  if (voice) {
+    return (
+      <div className="composer">
+        <div
+          ref={recorderRef}
+          className="compose-box voice-controls"
+          role="group"
+          aria-label="Voice recorder"
+        >
+          <Button
+            type="button"
+            size="icon"
+            variant="ghost"
+            className="voice-discard"
+            disabled={send.isPending}
+            aria-label="Discard recording"
+            title="Discard recording"
+            onClick={discard}
+          >
+            <Trash2 size={19} />
+          </Button>
+          {voice.phase === "permission" ? (
+            <span className="voice-status" role="status">
+              <LoaderCircle className="animate-spin" size={16} /> Waiting for
+              microphone…
+            </span>
+          ) : voice.phase === "recording" ? (
+            <>
+              <span className="voice-status" role="status">
+                <span className="rec-dot" />
+                Recording
+              </span>
+              <Waveform peaks={voice.peaks} />
+              <span className="voice-time">
+                {voiceTime(voice.milliseconds)}
+              </span>
+              <Button
+                type="button"
+                className="voice-stop"
+                aria-label="Stop recording"
+                title="Stop recording"
+                onClick={stop}
+              >
+                <Square size={15} fill="currentColor" /> <span>Stop</span>
+              </Button>
+            </>
+          ) : (
+            <>
+              <VoicePlayer
+                source={voice.clip.file}
+                milliseconds={voice.clip.milliseconds}
+                peaks={voice.clip.peaks}
+              />
+              <Button
+                type="button"
+                className="send-button"
+                aria-label="Send voice message"
+                title="Send voice message"
+                disabled={send.isPending}
+                onClick={() => {
+                  pauseVoice();
+                  send.mutate(voice.clip.file);
+                }}
+              >
+                {send.isPending ? (
+                  <LoaderCircle className="animate-spin" size={18} />
+                ) : (
+                  <Send size={18} />
+                )}
+                <span>Send</span>
+              </Button>
+            </>
+          )}
+        </div>
+      </div>
+    );
+  }
   const input = (
     <textarea
       ref={field}
@@ -140,6 +234,21 @@ export function ChatForm({
         {body.length >= 2800 && (
           <span className="message-limit">{3000 - body.length}</span>
         )}
+        <Button
+          type="button"
+          aria-label="Record voice message"
+          title="Record voice message (up to 1 minute)"
+          size="icon"
+          variant="ghost"
+          className="voice-mic"
+          disabled={send.isPending}
+          onClick={() => {
+            pauseVoice();
+            void start();
+          }}
+        >
+          <Mic size={21} />
+        </Button>
         <Button
           aria-label="Send message"
           aria-keyshortcuts="Enter"

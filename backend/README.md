@@ -25,6 +25,12 @@ The [Filament page](app/Filament/Pages/ManageAccess.php) serves `/admin/manage-a
 
 Only the local seeder supplies academic details today. When Norton confirms its ID verification contract and permitted uses, map the verified student record on the server to `$user->syncVerifiedStudies($major, $studyYear)`. The method replaces both fields. Pass a major name and a positive integer representing the year of study, using `null` for each missing value. Confirm the meaning of any calendar year or cohort field before mapping it. Listing forms cannot set these fields. The profile returned to members excludes the Norton identifier.
 
+## Voice messages
+
+Apply the voice message migration before deploying the new client. Both `POST /api/listings/{listing}/conversations` and `POST /api/conversations/{conversation}/messages` accept text in `body` or a multipart file in `voice`. [VoiceClip](app/Services/VoiceClip.php) validates the fixed 16 kHz mono PCM WAV layout, limits duration to 300 ms through 60 seconds and computes the waveform and duration. A full minute uses 1,920,044 bytes. Include the private disk's `voices/` directory in backup and retention planning.
+
+History responses include `voice_ms` and `voice_peaks` for audio. The authenticated client fetches the bytes on demand from `GET /api/conversations/{conversation}/messages/{id}/voice`. Access follows the same participant policy as message history. Blocking stops new messages and preserves old recordings. The inbox and notifications expose no storage paths.
+
 ## Paging and traffic
 
 The collection endpoints for listings, donation requests, notifications and conversations return arrays of up to 24 records. A conversation returns the latest 50 messages in chronological order. When the `X-Has-More` header is `1`, keep the filters and increment `page` from 1. Prepend older message pages. The server applies access checks and filtering on every request. These are numbered pages over live records, so changes can move rows between reads. Clients should deduplicate by ID and refresh to reconcile changes.

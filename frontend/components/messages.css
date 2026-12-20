@@ -719,3 +719,155 @@
     padding: 12px;
   }
 }
+
+/* Voice notes share the text composer's footprint and the chat bubble colors. */
+.voice-mic,
+.voice-discard,
+.voice-play,
+.voice-stop {
+  flex-shrink: 0;
+  border-radius: 11px;
+}
+.voice-mic {
+  color: var(--color-primary);
+}
+.voice-discard {
+  color: #9e2840;
+}
+.voice-discard:hover {
+  color: #88152e;
+  background: #fff0f2;
+}
+.compose-box.voice-controls {
+  align-items: center;
+  padding: 5px;
+  gap: 10px;
+}
+.voice-controls:has(.voice-stop) {
+  border-color: #e7c0ca;
+}
+.voice-status,
+.voice-time {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-weight: 650;
+  font-size: 14px;
+  line-height: 1.25;
+}
+.voice-status {
+  color: #a21e37;
+}
+.rec-dot {
+  width: 8px;
+  height: 8px;
+  background: #d42b46;
+  border-radius: 50%;
+}
+.voice-time {
+  flex-shrink: 0;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+.voice-stop {
+  background: #b6203d;
+  color: white;
+  padding: 0 15px;
+}
+.voice-stop:hover {
+  background: #971e35;
+}
+.voice-player {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  gap: 10px;
+  color: var(--color-primary);
+}
+.voice-controls .voice-player {
+  flex: 1;
+}
+.voice-play {
+  border-radius: 50%;
+  color: var(--color-primary);
+  background: #e9f1ff;
+}
+.voice-play:hover {
+  background: #dce8ff;
+}
+.message-row .voice-player {
+  width: min(296px, 95%);
+  padding: 8px 16px 8px 9px;
+  border-radius: 19px 19px 19px 5px;
+  background: white;
+  border: 1px solid #dce6f7;
+  box-shadow: 0 2px 5px #0c265508;
+}
+.outgoing .voice-player {
+  background: linear-gradient(110deg, #235bd0, #194db8);
+  box-shadow: 0 3px 7px #15459d1a;
+  border-color: transparent;
+  color: white;
+  border-radius: 19px 19px 5px;
+}
+.outgoing .voice-play {
+  background: white;
+}
+.outgoing .voice-play:hover {
+  background: #e9f1ff;
+}
+.voice-seek,
+.voice-wave {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  height: 44px;
+  position: relative;
+}
+.voice-wave {
+  justify-content: space-between;
+}
+.voice-wave span {
+  width: min(1.6%, 4px);
+  border-radius: 4px;
+  background: currentColor;
+}
+.voice-controls > .voice-wave {
+  color: #b6203d;
+}
+.voice-seek input[type="range"] {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  opacity: 0;
+  width: 100%;
+  height: 100%;
+  padding: 0;
+  cursor: pointer;
+}
+.voice-seek:focus-within {
+  outline: 2px solid currentColor;
+  outline-offset: 2px;
+}
+@media (max-width: 980px) {
+  .compose-box.voice-controls,
+  .voice-player {
+    gap: 6px;
+  }
+  .voice-status {
+    font-size: 13px;
+  }
+  .voice-stop {
+    width: 44px;
+    padding: 0;
+  }
+  .voice-stop span {
+    display: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .voice-controls > .voice-wave {
+    visibility: hidden;
+  }
+}

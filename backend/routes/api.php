@@ -29,6 +29,7 @@ Route::middleware(['auth:sanctum', EnsureActiveMember::class, 'throttle:marketpl
     Route::get('conversations', [ConversationController::class, 'index']);
     Route::post('listings/{listing}/conversations', [ConversationController::class, 'store']);
     Route::get('conversations/{conversation}/messages', [ConversationController::class, 'history']);
+    Route::get('conversations/{conversation}/messages/{id}/voice', [ConversationController::class, 'voice'])->whereNumber('id');
     Route::post('conversations/{conversation}/messages', [ConversationController::class, 'send']);
 
     Route::get('notifications', [MemberController::class, 'notifications']);

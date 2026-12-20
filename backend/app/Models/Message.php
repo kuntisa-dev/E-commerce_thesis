@@ -6,7 +6,9 @@ use Illuminate\Database\Eloquent\Model;
 
 class Message extends Model
 {
-    protected $fillable = ['sender_id', 'body'];
+    protected $fillable = ['sender_id', 'body', 'voice_path', 'voice_ms', 'voice_peaks'];
 
-    protected $visible = ['id', 'sender_id', 'body', 'created_at'];
+    protected $visible = ['id', 'sender_id', 'body', 'voice_ms', 'voice_peaks', 'created_at'];
+
+    protected $casts = ['voice_peaks' => 'array'];
 }

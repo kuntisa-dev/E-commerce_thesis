@@ -33,6 +33,10 @@ Start a conversation from a listing. In **Messages**, search by member name or l
 
 The lightning button inserts a quick reply you can edit before sending. **Enter** sends and **Shift+Enter** adds a line. Drafts stay in memory while you switch conversations and clear when you leave Messages or reload.
 
+For a **voice message**, tap the microphone and allow recording. Tap **Stop** or wait up to one minute. Press **Play** to listen, use the waveform to seek, or tap the trash icon to discard the clip. Only **Send** uploads the recording. If the upload fails, you can retry from the preview. Closing the composer or switching conversations discards unsent audio.
+
+Recording uses the browser microphone on the local loopback site or HTTPS. Only the two participants can play a sent clip. Open a chat and tap **Play** to download the recording. Use sample audio in the local demo because anyone with access to the demo can sign in as either participant.
+
 ### Manage access
 
 Sign in as **Administrator**, then open **Management System → [Manage Access](http://127.0.0.1:8000/admin/manage-access)**. The header includes language, text size and help controls. English and Khmer cover this module and navigation. Operator-entered names and descriptions stay in their original language.

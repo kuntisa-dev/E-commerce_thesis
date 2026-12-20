@@ -8,10 +8,14 @@ use App\Models\Message;
 use App\Models\Notice;
 use App\Models\User;
 use App\Services\Contacts;
+use App\Services\VoiceClip;
 use App\Support\ResultPage;
+use Closure;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Facades\Storage;
+use Throwable;
 
 class ConversationController
 {
@@ -54,13 +58,13 @@ class ConversationController
         $member = $request->user();
         abort_if($member->id === $listing->owner_id, 422, 'You cannot start a conversation with yourself.');
 
-        return DB::transaction(function () use ($request, $member, $listing) {
+        return $this->deliver($request, function (array $data) use ($member, $listing) {
             Contacts::lock($member->id, $listing->owner_id);
             $current = Listing::lockForUpdate()->findOrFail($listing->id);
             abort_unless($this->open($current), 422, 'This listing is closed.');
             $chat = Conversation::firstOrCreate(['listing_id' => $current->id, 'member_id' => $member->id]);
             $chat->setRelation('listing', $current);
-            $message = $this->append($request, $chat);
+            $message = $this->append($member, $chat, $data);
 
             return $this->summary($chat, $member, $message->body, []);
         });
@@ -75,18 +79,51 @@ class ConversationController
         return $page->respond($page->items->reverse()->values());
     }
 
+    public function voice(Conversation $conversation, int $id)
+    {
+        Gate::authorize('view', $conversation);
+        $path = $conversation->messages()->whereKey($id)->value('voice_path');
+        abort_unless($path && Storage::exists($path), 404);
+
+        return Storage::response($path, 'voice.wav', [
+            'Content-Type' => 'audio/wav',
+            'Cache-Control' => 'private, no-store',
+            'X-Content-Type-Options' => 'nosniff',
+        ]);
+    }
+
     public function send(Request $request, Conversation $conversation): Message
     {
         Gate::authorize('send', $conversation);
 
-        return DB::transaction(function () use ($request, $conversation) {
-            $member = $request->user();
+        $member = $request->user();
+
+        return $this->deliver($request, function (array $data) use ($member, $conversation) {
             Contacts::lock($member->id, $conversation->other($member)->id);
             $conversation->unsetRelation('member');
             $conversation->setRelation('listing', Listing::lockForUpdate()->findOrFail($conversation->listing_id));
 
-            return $this->append($request, $conversation);
+            return $this->append($member, $conversation, $data);
         });
+    }
+
+    private function deliver(Request $request, Closure $write): Message|array
+    {
+        $payload = $request->validate([
+            'body' => 'required_without:voice|prohibits:voice|nullable|string|max:3000',
+            'voice' => 'sometimes|file|max:1876',
+        ]);
+        // Keep file I/O outside the contact locks. Recheck contact and listing
+        // status inside the transaction and clean up a rejected upload.
+        $data = isset($payload['voice']) ? VoiceClip::store($payload['voice']) : $payload;
+        try {
+            return DB::transaction(fn () => $write($data));
+        } catch (Throwable $error) {
+            if (isset($data['voice_path'])) {
+                rescue(fn () => Storage::delete($data['voice_path']));
+            }
+            throw $error;
+        }
     }
 
     private function open(Listing $listing): bool
@@ -94,13 +131,11 @@ class ConversationController
         return ! $listing->isClosed() && $listing->visibleToMembers();
     }
 
-    private function append(Request $request, Conversation $chat): Message
+    private function append(User $member, Conversation $chat, array $data): Message
     {
-        $member = $request->user();
         $other = $chat->other($member);
         abort_if(Contacts::blocks($member->id, [$other->id]), 403, 'Messages are unavailable for this contact.');
         abort_if(! $other->isActive() || ! $this->open($chat->listing), 422, 'This conversation is closed.');
-        $data = $request->validate(['body' => 'required|string|max:3000']);
         $message = $chat->messages()->create(['sender_id' => $member->id, ...$data]);
         $chat->touch();
         Notice::send($other->id, $chat->listing, "$member->name sent a message about ".$chat->listing->title.'.', $chat->id);
