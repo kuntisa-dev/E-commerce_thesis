@@ -43,7 +43,7 @@ class ManagePeopleTest extends TestCase
         $changes = [$this->reviewer => true, $this->moderator => false];
         $deadline = now()->addDays(2)->startOfMinute();
         $expiry = $deadline->copy()->timezone('Asia/Phnom_Penh')->format('Y-m-d\TH:i');
-        $review = AssignmentReview::preview($this->admin, $this->member, $changes, $expiry);
+        $review = AssignmentReview::preview($this->admin, $this->member, $changes, $expiry, 'Rotate coverage');
         $this->assertSame(['Moderator'], $review['before']['reports.review']);
         $this->assertSame(['Report Reviewer'], $review['after']['reports.review']);
         $this->assertArrayNotHasKey('listings.remove', $review['after']);
@@ -63,7 +63,7 @@ class ManagePeopleTest extends TestCase
     {
         Access::assign($this->admin, $this->member, $this->moderator, 'Cover');
         $changes = [$this->moderator => false, $this->reviewer => true];
-        $review = AssignmentReview::preview($this->admin, $this->member, $changes, '');
+        $review = AssignmentReview::preview($this->admin, $this->member, $changes, '', 'Outdated');
         Access::revoke($this->admin, $this->member, $this->moderator, 'Adjust shift');
         Access::assign($this->admin, $this->member, $this->moderator, 'Adjust shift', now()->addDays(2));
         try {
@@ -79,7 +79,37 @@ class ManagePeopleTest extends TestCase
     public function test_self_assignment_is_denied_at_review_even_for_an_administrator(): void
     {
         $this->expectException(ValidationException::class);
-        AssignmentReview::preview($this->admin, $this->admin, [$this->moderator => true], '');
+        AssignmentReview::preview($this->admin, $this->admin, [$this->moderator => true], '', 'Self assignment');
+    }
+
+    public function test_review_rejects_changes_to_role_grants_even_when_back_office_access_is_missing(): void
+    {
+        $role = Access::create($this->admin, 'Account assistant', 'Account support', 'Trial');
+        $page = Livewire::test(ManageAccess::class)->call('switchTab', 'people')
+            ->call('personOpen', $this->member->id)
+            ->set('personChanges', [$role => true])->set('personReason', 'Assign assistant')
+            ->call('personPreview')->assertHasNoErrors()->assertSee(__('people.unchanged'));
+
+        Access::edit($this->admin, $role, 'Account assistant', 'Account support', ['users.suspend'], 'Expand duties');
+        $page->call('personSave')->assertHasErrors(['preview']);
+        $this->assertDatabaseMissing('user_roles', ['role_id' => $role, 'user_id' => $this->member->id]);
+        $this->assertDatabaseMissing('audit_logs', ['reason' => 'Assign assistant']);
+    }
+
+    public function test_reviewed_assignment_reason_cannot_change_until_reviewed_again(): void
+    {
+        $page = Livewire::test(ManageAccess::class)->call('switchTab', 'people')
+            ->call('personOpen', $this->member->id)
+            ->set('personChanges', [$this->moderator => true])->set('personReason', 'Cover exams')
+            ->call('personPreview')->assertHasNoErrors()->assertSee('Cover exams')
+            ->set('personReason', 'Changed after review')->call('personSave')->assertHasErrors(['preview']);
+        $this->assertFalse($this->member->can('listings.remove'));
+        $this->assertDatabaseMissing('audit_logs', ['reason' => 'Changed after review']);
+
+        $page->call('personBack')->assertSet('personReview', null)->assertHasNoErrors()
+            ->set('personReason', 'Cover campus event')->call('personPreview')->assertSee('Cover campus event')
+            ->call('personSave')->assertHasNoErrors();
+        $this->assertDatabaseHas('audit_logs', ['action' => 'users.grant', 'reason' => 'Cover campus event']);
     }
 
     public function test_directory_can_find_private_ids_and_filter_by_active_role_department_and_status(): void
@@ -117,7 +147,7 @@ class ManagePeopleTest extends TestCase
         $role = DB::table('roles')->where('name', 'Administrator')->value('id');
         Access::assign($this->admin, $this->member, $role, 'Cover', now()->addDays(2));
         $changes = [$role => false, $this->moderator => true];
-        $preview = AssignmentReview::preview($this->member, $this->admin, $changes, '');
+        $preview = AssignmentReview::preview($this->member, $this->admin, $changes, '', 'Temporary replacement');
         try {
             AssignmentReview::save($this->member, $this->admin, $changes, '', 'Temporary replacement', $preview);
             $this->fail('Removed the last permanent administrator.');
@@ -134,7 +164,7 @@ class ManagePeopleTest extends TestCase
         Access::assign($this->admin, $this->member, $this->reviewer, 'Cover', now()->addMinute());
         $this->travel(2)->minutes();
         $changes = [$this->reviewer => false];
-        $preview = AssignmentReview::preview($this->admin, $this->member, $changes, '');
+        $preview = AssignmentReview::preview($this->admin, $this->member, $changes, '', 'Expired role clean-up');
         $this->assertSame($preview['before'], $preview['after']);
         AssignmentReview::save($this->admin, $this->member, $changes, '', 'Expired role clean-up', $preview);
         $this->assertDatabaseMissing('user_roles', ['user_id' => $this->member->id, 'role_id' => $this->reviewer]);

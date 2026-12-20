@@ -85,7 +85,7 @@ trait ManagesPeople
 
     public function personPreview(): void
     {
-        $this->personReview = AssignmentReview::preview(auth()->user(), $this->personForReview(), $this->personChanges, $this->personExpiry);
+        $this->personReview = AssignmentReview::preview(auth()->user(), $this->personForReview(), $this->personChanges, $this->personExpiry, $this->personReason);
     }
 
     public function personSave(): void
