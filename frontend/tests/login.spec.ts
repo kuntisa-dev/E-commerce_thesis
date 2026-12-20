@@ -20,6 +20,13 @@ test("the sign-in card sits over one full-page photo without downloading video",
   const photo = page.locator("img");
   await expect(photo).toHaveCount(1);
   await photo.evaluate((el: HTMLImageElement) => el.decode());
+  const pixels = await photo.evaluate(async (el: HTMLImageElement) => {
+    const bitmap = await createImageBitmap(el);
+    const width = bitmap.width;
+    bitmap.close();
+    return width;
+  });
+  expect(pixels).toBeGreaterThanOrEqual(1440);
   expect(videoRequests).toEqual([]);
   await expect(page.locator("video, iframe")).toHaveCount(0);
   await expect(page.getByRole("group", { name: "Campus views" })).toHaveCount(

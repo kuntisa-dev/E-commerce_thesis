@@ -12,7 +12,7 @@ import {
 } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
-import campus from "@/public/norton/aerial.jpg";
+import campus from "@/public/norton/norton-campus.jpg";
 import { errorText, type Session } from "@/lib/api";
 import { Brand, State } from "./ui/shared";
 import { Button } from "./ui/button";
@@ -40,7 +40,7 @@ export default function Login({
         src={campus}
         alt=""
         fill
-        sizes="100vw"
+        sizes="max(100vw, 150vh)"
         preload
       />
       <aside className="login-university" aria-label="Norton University campus">
@@ -140,6 +140,23 @@ export default function Login({
           </>
         )}
       </main>
+      <small className="login-credit">
+        <a
+          href="https://www.flickr.com/photos/fossasia/15789493167/"
+          target="_blank"
+          rel="noopener noreferrer"
+        >
+          Photo by FOSSASIA Team
+        </a>
+        {" · "}
+        <a
+          href="https://creativecommons.org/licenses/by/2.0/"
+          target="_blank"
+          rel="license noopener noreferrer"
+        >
+          CC BY 2.0
+        </a>
+      </small>
     </div>
   );
 }
