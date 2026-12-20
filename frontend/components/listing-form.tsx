@@ -17,25 +17,19 @@ import { conditions, Photo, Select } from "./browse";
 
 export function ListingForm({
   listing,
-  donateBooks,
   suggestions,
   close,
   published,
 }: {
   listing: Listing | null;
-  donateBooks: boolean;
   suggestions: boolean;
   close: () => void;
   published: () => void;
 }) {
   const [title, setTitle] = useState(listing?.title ?? "");
   const [room, setRoom] = useState(listing?.location ?? "");
-  const [category, setCategory] = useState(
-    listing?.category ?? (donateBooks ? "Books" : ""),
-  );
-  const [type, setType] = useState<Listing["type"]>(
-    listing?.type ?? (donateBooks ? "donation" : "sale"),
-  );
+  const [category, setCategory] = useState(listing?.category ?? "");
+  const [type, setType] = useState(listing?.type || "sale");
   const [files, setFiles] = useState<File[]>([]);
   const [previews, setPreviews] = useState<string[]>([]);
   const [fileError, setFileError] = useState("");

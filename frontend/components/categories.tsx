@@ -1,47 +1,33 @@
 import { useState } from "react";
-import {
-  Armchair,
-  Backpack,
-  BookOpen,
-  Check,
-  Ellipsis,
-  LaptopMinimal,
-  LayoutGrid,
-  Package,
-  Shirt,
-  Volleyball,
-} from "lucide-react";
+import { Check, Ellipsis } from "lucide-react";
 import { Modal } from "./ui/shared";
 
 // Positions in the shared 8-icon sprite. New categories use the parcel.
 const artwork = [
-  ["", LayoutGrid],
-  ["Electronics", LaptopMinimal],
-  ["Books", BookOpen],
-  ["Bags", Backpack],
-  ["Furniture", Armchair],
-  ["Sports", Volleyball],
-  ["Clothing", Shirt],
-] as const;
+  "",
+  "Electronics",
+  "Books",
+  "Bags",
+  "Furniture",
+  "Sports",
+  "Clothing",
+];
 
 export function Categories({
   names,
   selected,
   choose,
-  useLineIcons,
 }: {
   names: string[];
   selected: string;
   choose: (category: string) => void;
-  useLineIcons: boolean;
 }) {
   const [expanded, setExpanded] = useState(false);
   const overflow = names.length > 7;
   const shortcuts = overflow ? names.slice(0, 6) : names;
   function tile(name: string) {
     const active = selected === name;
-    const index = artwork.findIndex(([category]) => category === name);
-    const Icon = artwork[index]?.[1] ?? Package;
+    const index = artwork.indexOf(name);
     return (
       <button
         key={name}
@@ -53,23 +39,14 @@ export function Categories({
           setExpanded(false);
         }}
       >
-        {useLineIcons ? (
-          <Icon
-            className="category-icon"
-            size={26}
-            strokeWidth={1.65}
-            aria-hidden="true"
-          />
-        ) : (
-          <span
-            aria-hidden="true"
-            className="category-art"
-            style={{
-              backgroundPosition:
-                (index === -1 ? 100 : (index * 100) / 7) + "% center",
-            }}
-          />
-        )}
+        <span
+          aria-hidden="true"
+          className="category-art"
+          style={{
+            backgroundPosition:
+              (index === -1 ? 100 : (index * 100) / 7) + "% center",
+          }}
+        />
         <span>{name || "All"}</span>
         {active && (
           <Check size={16} className="category-check" aria-hidden="true" />

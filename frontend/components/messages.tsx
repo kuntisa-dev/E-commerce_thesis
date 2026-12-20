@@ -25,6 +25,7 @@ import {
   type Listing,
   type Message,
   type User,
+  campusRole,
   http,
   price,
   useAction,
@@ -36,6 +37,7 @@ import { Button } from "./ui/button";
 import { LoadMore } from "./activity";
 import { Report } from "./listing-detail";
 import { Photo } from "./browse";
+import { RoleBadge } from "./poster-card";
 import { ChatForm } from "./chat-form";
 import { VoicePlayer, pauseVoice } from "./voice-player";
 import "./messages.css";
@@ -118,7 +120,7 @@ function ConversationRows({
       <button
         key={c.id}
         className="chat-row"
-        data-role={c.other.role}
+        data-role={campusRole(c.other.role)}
         onClick={() => openChat(c.id)}
         aria-pressed={activeId === c.id}
       >
@@ -348,9 +350,8 @@ function Thread({
     <section
       className="thread"
       aria-label={"Conversation with " + chat.other.name}
-      data-role={chat.other.role}
     >
-      <div className="thread-head">
+      <div className="thread-head" data-role={campusRole(chat.other.role)}>
         <Button
           size="icon"
           variant="ghost"
@@ -367,7 +368,7 @@ function Thread({
         <div className="chat-person">
           <h2 className="truncate">{chat.other.name}</h2>
           <div className="truncate">
-            <span className="capitalize">{chat.other.role}</span>
+            <RoleBadge role={campusRole(chat.other.role)} />
             {chat.other.department && " · " + chat.other.department}
           </div>
         </div>

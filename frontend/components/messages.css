@@ -150,18 +150,8 @@
 .inbox .avatar {
   width: 44px;
   height: 44px;
-  background: linear-gradient(135deg, #d7ecff, #c7d8ff);
-  color: #204daa;
   font-size: 15px;
   font-weight: 750;
-}
-.inbox [data-role="lecturer"] .avatar {
-  background: linear-gradient(135deg, #fff0c6, #ffde94);
-  color: #7a4807;
-}
-.inbox [data-role="staff"] .avatar {
-  background: linear-gradient(135deg, #eee7ff, #dfd5ff);
-  color: #573c9e;
 }
 .chat-preview {
   flex: 1;

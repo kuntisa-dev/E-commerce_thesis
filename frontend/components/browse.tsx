@@ -15,10 +15,6 @@ import {
   Tag,
   Gift,
   Layers,
-  BookHeart,
-  Landmark,
-  Presentation,
-  BriefcaseBusiness,
 } from "lucide-react";
 import Image from "next/image";
 import { useSearchParams } from "next/navigation";
@@ -272,16 +268,10 @@ function FilterDialog({
 export function Browse({
   scope,
   openItem,
-  employee,
-  donateBooks,
 }: {
   scope: "browse" | "mine" | "saved";
   openItem: (id: number) => void;
-  employee?: { name: string; role: "Lecturer" | "Staff"; department?: string };
-  donateBooks: () => void;
 }) {
-  const RoleIcon =
-    employee?.role === "Staff" ? BriefcaseBusiness : Presentation;
   const options = useResource<Options>("/options", true, 30000);
   const [query, setQuery] = useState("");
   const [term, setTerm] = useState("");
@@ -349,24 +339,7 @@ export function Browse({
           "search-heading " + (scope === "browse" ? "browse-heading" : "")
         }
       >
-        {scope === "browse" && employee && (
-          <div className="employee-welcome">
-            <h1>
-              <span className="employee-kicker">
-                <Landmark size={17} aria-hidden="true" />
-                Norton University
-                <span>Campus Marketplace</span>
-              </span>
-              Welcome back, <em>{employee.name}</em>
-            </h1>
-            <p>
-              <RoleIcon size={17} aria-hidden="true" />
-              {employee.role}
-              {employee.department && <span>{employee.department}</span>}
-            </p>
-          </div>
-        )}
-        {scope === "browse" && !employee && (
+        {scope === "browse" && (
           <>
             <Image
               src="/norton/building.jpg"
@@ -433,18 +406,9 @@ export function Browse({
             <span>Search</span>
           </button>
         </form>
-        {scope === "browse" &&
-          employee &&
-          options.data?.categories.includes("Books") && (
-            <Button className="donate-books" onClick={donateBooks}>
-              <BookHeart size={19} aria-hidden="true" />
-              Donate books
-            </Button>
-          )}
       </div>
       {options.data ? (
         <Categories
-          useLineIcons={!!employee}
           names={options.data.categories}
           selected={filters.category}
           choose={(category) => setFilters({ ...filters, category })}

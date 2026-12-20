@@ -25,20 +25,19 @@ import {
   usePagedResource,
   errorText,
   stamp,
-  posterDetails,
-  posterProfile,
+  campusRole,
 } from "@/lib/api";
 import { useLiveUpdates } from "@/lib/live";
 import { Brand, Avatar, Modal, State, initials } from "./ui/shared";
 import { Button } from "./ui/button";
 import { Browse } from "./browse";
+import { PosterCard, RoleBadge } from "./poster-card";
 import { ListingDetail } from "./listing-detail";
 import { ListingForm } from "./listing-form";
 import { Requests, LoadMore } from "./activity";
 import { Messages } from "./messages";
 import "./market.css";
 import "./catalog.css";
-import "./employees.css";
 
 const pages = [
   ["browse", "Browse", Store],
@@ -65,12 +64,8 @@ export default function Market({
   logout: () => Promise<void>;
 }) {
   const [{ page, id }, setRoute] = useState(parseHash);
-  const [editing, setEditing] = useState<Listing | "post" | "donate-books">();
-  const { role, detail } = posterProfile(user);
-  const employee =
-    role === "Lecturer" || role === "Staff"
-      ? { name: user.name, role, department: detail }
-      : undefined;
+  const [editing, setEditing] = useState<Listing | null>();
+  const role = campusRole(user.role);
   const [preview, setPreview] = useState<number>();
   const [alerts, setAlerts] = useState(false);
   const notices = usePagedResource<Notice>("/notifications", 25000);
@@ -109,7 +104,7 @@ export default function Market({
   const listingId = page === "messages" ? preview : id;
   const active = pages.find(([slug]) => slug === page)!;
   return (
-    <div className="market" data-employee={employee?.role}>
+    <div className="market">
       <header className="market-bar">
         <div className="shell market-top">
           <Brand home={() => go("browse")} />
@@ -128,7 +123,7 @@ export default function Market({
           <div className="flex items-center gap-1 sm:gap-3">
             <Button
               aria-label="Post item"
-              onClick={() => setEditing("post")}
+              onClick={() => setEditing(null)}
               className="post"
             >
               <Plus size={20} />
@@ -144,43 +139,26 @@ export default function Market({
               <Bell size={21} />
               {unread > 0 && <span className="dot" />}
             </Button>
-            <Dropdown.Root>
+            <Dropdown.Root modal={false}>
               <Dropdown.Trigger
-                aria-label={
-                  employee
-                    ? `${initials(user.name)}, ${user.name}, ${role}, Account menu`
-                    : `${initials(user.name)}, Account menu for ${user.name}`
-                }
-                className={
-                  employee
-                    ? "employee-account"
-                    : "rounded-full size-11 grid place-items-center"
-                }
+                aria-label={`${initials(user.name)}, ${role}, ${user.name}, Account menu`}
+                className="profile-trigger"
+                data-role={role}
               >
-                <Avatar name={user.name} />
-                {employee && (
-                  <>
-                    {" "}
-                    <span className="employee-caption">
-                      <strong className="truncate">{user.name}</strong> {role}
-                    </span>
-                    <ChevronDown size={16} aria-hidden="true" />
-                  </>
-                )}
+                <Avatar name={user.name} />{" "}
+                <span className="profile-caption">
+                  <RoleBadge role={role} />{" "}
+                  <strong className="truncate">{user.name}</strong>
+                </span>
+                <ChevronDown size={16} aria-hidden="true" />
               </Dropdown.Trigger>
               <Dropdown.Portal>
                 <Dropdown.Content
                   className="account"
-                  data-employee={employee?.role}
                   sideOffset={8}
                   align="end"
                 >
-                  <div className="px-3 pt-2 pb-4">
-                    <strong>{user.name}</strong>
-                    <div className="text-sm wrap-anywhere text-muted">
-                      {posterDetails(user)}
-                    </div>
-                  </div>
+                  <PosterCard person={user} self />
                   {user.panel_access && (
                     <Dropdown.Item asChild>
                       <a
@@ -226,19 +204,12 @@ export default function Market({
         ) : page === "requests" ? (
           <Requests user={user} openItem={select} />
         ) : (
-          <Browse
-            key={page}
-            scope={page}
-            openItem={select}
-            employee={employee}
-            donateBooks={() => setEditing("donate-books")}
-          />
+          <Browse key={page} scope={page} openItem={select} />
         )}
       </main>
       {editing !== undefined ? (
         <ListingForm
-          listing={typeof editing === "string" ? null : editing}
-          donateBooks={editing === "donate-books"}
+          listing={editing}
           suggestions={suggestions}
           close={() => setEditing(undefined)}
           published={() => go("mine")}

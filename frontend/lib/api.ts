@@ -21,10 +21,18 @@ export type Poster = User & {
 };
 export type Member = Poster & { panel_access: boolean };
 
+export function campusRole(role: string) {
+  if (role === "student") return "Student" as const;
+  if (role === "lecturer") return "Lecturer" as const;
+  if (role === "staff") return "Staff" as const;
+  return "Member" as const;
+}
+
 export function posterProfile(person: Poster) {
-  if (person.role === "student") {
+  const role = campusRole(person.role);
+  if (role === "Student") {
     return {
-      role: "Student",
+      role,
       detail: [
         person.study_year ? "Year " + person.study_year : "",
         person.major?.trim(),
@@ -33,20 +41,9 @@ export function posterProfile(person: Poster) {
         .join(" · "),
     } as const;
   }
-  const role =
-    person.role === "lecturer"
-      ? "Lecturer"
-      : person.role === "staff"
-        ? "Staff"
-        : "Member";
   return { role, detail: person.department?.trim() } as const;
 }
 
-export function posterDetails(person: Poster) {
-  const { role, detail } = posterProfile(person);
-  if (role === "Student") return detail || role;
-  return [role, detail].filter(Boolean).join(" · ");
-}
 export type Session = {
   user: Member | null;
   demo: boolean;

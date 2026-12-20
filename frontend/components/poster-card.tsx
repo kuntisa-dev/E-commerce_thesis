@@ -14,23 +14,36 @@ const roleIcons = {
   Member: UserRound,
 };
 
-export function PosterCard({ person }: { person: Poster }) {
-  const { role, detail } = posterProfile(person);
+export function RoleBadge({ role }: { role: keyof typeof roleIcons }) {
   const Icon = roleIcons[role];
   return (
-    <header className="card-poster" data-role={role}>
+    <span className="poster-role">
+      <Icon aria-hidden="true" size={14} />
+      {role}
+    </span>
+  );
+}
+
+export function PosterCard({
+  person,
+  self = false,
+}: {
+  person: Poster;
+  self?: boolean;
+}) {
+  const { role, detail } = posterProfile(person);
+  const Container = self ? "div" : "header";
+  return (
+    <Container className="card-poster" data-role={role}>
       <Avatar name={person.name} />
       <div className="poster-heading">
         <strong>
-          <span className="sr-only">Posted by </span>
+          {!self && <span className="sr-only">Posted by </span>}
           {person.name}
         </strong>
-        <span className="poster-role">
-          <Icon aria-hidden="true" size={14} />
-          {role}
-        </span>
+        <RoleBadge role={role} />
       </div>
       {detail && <span className="poster-field">{detail}</span>}
-    </header>
+    </Container>
   );
 }

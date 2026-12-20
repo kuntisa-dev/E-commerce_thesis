@@ -69,15 +69,46 @@
   height: 13px;
   border-radius: 50%;
 }
+.profile-trigger {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  border-radius: 10px;
+}
+.profile-caption {
+  display: grid;
+  justify-items: start;
+  gap: 3px;
+  width: 106px;
+  font-size: 14px;
+  line-height: 1.3;
+  text-align: left;
+}
+.profile-caption strong {
+  grid-row: 1;
+  max-width: 100%;
+}
+.profile-trigger:hover,
+.profile-trigger[data-state="open"] {
+  background: #f5f8fc;
+  box-shadow: 0 0 0 4px #f5f8fc;
+}
 .account {
   background: white;
-  min-width: 218px;
+  width: min(310px, 94vw);
   font-size: 15px;
   border-radius: 16px;
   border: 1px solid var(--color-line);
   padding: 8px;
   box-shadow: 0 10px 40px #0c215f20;
   z-index: 15;
+}
+.account .card-poster {
+  border-bottom: 1px solid var(--color-line);
+  padding: 10px 8px 16px;
+  margin-bottom: 6px;
 }
 .account [role="menuitem"] {
   cursor: pointer;
@@ -232,9 +263,38 @@ input[type="search"]::-webkit-search-cancel-button {
 .photo img {
   transition: transform 0.32s;
 }
+/* Affiliation colors belong to the person being shown, regardless of the viewer. */
+[data-role="Student"] {
+  --badge-bg: #eaf2ff;
+  --badge-text: #134ba8;
+  --badge-edge: #bfd6fd;
+  --avatar-bg: #dceaff;
+  --avatar-text: #154da9;
+  --avatar-ring: #79a6ec;
+}
+[data-role="Lecturer"] {
+  --badge-bg: linear-gradient(110deg, #102948, #203d64);
+  --badge-text: #ffe0a2;
+  --badge-edge: #c89d52;
+  --avatar-bg: #102d4f;
+  --avatar-text: #ffdfa0;
+  --avatar-ring: #c59b54;
+}
+[data-role="Staff"] {
+  --badge-bg: #f1eaff;
+  --badge-text: #573093;
+  --badge-edge: #d5bdf7;
+  --avatar-bg: #472d79;
+  --avatar-text: #f3eaff;
+  --avatar-ring: #a688dc;
+}
+[data-role] .avatar {
+  background: var(--avatar-bg, #e9edf3);
+  color: var(--avatar-text, #46526a);
+  border: 2px solid white;
+  box-shadow: 0 0 0 1.5px var(--avatar-ring, #a7b4ca);
+}
 .card-poster {
-  --role-bg: var(--color-tint);
-  --role-text: var(--color-primary);
   display: grid;
   grid-template-columns: auto minmax(0, 1fr);
   align-items: center;
@@ -249,14 +309,6 @@ input[type="search"]::-webkit-search-cancel-button {
   container: poster / inline-size;
   padding: clamp(9px, 1vw, 13px) clamp(9px, 1.2vw, 16px);
 }
-.card-poster[data-role="Lecturer"] {
-  --role-bg: #fff0c9;
-  --role-text: #764609;
-}
-.card-poster[data-role="Staff"] {
-  --role-bg: #eee9ff;
-  --role-text: #624097;
-}
 .poster-heading {
   display: flex;
   align-items: center;
@@ -269,11 +321,6 @@ input[type="search"]::-webkit-search-cancel-button {
   font-weight: 750;
   font-size: 15px;
 }
-.card-poster .avatar,
-.poster-role {
-  background: var(--role-bg);
-  color: var(--role-text);
-}
 .card-poster .avatar {
   grid-row: 1 / span 2;
   font-size: 13px;
@@ -281,12 +328,24 @@ input[type="search"]::-webkit-search-cancel-button {
 .poster-role {
   display: inline-flex;
   align-items: center;
+  vertical-align: middle;
+  background: var(--badge-bg, #eef1f6);
+  color: var(--badge-text, #46526a);
+  box-shadow: inset 0 0 0 1px var(--badge-edge, #d7dee8);
   gap: 4px;
-  border-radius: 7px;
-  padding: 3px 7px;
-  font-weight: 700;
+  border-radius: 99px;
+  padding: 4px 9px;
+  line-height: 1.3;
+  font-weight: 720;
   font-size: 12px;
   white-space: nowrap;
+}
+.poster-role svg {
+  stroke-width: 2;
+}
+.profile-trigger .poster-role {
+  padding: 3px 8px;
+  font-size: 11px;
 }
 @container poster (max-width: 238px) {
   .card-poster .avatar {
@@ -513,6 +572,34 @@ input[type="search"]::-webkit-search-cancel-button {
 button.notice:hover {
   color: var(--color-primary);
 }
+@media (min-width: 981px) and (max-width: 1250px), (max-width: 620px) {
+  .profile-trigger {
+    flex-direction: column;
+    width: 74px;
+    gap: 3px;
+  }
+  .profile-trigger .avatar {
+    width: 30px;
+    height: 30px;
+    font-size: 12px;
+  }
+  .profile-caption {
+    width: auto;
+  }
+  .profile-caption strong,
+  .profile-trigger > svg {
+    display: none;
+  }
+  .profile-trigger .poster-role {
+    font-size: 11px;
+    padding: 3px 6px;
+    gap: 3px;
+  }
+  .profile-trigger .poster-role svg {
+    width: 12px;
+    height: 12px;
+  }
+}
 @media (max-width: 1160px) {
   .market-nav button {
     flex-direction: column;
@@ -630,10 +717,6 @@ button.notice:hover {
   .request-photo {
     width: 80px;
   }
-  .market-top .avatar {
-    width: 35px;
-    height: 35px;
-  }
 }
 @media (max-width: 380px) {
   .major-field {
@@ -644,7 +727,7 @@ button.notice:hover {
     font-size: 14px;
   }
   .market-top .brand {
-    font-size: 17px;
+    font-size: 16px;
   }
   .market-top {
     gap: 4px;

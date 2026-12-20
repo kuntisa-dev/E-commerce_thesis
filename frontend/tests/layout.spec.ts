@@ -63,24 +63,24 @@ test("public and signed-in screens fit phone through desktop and expose accessib
   await accessibility(page);
 });
 
-for (const role of ["Lecturer", "Staff"]) {
-  test(`${role} home and donation controls fit phone through desktop and expose accessible labels`, async ({
+for (const role of ["Student", "Lecturer", "Staff"]) {
+  test(`${role} profile badge and account menu fit desktop and phone and have accessible labels`, async ({
     page,
   }) => {
+    await page.emulateMedia({ reducedMotion: "reduce" });
     await page.goto("/login");
     await page.getByRole("button", { name: role }).click();
-    const donate = page.getByRole("button", { name: "Donate books" });
-    await donate.waitFor();
+    await page.getByRole("heading", { name: "Campus Marketplace" }).waitFor();
+    const account = page.getByRole("button", { name: /Account menu/ });
     await widthChecks(page);
     await accessibility(page);
-    await page.setViewportSize({ width: 375, height: 812 });
+    await page.setViewportSize({ width: 320, height: 740 });
+    await expect(account.getByText(role, { exact: true })).toBeVisible();
     await accessibility(page);
-    await donate.click();
-    await expect(page.getByRole("combobox", { name: "Category" })).toHaveValue(
-      "Books",
-    );
-    // Measure the dialog's colors after the entry fade, including with reduced motion.
-    await expect(page.getByRole("dialog")).toHaveCSS("opacity", "1");
+    await account.click();
+    await expect(
+      page.getByRole("menu").getByText(role, { exact: true }),
+    ).toBeVisible();
     await accessibility(page);
   });
 }

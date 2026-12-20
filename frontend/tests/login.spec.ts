@@ -76,7 +76,7 @@ test("a narrow phone keeps every sign-in option in view over the photo", async (
 });
 
 for (const [role, name, affiliation] of [
-  ["Student", "Dara Sok"],
+  ["Student", "Dara Sok", "Student"],
   ["Lecturer", "Sopheak Lim", "Lecturer"],
   ["Staff", "Malis Chan", "Staff"],
   ["Administrator", "Rina Kim", "Staff"],
@@ -87,9 +87,7 @@ for (const [role, name, affiliation] of [
     await expect(page).toHaveURL("/home");
     await expect(
       page.getByRole("button", {
-        name: affiliation
-          ? `${name}, ${affiliation}, Account menu`
-          : `Account menu for ${name}`,
+        name: `${affiliation}, ${name}, Account menu`,
       }),
     ).toBeVisible();
   });
