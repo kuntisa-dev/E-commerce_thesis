@@ -4,6 +4,7 @@ namespace App\Services;
 
 use App\Models\User;
 use Carbon\CarbonInterface;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Validator;
@@ -12,6 +13,10 @@ use Illuminate\Validation\ValidationException;
 
 class Access
 {
+    public const ICONS = ['crown', 'shield', 'flag', 'pin', 'users', 'key', 'book', 'star'];
+
+    public const COLORS = ['purple', 'blue', 'orange', 'green', 'gray', 'teal', 'rose'];
+
     // Serializing access writes here keeps previews, eligibility and last-admin checks consistent.
     public static function lock(): int
     {
@@ -41,12 +46,12 @@ class Access
         });
     }
 
-    public static function create(User $actor, string $name, string $description, string $reason): int
+    public static function create(User $actor, string $name, string $description, string $reason, ?string $icon = null, ?string $color = null): int
     {
-        return DB::transaction(function () use ($actor, $name, $description, $reason) {
+        return DB::transaction(function () use ($actor, $name, $description, $reason, $icon, $color) {
             self::lock();
             Gate::forUser($actor)->authorize('roles.manage');
-            $data = self::roleData($name, $description, []);
+            $data = self::roleData($name, $description, [], $icon ?? 'shield', $color ?? 'blue');
             $id = Permissions::define(...$data);
             Audit::record($actor, 'roles.create', "Role #$id", [], $data, $reason);
 
@@ -62,16 +67,25 @@ class Access
         }
         $keys = DB::table('role_permissions')->where('role_id', $id)->join('permissions', 'permission_id', '=', 'permissions.id')->orderBy('key')->pluck('key')->all();
 
-        return ['id' => $id, 'name' => $role->name, 'description' => $role->description, 'keys' => $keys];
+        return [
+            'id' => $id,
+            'name' => $role->name,
+            'description' => $role->description,
+            'keys' => $keys,
+            'icon' => $role->icon,
+            'color' => $role->color,
+        ];
     }
 
-    private static function roleData(string $name, string $description, array $keys, ?int $id = null): array
+    private static function roleData(string $name, string $description, array $keys, string $icon, string $color, ?int $id = null): array
     {
         $name = trim($name);
         $description = trim($description);
-        $data = Validator::make(compact('name', 'description', 'keys'), [
+        $data = Validator::make(compact('name', 'description', 'icon', 'color', 'keys'), [
             'name' => ['required', 'string', 'max:80', Rule::unique('roles')->ignore($id)],
             'description' => 'required|string|max:255',
+            'icon' => ['required', Rule::in(self::ICONS)],
+            'color' => ['required', Rule::in(self::COLORS)],
             'keys' => 'array',
             'keys.*' => ['string', 'distinct', Rule::in(array_keys(Permissions::STAFF))],
         ])->validate();
@@ -83,29 +97,25 @@ class Access
         return $data;
     }
 
-    public static function previewRole(User $actor, int $id, string $name, string $description, array $keys): array
+    public static function previewRole(User $actor, int $id, string $name, string $description, array $keys, ?string $icon = null, ?string $color = null): array
     {
         Gate::forUser($actor)->authorize('roles.manage');
         Gate::forUser($actor)->authorize('permissions.manage');
         $before = self::role($id);
-        $after = ['id' => $id] + self::roleData($name, $description, $keys, $id);
-        $users = User::whereIn('id', Permissions::assignments()->where('role_id', $id)->select('user_id'))->orderBy('id')->get();
-        $changes = [];
-        foreach ($users as $user) {
-            $changes[$user->id] = ['name' => $user->name, 'before' => Permissions::effective($user), 'after' => Permissions::effective($user, null, $after)];
-        }
+        $after = ['id' => $id] + self::roleData($name, $description, $keys, $icon ?? $before['icon'], $color ?? $before['color'], $id);
+        $changes = Permissions::roleChanges($after);
 
         return compact('before', 'after', 'changes');
     }
 
-    public static function edit(User $actor, int $id, string $name, string $description, array $keys, string $reason, ?array $preview = null): void
+    public static function edit(User $actor, int $id, string $name, string $description, array $keys, string $reason, ?array $preview = null, ?string $icon = null, ?string $color = null): void
     {
-        DB::transaction(function () use ($actor, $id, $name, $description, $keys, $reason, $preview) {
+        DB::transaction(function () use ($actor, $id, $name, $description, $keys, $reason, $preview, $icon, $color) {
             self::lock();
-            $change = self::previewRole($actor, $id, $name, $description, $keys);
+            $change = self::previewRole($actor, $id, $name, $description, $keys, $icon, $color);
             self::verify($preview, $change);
             $data = $change['after'];
-            DB::table('roles')->where('id', $id)->update(['name' => $data['name'], 'description' => $data['description']]);
+            DB::table('roles')->where('id', $id)->update(Arr::only($data, ['name', 'description', 'icon', 'color']));
             Permissions::sync($id, $data['keys']);
             Audit::record($actor, 'roles.edit', "Role #$id", $change['before'], $data, $reason);
         });
@@ -191,13 +201,13 @@ class Access
         });
     }
 
-    public static function assign(User $actor,User $member,int $roleId,string $reason,?CarbonInterface $until = null): void
+    public static function assign(User $actor, User $member, int $roleId, string $reason, ?CarbonInterface $until = null): void
     {
-        self::change($actor,$member,[$roleId],true,$reason,$until);
+        self::change($actor, $member, [$roleId], true, $reason, $until);
     }
 
-    public static function revoke(User $actor,User $member,int $roleId,string $reason): void
+    public static function revoke(User $actor, User $member, int $roleId, string $reason): void
     {
-        self::change($actor,$member,[$roleId],false,$reason);
+        self::change($actor, $member, [$roleId], false, $reason);
     }
 }

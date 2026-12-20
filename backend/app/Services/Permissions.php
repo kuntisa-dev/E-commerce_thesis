@@ -3,7 +3,9 @@
 namespace App\Services;
 
 use App\Models\User;
+use Carbon\CarbonInterface;
 use Illuminate\Database\Query\Builder;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
@@ -46,9 +48,10 @@ class Permissions
         self::define('Administrator', 'All management modules and access settings.', array_keys(self::ADMIN + self::STAFF), true);
     }
 
-    public static function define(string $name, string $description, array $keys, bool $builtIn = false): int
+    public static function define(string $name, string $description, array $keys, bool $builtIn = false, ?string $icon = null, ?string $color = null): int
     {
-        $id = DB::table('roles')->insertGetId(compact('name', 'description') + ['built_in' => $builtIn]);
+        $appearance = array_filter(compact('icon', 'color'), fn ($value) => $value !== null);
+        $id = DB::table('roles')->insertGetId(compact('name', 'description') + ['built_in' => $builtIn] + $appearance);
         self::sync($id, $keys);
 
         return $id;
@@ -67,9 +70,11 @@ class Permissions
         DB::table('user_roles')->insertOrIgnore(['user_id' => $user->id, 'role_id' => $member, 'starts_at' => now()]);
     }
 
-    public static function assignments(): Builder
+    public static function assignments(?CarbonInterface $at = null): Builder
     {
-        return DB::table('user_roles')->where('starts_at', '<=', now())->where(fn ($q) => $q->whereNull('ends_at')->orWhere('ends_at', '>', now()));
+        $at ??= now();
+
+        return DB::table('user_roles')->where('starts_at', '<=', $at)->where(fn ($q) => $q->whereNull('ends_at')->orWhere('ends_at', '>', $at));
     }
 
     public static function rolesFor(int $user): array
@@ -84,18 +89,54 @@ class Permissions
             return [];
         }
         $roles = $roleIds ?? self::rolesFor($user->id);
-        $rows = DB::table('roles')->join('role_permissions', 'roles.id', '=', 'role_permissions.role_id')
+
+        return self::permissionSources($roles, self::grantsForRoles($roles), $replacement);
+    }
+
+    public static function roleChanges(array $replacement): array
+    {
+        $at = now();
+        $members = self::assignments($at)->where('role_id', $replacement['id'])->select('user_id');
+        $users = User::whereIn('id', $members)->orderBy('id')->get(['id', 'name', 'verified_at', 'suspended_at', 'demo_role']);
+        $assignments = self::assignments($at)->whereIn('user_id', $members)->get(['user_id', 'role_id']);
+        $grants = self::grantsForRoles($assignments->pluck('role_id')->unique()->all());
+        $assignmentsByUser = $assignments->groupBy('user_id');
+
+        $changes = [];
+        foreach ($users as $user) {
+            $roles = $assignmentsByUser->get($user->id)?->pluck('role_id')->all() ?? [];
+            $userGrants = $grants->only($roles);
+            $active = $user->isActive();
+            $changes[$user->id] = [
+                'name' => $user->name,
+                'before' => $active ? self::permissionSources($roles, $userGrants) : [],
+                'after' => $active ? self::permissionSources($roles, $userGrants, $replacement) : [],
+            ];
+        }
+
+        return $changes;
+    }
+
+    private static function grantsForRoles(array $roles): Collection
+    {
+        return DB::table('roles')->join('role_permissions', 'roles.id', '=', 'role_permissions.role_id')
             ->join('permissions', 'permissions.id', '=', 'role_permissions.permission_id')->whereIn('roles.id', $roles)
-            ->get(['roles.id', 'roles.name', 'permissions.key']);
+            ->get(['roles.id', 'roles.name', 'permissions.key'])->groupBy('id');
+    }
+
+    private static function permissionSources(array $roles, Collection $grants, ?array $replacement = null): array
+    {
         $sources = [];
-        foreach ($rows as $row) {
-            if ($row->id === ($replacement['id'] ?? null)) {
+        foreach ($grants as $id => $rows) {
+            if ($id === ($replacement['id'] ?? null)) {
                 continue;
             }
-            if (isset(self::ADMIN[$row->key]) && $row->name !== 'Administrator') {
-                continue;
+            foreach ($rows as $row) {
+                if (isset(self::ADMIN[$row->key]) && $row->name !== 'Administrator') {
+                    continue;
+                }
+                $sources[$row->key][] = $row->name;
             }
-            $sources[$row->key][] = $row->name;
         }
         if ($replacement && in_array($replacement['id'], $roles, true)) {
             foreach ($replacement['keys'] as $key) {
@@ -118,6 +159,6 @@ class Permissions
 
     public static function snapshot(User $user): array
     {
-        return ['id' => $user->id, 'version' => hash('sha256',json_encode(self::effective($user),JSON_THROW_ON_ERROR))];
+        return ['id' => $user->id, 'version' => hash('sha256', json_encode(self::effective($user), JSON_THROW_ON_ERROR))];
     }
 }

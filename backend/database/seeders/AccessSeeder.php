@@ -21,9 +21,9 @@ class AccessSeeder extends Seeder
             if (! $admin || DB::table('audit_logs')->where('action', 'demo.provisioned')->exists()) {
                 return;
             }
-            Permissions::define('Report Reviewer', 'Read reports and inspect reported items.', ['panel.access', 'reports.review']);
-            Permissions::define('Moderator', 'Handle reports and remove violating posts.', ['panel.access', 'reports.review', 'reports.resolve', 'listings.remove']);
-            Permissions::define('Location Manager', 'Update campus rooms and pickup instructions.', ['panel.access', 'pickup_locations.manage']);
+            Permissions::define('Report Reviewer', 'Read reports and inspect reported items.', ['panel.access', 'reports.review'], icon: 'flag', color: 'orange');
+            Permissions::define('Moderator', 'Handle reports and remove violating posts.', ['panel.access', 'reports.review', 'reports.resolve', 'listings.remove'], icon: 'shield', color: 'blue');
+            Permissions::define('Location Manager', 'Update campus rooms and pickup instructions.', ['panel.access', 'pickup_locations.manage'], icon: 'pin', color: 'green');
             $role = DB::table('roles')->where('name', 'Administrator')->value('id');
             DB::table('user_roles')->insert(['user_id' => $admin->id, 'role_id' => $role, 'starts_at' => now()]);
             Audit::record(null, 'demo.provisioned', "User #$admin->id", [], ['role' => 'Administrator'], 'Initial local demonstration');
