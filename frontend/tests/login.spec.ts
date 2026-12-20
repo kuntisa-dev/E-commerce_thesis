@@ -75,11 +75,11 @@ test("a narrow phone keeps every sign-in option in view over the photo", async (
   });
 });
 
-for (const [role, name] of [
+for (const [role, name, affiliation] of [
   ["Student", "Dara Sok"],
-  ["Lecturer", "Sopheak Lim"],
-  ["Staff", "Malis Chan"],
-  ["Administrator", "Rina Kim"],
+  ["Lecturer", "Sopheak Lim", "Lecturer"],
+  ["Staff", "Malis Chan", "Staff"],
+  ["Administrator", "Rina Kim", "Staff"],
 ]) {
   test(`the ${role} option opens the correct account`, async ({ page }) => {
     await page.goto("/login");
@@ -87,10 +87,9 @@ for (const [role, name] of [
     await expect(page).toHaveURL("/home");
     await expect(
       page.getByRole("button", {
-        name:
-          role === "Lecturer"
-            ? `${name}, Lecturer, Account menu`
-            : `Account menu for ${name}`,
+        name: affiliation
+          ? `${name}, ${affiliation}, Account menu`
+          : `Account menu for ${name}`,
       }),
     ).toBeVisible();
   });

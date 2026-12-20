@@ -18,6 +18,7 @@ import {
   BookHeart,
   Landmark,
   Presentation,
+  BriefcaseBusiness,
 } from "lucide-react";
 import Image from "next/image";
 import { useSearchParams } from "next/navigation";
@@ -31,7 +32,6 @@ import { Categories } from "./categories";
 import { PosterCard } from "./poster-card";
 import {
   type Listing,
-  type Member,
   type Options,
   price,
   useFavorite,
@@ -272,14 +272,16 @@ function FilterDialog({
 export function Browse({
   scope,
   openItem,
-  lecturer,
+  employee,
   donateBooks,
 }: {
   scope: "browse" | "mine" | "saved";
   openItem: (id: number) => void;
-  lecturer?: Member;
+  employee?: { name: string; role: "Lecturer" | "Staff"; department?: string };
   donateBooks: () => void;
 }) {
+  const RoleIcon =
+    employee?.role === "Staff" ? BriefcaseBusiness : Presentation;
   const options = useResource<Options>("/options", true, 30000);
   const [query, setQuery] = useState("");
   const [term, setTerm] = useState("");
@@ -347,26 +349,24 @@ export function Browse({
           "search-heading " + (scope === "browse" ? "browse-heading" : "")
         }
       >
-        {scope === "browse" && lecturer && (
-          <div className="lecturer-welcome">
+        {scope === "browse" && employee && (
+          <div className="employee-welcome">
             <h1>
-              <span className="lecturer-kicker">
+              <span className="employee-kicker">
                 <Landmark size={17} aria-hidden="true" />
                 Norton University
                 <span>Campus Marketplace</span>
               </span>
-              Welcome back, <em>{lecturer.name}</em>
+              Welcome back, <em>{employee.name}</em>
             </h1>
             <p>
-              <Presentation size={17} aria-hidden="true" />
-              Lecturer
-              {lecturer.department?.trim() && (
-                <span>{lecturer.department}</span>
-              )}
+              <RoleIcon size={17} aria-hidden="true" />
+              {employee.role}
+              {employee.department && <span>{employee.department}</span>}
             </p>
           </div>
         )}
-        {scope === "browse" && !lecturer && (
+        {scope === "browse" && !employee && (
           <>
             <Image
               src="/norton/building.jpg"
@@ -434,7 +434,7 @@ export function Browse({
           </button>
         </form>
         {scope === "browse" &&
-          lecturer &&
+          employee &&
           options.data?.categories.includes("Books") && (
             <Button className="donate-books" onClick={donateBooks}>
               <BookHeart size={19} aria-hidden="true" />
@@ -444,7 +444,7 @@ export function Browse({
       </div>
       {options.data ? (
         <Categories
-          lecturer={!!lecturer}
+          useLineIcons={!!employee}
           names={options.data.categories}
           selected={filters.category}
           choose={(category) => setFilters({ ...filters, category })}

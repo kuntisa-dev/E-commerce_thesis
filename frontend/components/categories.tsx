@@ -28,12 +28,12 @@ export function Categories({
   names,
   selected,
   choose,
-  lecturer,
+  useLineIcons,
 }: {
   names: string[];
   selected: string;
   choose: (category: string) => void;
-  lecturer: boolean;
+  useLineIcons: boolean;
 }) {
   const [expanded, setExpanded] = useState(false);
   const overflow = names.length > 7;
@@ -53,9 +53,9 @@ export function Categories({
           setExpanded(false);
         }}
       >
-        {lecturer ? (
+        {useLineIcons ? (
           <Icon
-            className="lecturer-category"
+            className="category-icon"
             size={26}
             strokeWidth={1.65}
             aria-hidden="true"

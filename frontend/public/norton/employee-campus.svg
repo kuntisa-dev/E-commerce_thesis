@@ -1,4 +1,22 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 740 310" fill="none">
+<svg xmlns="http://www.w3.org/2000/svg" id="evening" viewBox="0 0 740 310" fill="none">
+  <!-- The #evening fragment lights the same building at dusk. -->
+  <style>
+    .night, :target .day { display: none }
+    :target .night { display: inline }
+    :target #sky stop:first-child { stop-color: #af76ba }
+    :target #sky stop:last-child { stop-color: #78479d }
+    :target #glass stop:first-child { stop-color: #2d1b4f }
+    :target #glass stop:nth-child(2) { stop-color: #674382 }
+    :target #glass stop:last-child { stop-color: #dda9be }
+    :target #wall stop:first-child { stop-color: #966a9f }
+    :target #wall stop:last-child { stop-color: #3d275c }
+    :target #stone stop:first-child { stop-color: #fff2e6 }
+    :target #stone stop:last-child { stop-color: #dfaac0 }
+    :target .roof { fill: #351f56 }
+    :target .facade { fill: #432861 }
+    :target .trees { color: #31204e }
+    :target .foreground { color: #21143f }
+  </style>
   <defs>
     <radialGradient id="sky">
       <stop stop-color="#467592"/>
@@ -22,13 +40,14 @@
       <stop offset="1" stop-color="#223e58"/>
     </linearGradient>
     <pattern id="tiles" width="5" height="14" patternUnits="userSpaceOnUse" patternTransform="skewX(-12)">
-      <path fill="#233f5d" d="M0 0h5v14H0z"/>
+      <path class="roof" fill="#233f5d" d="M0 0h5v14H0z"/>
       <path stroke="#bfa778" stroke-width=".9" d="M1 0v14"/>
     </pattern>
     <pattern id="bays" x="2" y="145" width="36" height="31" patternUnits="userSpaceOnUse">
       <path fill="url(#wall)" d="M0 0h36v31H0z"/>
-      <path fill="#172c45" d="M0 0h36v4H0z"/>
+      <path class="roof" fill="#172c45" d="M0 0h36v4H0z"/>
       <path fill="url(#glass)" stroke="#d5bc85" stroke-width=".9" d="M6 5h23v21H6z"/>
+      <path class="night" fill="#ffdb9b" opacity=".8" d="M7 12h7v13H7zM22 6h6v5h-6z"/>
       <path stroke="#efd396" stroke-width=".8" d="M6 11h23M14 5v21M21 5v21"/>
       <path fill="#fff5da" opacity=".18" d="M6 19 19 5h6L6 26z"/>
       <path fill="#edca87" d="M0 29h36v2H0zM0 0h3v31H0zM33 0h3v31h-3z"/>
@@ -42,7 +61,7 @@
       <path fill="url(#tiles)" stroke="#f3d89b" d="M52 119h171l8 17H52z"/>
       <path fill="url(#crest)" d="M52 110h156v10H52z"/>
       <path stroke="#ffe4a4" stroke-width="3" d="M54 135h181M54 142h179M57 269h178"/>
-      <path fill="#223f5d" stroke="#ecc789" stroke-width="2" d="M143 135v145h79V135z"/>
+      <path class="facade" fill="#223f5d" stroke="#ecc789" stroke-width="2" d="M143 135v145h79V135z"/>
       <path fill="url(#glass)" stroke="#d6b17b" d="M152 143h60v125h-60z"/>
       <path d="M168 143v125m28-125v125M152 170h60m-60 31h60m-60 31h60" stroke="#d5b882" stroke-width="2"/>
       <path stroke="url(#stone)" stroke-width="7" d="M154 138v141m28-141v134m28-134v141"/>
@@ -58,29 +77,49 @@
       <path d="M0 0q-24-31-55-4l17-6-6 7 18-5-4 4q17-2 30 4-32-11-49 26l15-13-3 8 16-13-3 6 22-11q-21 11-18 42l6-17 1 6L2 2q19 18 18 37l4-13 4 10Q29 9 2 0q27 0 45 19l-2-8 9 5Q34-12 4-3q17-18 42-19l-10-3 10-3Q14-33 0-3q-4-29-31-32l10 7-7-1Q-5-14 0 0Z"/>
     </g>
     <path id="bird" d="M0 0q8-1 14 6 4-9 16-10-11 4-15 13Q8 2 0 0Z" fill="#ffdc97"/>
+    <path id="star" d="M0-8Q1-1 6 0Q1 1 0 8Q-1 1-6 0Q-1-1 0-8Z" fill="#fff1de"/>
   </defs>
 
   <ellipse cx="452" cy="157" rx="380" ry="157" fill="url(#sky)"/>
-  <g stroke="#dabe81" opacity=".38">
+  <g class="day" stroke="#dabe81" opacity=".38">
     <circle cx="450" cy="162" r="149"/>
     <circle cx="450" cy="162" r="137" stroke-dasharray="1 5"/>
     <circle cx="450" cy="162" r="123"/>
   </g>
-  <circle cx="450" cy="162" r="111" fill="url(#sun)"/>
+  <circle class="day" cx="450" cy="162" r="111" fill="url(#sun)"/>
+  <g class="night">
+    <circle cx="564" cy="55" r="48" fill="#ffeafc" opacity=".08"/>
+    <circle cx="564" cy="55" r="39" fill="#ffeafc" opacity=".13"/>
+    <circle cx="564" cy="55" r="31" fill="#fff3d8"/>
+    <path d="M155 124Q244 96 274 105T500 114T740 60V254H155Z" fill="#ffb1a9" opacity=".17"/>
+    <g stroke="#f3d5ff" opacity=".38">
+      <path d="M185 157Q300 26 554 42T742 5"/>
+      <path d="M192 171Q292 40 550 51T740 14" stroke-dasharray="1 6"/>
+    </g>
+    <use href="#star" x="203" y="54"/>
+    <use href="#star" x="364" y="39"/>
+    <use href="#star" x="293" y="57"/>
+    <use href="#star" x="509" y="63"/>
+    <use href="#star" x="621" y="24"/>
+    <use href="#star" x="693" y="51"/>
+    <path stroke="#fff3d8" stroke-linecap="round" stroke-width="3" d="M237 30h.1M229 81h.1M347 70h.1M390 18h.1M412 66h.1M490 21h.1M308 22h.1M569 94h.1M653 56h.1M665 19h.1M728 31h.1"/>
+  </g>
   <g fill="#c8d8df" opacity=".19">
     <path d="M80 143q39-4 60-14 20-8 44-2 20-29 52-14 21-6 36 9l26 1 26 11 78 9Z"/>
     <path d="M530 108q44-4 66-21 20-14 53-8 22-20 49-6l42-19v54z"/>
     <path d="M242 95h146l-51-6-13-9-13 2q-17-16-38 1Z"/>
   </g>
-  <use href="#bird" transform="translate(265 38) scale(.7)"/>
-  <use href="#bird" transform="translate(225 56) scale(.95)"/>
-  <use href="#bird" transform="translate(280 61) scale(.46)"/>
-  <path d="M145 209v-32h25v-22h19v35h17v-31h47v20h416v-22h13v-21h28v38h11v-52h19v158H145Z" fill="#1c3957"/>
+  <g class="day">
+    <use href="#bird" transform="translate(265 38) scale(.7)"/>
+    <use href="#bird" transform="translate(225 56) scale(.95)"/>
+    <use href="#bird" transform="translate(280 61) scale(.46)"/>
+  </g>
+  <path class="facade" d="M145 209v-32h25v-22h19v35h17v-31h47v20h416v-22h13v-21h28v38h11v-52h19v158H145Z" fill="#1c3957"/>
   <!-- The campus façade has two upturned gables and a taller central spire. -->
   <g transform="translate(450)">
     <use href="#wing"/>
     <use href="#wing" transform="scale(-1 1)"/>
-    <path d="M-57 310V117h114v193Z" fill="#17314f" stroke="#ebc88a" stroke-width="3"/>
+    <path class="facade" d="M-57 310V117h114v193Z" fill="#17314f" stroke="#ebc88a" stroke-width="3"/>
     <path fill="url(#glass)" stroke="#dfc089" d="M-48 130h96v124h-96z"/>
     <path stroke="#94a3a2" stroke-width="1.5" d="M-48 156h96m-96 29h96m-96 29h96m-96 28h96M-35 130v123m24-123v123m22-123v123m24-123v123"/>
     <path fill="#b0cbde" opacity=".14" d="m-48 213 96-81v24l-96 84zm0-17 79-66h9l-88 74z"/>
@@ -97,11 +136,11 @@
     <path d="M-84 267h18q21 0 35-13Q0 228 31 254q14 13 35 13h18l-7 11H58q-18 0-30-11-28-25-56 0-12 11-30 11h-19Z" fill="#27445a" stroke="#efce8b" stroke-width="3"/>
     <path stroke="#f7dc9d" stroke-width="3" d="M-55 301H55m-117 5H62m-138 3H78"/>
   </g>
-  <g color="#102e4b">
+  <g class="trees" color="#102e4b">
     <use href="#palm" transform="translate(221 204) scale(.85)"/>
     <use href="#palm" transform="translate(692 165) scale(1.38)"/>
   </g>
-  <g color="#091f3b" fill="currentColor">
+  <g class="foreground" color="#091f3b" fill="currentColor">
     <use href="#palm" transform="translate(165 168) scale(-1.4 1.4)"/>
     <use href="#palm" transform="translate(723 216) scale(-1 1)"/>
     <path d="M0 310v-50q32-28 59-10 20-37 49-14 18-40 65-9 42-20 52 17 38-15 46 17 26-13 41 7 28-2 30 19 25-9 57 23Zm740 0V235q-36-18-58 19-39-31-57 12-31-18-60 10-19-7-30 12-24-7-39 22Z"/>
