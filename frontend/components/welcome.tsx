@@ -20,7 +20,7 @@ import "./welcome.css";
 function CampusHero() {
   return (
     <section className="hero" aria-labelledby="welcome-heading">
-      <CampusGallery layout="welcome">
+      <CampusGallery>
         <div className="hero-copy">
           <div className="campus-label">
             <GraduationCap size={22} aria-hidden="true" /> Norton University

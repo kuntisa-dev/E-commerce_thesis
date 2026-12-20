@@ -6,11 +6,13 @@ import {
   GraduationCap,
   LoaderCircle,
   LockKeyhole,
+  MapPin,
   School,
   ShieldCheck,
 } from "lucide-react";
+import Image from "next/image";
 import Link from "next/link";
-import { CampusGallery } from "./campus-gallery";
+import campus from "@/public/norton/aerial.jpg";
 import { errorText, type Session } from "@/lib/api";
 import { Brand, State } from "./ui/shared";
 import { Button } from "./ui/button";
@@ -33,24 +35,32 @@ export default function Login({
   const signIn = useMutation({ mutationFn: login });
   return (
     <div className="login">
-      <header className="login-header">
-        <Brand />
-        <Link href="/" className="text-link">
-          <ArrowLeft size={17} aria-hidden="true" />
-          Back
-        </Link>
-      </header>
-      <aside className="login-campus" aria-label="Norton University campus">
-        <CampusGallery layout="login">
-          <div className="login-university">
-            <p className="campus-label">Norton University</p>
-            <p className="university-kh" lang="km">
-              សាកលវិទ្យាល័យន័រតុន
-            </p>
-          </div>
-        </CampusGallery>
+      <Image
+        className="login-background"
+        src={campus}
+        alt=""
+        fill
+        sizes="100vw"
+        preload
+      />
+      <aside className="login-university" aria-label="Norton University campus">
+        <p className="campus-label">Norton University</p>
+        <p className="university-kh" lang="km">
+          សាកលវិទ្យាល័យន័រតុន
+        </p>
+        <p className="login-location">
+          <MapPin size={18} aria-hidden="true" />
+          Chroy Changvar campus
+        </p>
       </aside>
-      <main className="login-copy" id="main">
+      <main className="login-card" id="main" aria-busy={session.isPending}>
+        <header className="login-header">
+          <Brand />
+          <Link href="/" className="text-link">
+            <ArrowLeft size={17} aria-hidden="true" />
+            Back
+          </Link>
+        </header>
         {!session.isPending && (
           <h1 className="page-title">
             Welcome <em>back</em>

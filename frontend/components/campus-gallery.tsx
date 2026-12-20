@@ -92,14 +92,7 @@ function useAerialVideo(active: boolean) {
   return { video, showVideo, paused, setPaused, setFailed };
 }
 
-export function CampusGallery({
-  children,
-  layout,
-}: {
-  children: ReactNode;
-  layout: "login" | "welcome";
-}) {
-  const isLogin = layout === "login";
+export function CampusGallery({ children }: { children: ReactNode }) {
   const [current, setCurrent] = useState(0);
   const photo = photos[current];
   const isAerial = photo.src === aerial;
@@ -118,11 +111,9 @@ export function CampusGallery({
           alt={photo.alt}
           fill
           sizes={
-            isLogin
-              ? "(max-width: 767px) 100vw, 50vw"
-              : isAerial
-                ? "(max-width: 767px) 100vw, (max-width: 1382px) 55vw, 760px"
-                : "(max-width: 767px) 100vw, 68vw"
+            isAerial
+              ? "(max-width: 767px) 100vw, (max-width: 1382px) 55vw, 760px"
+              : "(max-width: 767px) 100vw, 68vw"
           }
           placeholder="blur"
           preload={current === 0}
@@ -143,7 +134,7 @@ export function CampusGallery({
           />
         )}
       </div>
-      <div className={isLogin ? "login-overlay" : "shell hero-inner"}>
+      <div className="shell hero-inner">
         {children}
         {showVideo && (
           <button

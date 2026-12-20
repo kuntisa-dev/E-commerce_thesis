@@ -1,8 +1,10 @@
 # Welcome and login media
 
-The welcome and login pages share the campus gallery in `frontend/components/campus-gallery.tsx`. It opens with an aerial view of Norton University. Login places the gallery beside the accounts on wide screens and above them on phones in portrait. All media is served from `frontend/public/norton` without an external player or requests to the university website.
+The login page uses one still image of Norton University, `aerial.jpg`, as a full-page background behind the sign-in card. Next.js serves a responsive copy. Login has no video player or gallery and makes no video requests.
 
-## Aerial view
+The welcome page keeps the interactive campus gallery in `frontend/components/campus-gallery.tsx`. All media is served from `frontend/public/norton` without an external player or requests to the university website.
+
+## Welcome page aerial view
 
 `aerial.mp4` uses the drone pass at 2.55–5.88 seconds in the supplied screen recording. The crop removes the player, black bars and captions. The clip plays forward and in reverse for a 6.6-second loop without a jump at the cut. It is a 1064 × 1160 H.264 video at 30 fps with no audio track. The original recording stays outside the app.
 
