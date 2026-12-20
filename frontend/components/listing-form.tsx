@@ -15,6 +15,21 @@ import { Button } from "./ui/button";
 import { Modal, State } from "./ui/shared";
 import { conditions, Photo, Select } from "./browse";
 
+// Preview the same ordered title keywords the API applies at save time.
+function automaticArea(title: string, areas: Record<string, string[]>) {
+  const words =
+    " " + title.toLowerCase().replace(/[^\p{L}\p{M}\p{N}]+/gu, " ") + " ";
+  return (
+    Object.entries(areas).find(([, keywords]) =>
+      keywords.some((word) =>
+        words.includes(
+          /\p{Script=Khmer}/u.test(word) ? word : " " + word + " ",
+        ),
+      ),
+    )?.[0] ?? "General"
+  );
+}
+
 export function ListingForm({
   listing,
   suggestions,
@@ -190,6 +205,20 @@ export function ListingForm({
               initial={listing?.condition}
             />
           </div>
+          {options.data.study_areas && (
+            <Select
+              label="Study area"
+              name="study_area"
+              empty={
+                title.trim()
+                  ? "Automatic · " +
+                    automaticArea(title, options.data.study_areas)
+                  : "Automatic · based on title"
+              }
+              options={Object.keys(options.data.study_areas)}
+              initial={listing?.study_area_manual ? listing.study_area : ""}
+            />
+          )}
           <label className="field">
             Description
             <textarea

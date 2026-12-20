@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Services\StudyArea;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -13,7 +14,16 @@ class Listing extends Model
 {
     protected $guarded = ['id'];
 
-    protected $casts = ['price' => 'float'];
+    protected $casts = ['price' => 'float', 'study_area_manual' => 'boolean'];
+
+    protected static function booted(): void
+    {
+        static::saving(function (Listing $listing) {
+            if (! $listing->study_area_manual && $listing->isDirty(['title', 'study_area', 'study_area_manual'])) {
+                $listing->study_area = StudyArea::forTitle($listing->title);
+            }
+        });
+    }
 
     protected $attributes = ['status' => 'available', 'moderation_status' => 'visible'];
 

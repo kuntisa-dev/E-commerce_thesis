@@ -36,6 +36,7 @@ class ListingController
         return [
             'majors' => $majors,
             'major_directory' => $directory->choices($majors),
+            'study_areas' => config('study_areas'),
             'study_years' => $studies->pluck('study_year')->filter()->unique()->sort()->values(),
             'categories' => $categories->keys()->map(fn ($name) => (string) $name),
             'category_ids' => (object) $categories->all(),
@@ -51,6 +52,7 @@ class ListingController
         $filters = $request->validate([
             'q' => 'nullable|string|max:120',
             'category' => 'nullable|string|max:100',
+            'study_area' => 'nullable|string|max:60',
             'type' => 'nullable|in:sale,donation',
             'condition' => 'nullable|string|max:50',
             'location' => 'nullable|string|max:100',
@@ -76,7 +78,7 @@ class ListingController
             }
         }
 
-        foreach (['category', 'type', 'condition', 'location'] as $field) {
+        foreach (['category', 'study_area', 'type', 'condition', 'location'] as $field) {
             if (isset($filters[$field])) {
                 $query->where($field, $filters[$field]);
             }
@@ -170,6 +172,7 @@ class ListingController
             'title' => 'required|string|max:120',
             'description' => 'required|string|max:4000',
             'category' => 'required|string|exists:categories,name',
+            'study_area' => ['nullable', 'string', Rule::in(array_keys(config('study_areas')))],
             'location' => 'required|string|exists:pickup_locations,name',
             'condition' => 'required|in:New,Like new,Good,Fair',
             'type' => ['required', Rule::in($editing ? [$listing->type] : ['sale', 'donation'])],
@@ -212,6 +215,9 @@ class ListingController
 
                 // A partial update must preserve concurrent edits to other fields.
                 $current->fill($editing ? array_intersect_key($attributes, $request->all()) : $attributes);
+                if ($request->has('study_area')) {
+                    $current->study_area_manual = isset($attributes['study_area']);
+                }
                 if ($editing && $current->isDonation()) {
                     $current->reconcileStock();
                 } else {

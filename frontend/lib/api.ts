@@ -55,6 +55,8 @@ export type Listing = {
   description: string;
   type: "sale" | "donation";
   category: string;
+  study_area?: string;
+  study_area_manual?: boolean;
   condition: string;
   price: string | number | null;
   currency: string | null;
@@ -97,6 +99,7 @@ export type MajorChoice = {
   available: boolean;
 };
 export type Options = {
+  study_areas?: Record<string, string[]>;
   major_directory?: MajorChoice[];
   categories: string[];
   majors: string[];

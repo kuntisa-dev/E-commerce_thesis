@@ -19,6 +19,7 @@ export function readBrowseQuery(params: Pick<URLSearchParams, "get">) {
   return {
     sort: Object.hasOwn(sortLabels, sort) ? sort : "newest",
     category: text("category", 100),
+    study_area: text("study_area", 60),
     major: text("major", 255),
     study_year: /^[1-9]\d*$/.test(year) && Number(year) <= 32767 ? year : "",
   };
@@ -27,12 +28,14 @@ export function readBrowseQuery(params: Pick<URLSearchParams, "get">) {
 export function browseQueryString({
   sort,
   category,
+  study_area,
   major,
   study_year,
 }: ReturnType<typeof readBrowseQuery>) {
   const params = new URLSearchParams();
   if (sort !== "newest") params.set("sort", sort);
   if (category) params.set("category", category);
+  if (study_area) params.set("study_area", study_area);
   if (major) params.set("major", major);
   if (study_year) params.set("study_year", study_year);
   return params.size ? "?" + params : "";

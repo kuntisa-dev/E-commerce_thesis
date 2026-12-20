@@ -139,6 +139,7 @@ export function Select({
 export const conditions = ["New", "Like new", "Good", "Fair"];
 const clear = {
   category: "",
+  study_area: "",
   location: "",
   condition: "",
   major: "",
@@ -178,6 +179,15 @@ function FilterDialog({
             apply(f);
           }}
         >
+          {options.data.study_areas && (
+            <Select
+              name="study_area"
+              label="Study area"
+              empty="All study areas"
+              options={Object.keys(options.data.study_areas)}
+              initial={value.study_area}
+            />
+          )}
           <Select
             name="category"
             label="Category"
@@ -198,7 +208,7 @@ function FilterDialog({
               </select>
             </label>
             <div className="field">
-              Major
+              Seller’s major
               <input type="hidden" name="major" value={major} />
               <MajorPicker
                 options={options.data}
@@ -321,6 +331,7 @@ export function Browse({
   const heading = term
     ? "Search results"
     : filters.category ||
+      filters.study_area ||
       (filtered
         ? "Results"
         : sort === "newest"
@@ -410,6 +421,9 @@ export function Browse({
       {options.data ? (
         <Categories
           names={options.data.categories}
+          areas={Object.keys(options.data.study_areas ?? {})}
+          area={filters.study_area}
+          chooseArea={(study_area) => setFilters({ ...filters, study_area })}
           selected={filters.category}
           choose={(category) => setFilters({ ...filters, category })}
         />
@@ -517,6 +531,10 @@ export function Browse({
                       ? "Max "
                       : ""}
                   {key === "study_year" ? "Year " : ""}
+                  {key === "study_area" ? "Area · " : ""}
+                  {key === "major" && options.data?.study_areas
+                    ? "Seller · "
+                    : ""}
                   {v} <X size={14} />
                 </Button>
               ),
@@ -570,6 +588,9 @@ export function Browse({
                   <div className="card-meta">
                     <span>{item.category}</span>
                     <span>{item.condition}</span>
+                    {item.study_area && item.study_area !== "General" && (
+                      <span className="card-area">{item.study_area}</span>
+                    )}
                   </div>
                   <div className="card-footer">
                     <div className="card-pickup">

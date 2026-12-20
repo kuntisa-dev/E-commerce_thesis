@@ -18,6 +18,8 @@ class ListingResource extends JsonResource
         $available = $this->isDonation() ? $this->quantity - $this->allocated : (int) ($this->status === 'available');
 
         return [
+            'study_area' => $this->study_area,
+            'study_area_manual' => $this->when($isOwner, (bool) $this->study_area_manual),
             ...$this->only(['id', 'title', 'description', 'category', 'condition', 'location', 'type', 'price', 'currency', 'quantity', 'collection_times', 'status', 'moderation_status', 'created_at']),
             'owner' => $this->owner->marketplaceProfile(includeStudies: $isOwner || $visible),
             'blocked_by_me' => $this->when(! $isOwner && $request->routeIs('listings.show'),

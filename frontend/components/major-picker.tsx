@@ -86,6 +86,10 @@ function MajorSearch({
   }
   return (
     <Modal title="Choose a major" close={close}>
+      <p className="text-muted text-sm mb-3">
+        Filter by the student who posted the item. Use Study areas to find
+        supplies for a subject.
+      </p>
       <div className="major-search">
         <Search size={19} aria-hidden="true" />
         <input

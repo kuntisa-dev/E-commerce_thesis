@@ -171,6 +171,7 @@ export function ListingDetail({
           </div>
           <div className="detail-meta">
             <span>{item.category}</span>
+            {item.study_area && <span>{item.study_area}</span>}
             <span>{item.condition}</span>
             <time dateTime={item.created_at}>{stamp(item.created_at)}</time>
           </div>

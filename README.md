@@ -17,9 +17,13 @@ Start the built app from the repository root with `./scripts/serve start`. Open 
 
 Anyone with access to this local server can choose any demo identity. Keep the servers on loopback and use synthetic data. Use the numeric ID shown in Users for console operations. An account’s student, lecturer or staff affiliation never grants management access.
 
-### Browse by category or poster
+### Browse by study area, item type or poster
 
-On **Browse**, search for a name such as **Dara Sok** or a major such as **Architecture**. Select the **Bags** tile below search, then open **Filters** and select **Year 3**. The green backpack shows the poster’s name, year of study and major. The **Newest first** menu also sorts by category, poster name, study year or major.
+On **Browse**, choose **Study areas → IT & Software** to find laptops and programming books from any member. Then choose **Item types → Books** to [show only computing books](http://127.0.0.1:3000/home?category=Books&study_area=IT+%26+Software). Use **More** for additional fields or **Clear all** to remove filters.
+
+When posting or editing, **Study area** previews a match from the title. A ruler or scissors goes to Architecture, a multimeter to Electrical, and an unmatched title to General. Choose a different area when needed. The choice stays in place through title changes until you select **Automatic** again.
+
+Search for a name such as **Dara Sok** or a major such as **Architecture**. Select **Item types → Bags**, then open **Filters** and select **Year 3**. The green backpack shows the poster’s name, year of study and major. The **Newest first** menu also sorts by category, poster name, study year or major.
 
 Select **All** to browse every category. Switch between **Grid view** and **List view** to change how products appear. Your browser remembers the layout. Open a card and tap its photo to enlarge it, then choose **Zoom in** for a closer look. The heart saves an item without opening it.
 

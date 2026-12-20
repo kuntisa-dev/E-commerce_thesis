@@ -1,10 +1,16 @@
 # Finding a major
 
-Open **All majors** beside the search box or choose **Major** in Filters. The picker lists majors with visible offers first, then programs with no listings yet. Availability covers the whole marketplace. Other filters can narrow those results further.
+Open **All majors** beside the search box or choose **Seller’s major** in Filters to find posts by students in a particular program. The picker lists majors with visible offers first, then programs with no listings yet. Availability covers the whole marketplace. Other filters can narrow those results further.
 
 - Type part of a name, a Khmer keyword, or a shortcut. Try `science`, `វិទ្យាសាស្ត្រកុំព្យូទ័រ`, `CS` or `DSE`. An exact shortcut wins over a partial match.
 - Use the arrow keys and Enter, or tap a result. Escape cancels. To remove the major, select **All majors** or use the × on its filter.
-- Bookmark the Browse page to reuse a selection. [Architecture posts, sorted by study year](http://127.0.0.1:3000/home?sort=study_year&major=Architecture) uses the fictional student data. A bookmark can include `major`, `study_year`, `category` and `sort`. The app keeps typed names and free-text searches out of generated links. A saved link still requires sign-in.
+- Bookmark the Browse page to reuse a selection. [Architecture posts, sorted by study year](http://127.0.0.1:3000/home?sort=study_year&major=Architecture) uses the fictional student data. A bookmark can include `major`, `study_year`, `study_area`, `category` and `sort`. The app keeps typed names and free-text searches out of generated links. A saved link still requires sign-in.
+
+## Finding items for a subject
+
+**Study areas** groups items from every member by their intended use. For example, a student studying Architecture can sell a computer under **IT & Software**. Filtering by both fields finds [computing supplies sold by Architecture students](http://127.0.0.1:3000/home?study_area=IT+%26+Software&major=Architecture).
+
+The [study area vocabulary](../backend/config/study_areas.php) supplies the tile order and title keywords. The first matching area wins. English matching uses whole words and phrases, and Khmer matching supports text without spaces. General covers unmatched titles. The API stores an indexed area on each listing so that filtering happens before pagination. Sellers can set one area manually or return to automatic matching. The verified academic profile is unchanged.
 
 ## Maintaining the search vocabulary
 
