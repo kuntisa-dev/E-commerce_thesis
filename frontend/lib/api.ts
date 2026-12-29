@@ -117,17 +117,24 @@ export type Chat = {
   listing_id: number;
   title: string;
   other: User;
+  other_online: boolean | null;
   last_message: string;
   status: string;
   blocked_by_me: boolean;
   can_message: boolean;
   updated_at: string;
 };
+export type Attachment = {
+  type: "photo" | "text";
+  name: string;
+  size: number;
+};
 export type Message = {
   id: number;
   sender_id: number;
   body: string;
   voice_ms?: number | null;
+  attachment?: Attachment | null;
   voice_peaks?: number[] | null;
   created_at: string;
 };

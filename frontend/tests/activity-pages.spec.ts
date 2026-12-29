@@ -177,6 +177,39 @@ test("listing details find an existing request and blocked chat outside the load
   ).toHaveCount(0);
 });
 
+test("presence updates in the inbox and open chat without disturbing a draft", async ({
+  page,
+}) => {
+  await page.clock.install();
+  const contact = { ...chat, other_online: true as boolean | null };
+  await fixtures(
+    page,
+    {
+      conversations: [contact],
+      "conversations/42/messages": [],
+      "listings/12": book,
+    },
+    [],
+  );
+  await page.goto("/home#messages/42");
+  const inbox = page.getByLabel("Conversations", { exact: true });
+  const thread = page.getByLabel("Conversation with " + donor.name);
+  const composer = page.getByRole("textbox", { name: "Message" });
+  await composer.fill("See you soon");
+  await expect(inbox.getByText("Online")).toBeVisible();
+  await expect(thread.getByText("Online")).toBeVisible();
+  contact.other_online = false;
+  await page.clock.fastForward(16_000);
+  await expect(inbox.getByText("Offline")).toBeVisible();
+  await expect(thread.getByText("Offline")).toBeVisible();
+  await page.setViewportSize({ width: 320, height: 640 });
+  await expect(thread.getByText("Offline")).toBeInViewport({ ratio: 1 });
+  contact.other_online = null;
+  await page.clock.fastForward(16_000);
+  await expect(thread.getByText(/^(Online|Offline)$/)).toHaveCount(0);
+  await expect(composer).toHaveValue("See you soon");
+});
+
 test("a refresh that pushes the open chat off the page preserves the draft", async ({
   page,
 }) => {

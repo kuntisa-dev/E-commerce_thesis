@@ -7,6 +7,21 @@ use Illuminate\Support\Facades\DB;
 
 final class Contacts
 {
+    /** @return array<int,bool> Online if any session was active within two 30-second session polls. */
+    public static function presence(array $contacts): array
+    {
+        if (! $contacts || config('session.driver') !== 'database') {
+            return [];
+        }
+
+        $online = DB::connection(config('session.connection'))->table(config('session.table'))
+            ->whereIn('user_id', $contacts)
+            ->where('last_activity', '>', now()->subMinute()->timestamp)
+            ->distinct()->pluck('user_id')->all();
+
+        return array_fill_keys($online, true) + array_fill_keys($contacts, false);
+    }
+
     /** Serialize sends and block changes in the same order, including a first message. */
     public static function lock(int $first, int $second): void
     {

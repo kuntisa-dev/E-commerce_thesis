@@ -7,6 +7,7 @@ use App\Models\Listing;
 use App\Models\Message;
 use App\Models\Notice;
 use App\Models\User;
+use App\Services\ChatAttachment;
 use App\Services\Contacts;
 use App\Services\VoiceClip;
 use App\Support\ResultPage;
@@ -48,8 +49,9 @@ class ConversationController
         $page = ResultPage::from($request, $query, limit: 24);
         $contacts = $page->items->map(fn ($chat) => $chat->other($member)->id)->unique()->all();
         $blocks = Contacts::blocks($member->id, $contacts);
+        $presence = Contacts::presence(array_diff($contacts, array_keys($blocks)));
 
-        return $page->respond($page->items->map(fn ($chat) => $this->summary($chat, $member, $chat->last_message, $blocks)));
+        return $page->respond($page->items->map(fn ($chat) => $this->summary($chat, $member, $chat->last_message, $blocks, $presence)));
     }
 
     public function store(Request $request, Listing $listing): array
@@ -66,7 +68,7 @@ class ConversationController
             $chat->setRelation('listing', $current);
             $message = $this->append($member, $chat, $data);
 
-            return $this->summary($chat, $member, $message->body, []);
+            return $this->summary($chat, $member, $message->body, [], Contacts::presence([$current->owner_id]));
         });
     }
 
@@ -92,6 +94,23 @@ class ConversationController
         ]);
     }
 
+    public function attachment(Request $request, Conversation $conversation, int $id)
+    {
+        Gate::authorize('view', $conversation);
+        $message = $conversation->messages()->whereKey($id)->firstOrFail();
+        $path = $message->attachment_path;
+        abort_unless($path && Storage::exists($path), 404);
+
+        $photo = $message->attachment['type'] === 'photo';
+
+        return Storage::response($path, $message->attachment['name'], [
+            'Content-Type' => $photo ? 'image/webp' : 'text/plain; charset=UTF-8',
+            'Cache-Control' => 'private, no-store',
+            'X-Content-Type-Options' => 'nosniff',
+            'Content-Security-Policy' => "default-src 'none'; sandbox",
+        ], $photo && ! $request->boolean('download') ? 'inline' : 'attachment');
+    }
+
     public function send(Request $request, Conversation $conversation): Message
     {
         Gate::authorize('send', $conversation);
@@ -110,17 +129,23 @@ class ConversationController
     private function deliver(Request $request, Closure $write): Message|array
     {
         $payload = $request->validate([
-            'body' => 'required_without:voice|prohibits:voice|nullable|string|max:3000',
+            'body' => 'required_without_all:voice,attachment|prohibits:voice,attachment|nullable|string|max:3000',
             'voice' => 'sometimes|file|max:1876',
+            'attachment' => 'sometimes|bail|file|max:5120|prohibits:voice',
         ]);
         // Keep file I/O outside the contact locks. Recheck contact and listing
         // status inside the transaction and clean up a rejected upload.
-        $data = isset($payload['voice']) ? VoiceClip::store($payload['voice']) : $payload;
+        $data = match (true) {
+            isset($payload['voice']) => VoiceClip::store($payload['voice']),
+            isset($payload['attachment']) => ChatAttachment::store($payload['attachment']),
+            default => $payload,
+        };
         try {
             return DB::transaction(fn () => $write($data));
         } catch (Throwable $error) {
-            if (isset($data['voice_path'])) {
-                rescue(fn () => Storage::delete($data['voice_path']));
+            $path = $data['voice_path'] ?? $data['attachment_path'] ?? null;
+            if ($path) {
+                rescue(fn () => Storage::delete($path));
             }
             throw $error;
         }
@@ -143,7 +168,7 @@ class ConversationController
         return $message;
     }
 
-    private function summary(Conversation $chat, User $member, string $lastMessage, array $blocks): array
+    private function summary(Conversation $chat, User $member, string $lastMessage, array $blocks, array $presence): array
     {
         $other = $chat->other($member);
         $listing = $chat->listing;
@@ -153,6 +178,7 @@ class ConversationController
             'title' => $listing->title,
             'status' => $listing->moderation_status === 'removed' ? 'removed' : $listing->status,
             'other' => $other,
+            'other_online' => $other->isActive() ? ($presence[$other->id] ?? null) : null,
             'blocked_by_me' => $blocks[$other->id] ?? false,
             'can_message' => ! isset($blocks[$other->id]) && $this->open($listing) && $other->isActive(),
             'last_message' => $lastMessage,

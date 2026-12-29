@@ -153,6 +153,34 @@
   font-size: 15px;
   font-weight: 750;
 }
+.chat-avatar {
+  display: grid;
+  justify-items: center;
+  gap: 6px;
+}
+.chat-presence {
+  display: inline-flex;
+  align-items: center;
+  flex-shrink: 0;
+  gap: 4px;
+  font-size: 12px;
+  line-height: 1.3;
+  font-weight: 600;
+  color: var(--color-muted);
+}
+.chat-presence::before {
+  content: "";
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  border: 1.5px solid currentColor;
+}
+.chat-presence[data-online="true"] {
+  color: #08734e;
+}
+.chat-presence[data-online="true"]::before {
+  background: currentColor;
+}
 .chat-preview {
   flex: 1;
   display: grid;
@@ -220,7 +248,13 @@
   line-height: 1.3;
   letter-spacing: -0.025em;
 }
-.chat-person div {
+.chat-identity {
+  display: flex;
+  align-items: center;
+  gap: 2px 10px;
+  flex-wrap: wrap;
+}
+.chat-person > .truncate {
   margin-top: 2px;
   font-size: 13px;
   color: var(--color-muted);
@@ -455,6 +489,65 @@
   align-self: center;
 }
 
+.attach-button {
+  flex-shrink: 0;
+  border-radius: 11px;
+  color: var(--color-primary);
+}
+.compose-box.file-preview {
+  align-items: center;
+  gap: 10px;
+  padding: 6px;
+}
+.file-preview img {
+  border-radius: 9px;
+  object-fit: cover;
+  height: 56px;
+}
+.file-description {
+  flex: 1;
+  display: grid;
+  min-width: 0;
+  font-size: 12px;
+  color: var(--color-muted);
+}
+.file-description strong {
+  font-size: 14px;
+  color: var(--color-ink);
+}
+.chat-file {
+  width: min(290px, 90%);
+  border: 1px solid var(--color-line);
+  border-radius: 16px 16px 16px 5px;
+  background: white;
+  box-shadow: 0 2px 5px #0c265508;
+}
+.outgoing .chat-file {
+  border-radius: 16px 16px 5px;
+  border-color: #cbdcff;
+  background: var(--color-tint);
+}
+.file-download {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 14px;
+  color: var(--color-primary);
+  border-radius: inherit;
+}
+.file-download:hover strong {
+  text-decoration: underline;
+}
+.chat-photo {
+  display: block;
+  position: relative;
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  overflow: hidden;
+  border-radius: 15px 15px 0 0;
+  cursor: zoom-in;
+}
+
 /* First visit */
 .inbox-empty {
   text-align: center;
@@ -631,7 +724,7 @@
   .chat-person h2 {
     font-size: 17px;
   }
-  .chat-person div {
+  .chat-person > .truncate {
     font-size: 12px;
   }
   .listing-link {

@@ -45,6 +45,36 @@ class PrivacyTest extends TestCase
         $this->getJson('/api/session')->assertJsonPath('user.panel_access', true);
     }
 
+    public function test_chat_presence_uses_any_recent_session_and_respects_blocks_in_both_directions(): void
+    {
+        config(['session.driver' => 'database']);
+        $this->freezeTime();
+        $buyer = $this->account();
+        $listing = Listing::whereSeedKey('laptop')->firstOrFail();
+        $this->postJson("/api/listings/$listing->id/conversations", ['body' => 'Hello'])
+            ->assertOk()->assertJsonPath('other_online', false);
+
+        $session = ['user_id' => $listing->owner_id, 'payload' => ''];
+        DB::table('sessions')->insert([
+            $session + ['id' => 'old', 'last_activity' => now()->subMinutes(5)->timestamp],
+            $session + ['id' => 'active', 'last_activity' => now()->timestamp],
+        ]);
+        $this->getJson('/api/conversations?q=laptop')->assertOk()->assertJsonPath('0.other_online', true);
+        $this->getJson("/api/listings/$listing->id")->assertJsonMissingPath('owner.other_online');
+        $this->travel(61)->seconds();
+        $this->getJson('/api/conversations')->assertJsonPath('0.other_online', false);
+
+        DB::table('sessions')->where('id', 'active')->update(['last_activity' => now()->timestamp]);
+        $this->putJson("/api/blocks/$listing->owner_id")->assertNoContent();
+        $this->getJson('/api/conversations')->assertJsonPath('0.other_online', null);
+        $this->account('lecturer');
+        $this->getJson('/api/conversations')->assertJsonPath('0.other_online', null);
+        $this->putJson("/api/blocks/$buyer->id")->assertNoContent();
+        $this->account();
+        $this->deleteJson("/api/blocks/$listing->owner_id")->assertNoContent();
+        $this->getJson('/api/conversations')->assertJsonPath('0.other_online', null);
+    }
+
     public function test_blocks_apply_in_both_directions_preserve_reports_and_history_and_respect_other_blocks(): void
     {
         $buyer = $this->account();

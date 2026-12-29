@@ -39,6 +39,7 @@ import { Report } from "./listing-detail";
 import { Photo } from "./browse";
 import { RoleBadge } from "./poster-card";
 import { ChatForm } from "./chat-form";
+import { ChatAttachment } from "./chat-attachment";
 import { VoicePlayer, pauseVoice } from "./voice-player";
 import "./messages.css";
 
@@ -107,6 +108,15 @@ export function Messages(props: InboxProps) {
   );
 }
 
+function Presence({ online }: { online: Chat["other_online"] }) {
+  if (online == null) return null;
+  return (
+    <span className="chat-presence" data-online={online}>
+      {online ? "Online" : "Offline"}
+    </span>
+  );
+}
+
 type RowsProps = { activeId: number; openChat: InboxProps["openChat"] };
 function ConversationRows({
   chats,
@@ -124,7 +134,10 @@ function ConversationRows({
         onClick={() => openChat(c.id)}
         aria-pressed={activeId === c.id}
       >
-        <Avatar name={c.other.name} />
+        <span className="chat-avatar">
+          <Avatar name={c.other.name} />
+          <Presence online={c.other_online} />
+        </span>
         <span className="chat-preview">
           <span className="chat-row-name">
             <strong className="truncate">{c.other.name}</strong>
@@ -366,7 +379,10 @@ function Thread({
         </Button>
         <Avatar name={chat.other.name} />
         <div className="chat-person">
-          <h2 className="truncate">{chat.other.name}</h2>
+          <div className="chat-identity">
+            <h2 className="truncate">{chat.other.name}</h2>
+            <Presence online={chat.other_online} />
+          </div>
           <div className="truncate">
             <RoleBadge role={campusRole(chat.other.role)} />
             {chat.other.department && " · " + chat.other.department}
@@ -513,7 +529,13 @@ function History({
                     (m.sender_id === user.id ? "outgoing" : "incoming")
                   }
                 >
-                  {m.voice_ms && m.voice_peaks ? (
+                  {m.attachment ? (
+                    <ChatAttachment
+                      chat={chat.id}
+                      message={m.id}
+                      file={m.attachment}
+                    />
+                  ) : m.voice_ms && m.voice_peaks ? (
                     <VoicePlayer
                       source={
                         "/conversations/" +

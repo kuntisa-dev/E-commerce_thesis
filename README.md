@@ -41,6 +41,8 @@ Start a conversation from a listing. In **Messages**, search by member name or l
 
 The lightning button inserts a quick reply you can edit before sending. **Enter** sends and **Shift+Enter** adds a line. Drafts stay in memory while you switch conversations and clear when you leave Messages or reload.
 
+Tap the **paperclip** to review one photo or plain-text file, then tap **Send**. The attachment sends separately and leaves an existing chat draft in place. Use a simple filename with one extension. JPEG, PNG and WebP photos can be up to 5 MB and 16 megapixels. The server saves a fresh WebP copy up to 2,048 pixels on the longer side and discards the original metadata. UTF-8 text files (.txt) can be up to 256 KB. Archives and other formats are blocked. Only conversation participants can view and download attachments. Use sample files in the shared demo.
+
 For a **voice message**, tap the microphone and allow recording. Tap **Stop** or wait up to one minute. Press **Play** to listen, use the waveform to seek, or tap the trash icon to discard the clip. Only **Send** uploads the recording. If the upload fails, you can retry from the preview. Closing the composer or switching conversations discards unsent audio.
 
 Recording uses the browser microphone on the local loopback site or HTTPS. Only the two participants can play a sent clip. Open a chat and tap **Play** to download the recording. Use sample audio in the local demo because anyone with access to the demo can sign in as either participant.

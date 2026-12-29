@@ -3,6 +3,7 @@ import * as Dropdown from "@radix-ui/react-dropdown-menu";
 import { LoaderCircle, Mic, Send, Square, Trash2, Zap } from "lucide-react";
 import { http, useAction, type Chat } from "@/lib/api";
 import { Button } from "./ui/button";
+import { AttachButton, AttachmentPreview } from "./chat-attachment";
 import { useVoiceRecorder } from "@/lib/voice";
 import { pauseVoice, VoicePlayer, voiceTime, Waveform } from "./voice-player";
 
@@ -25,6 +26,7 @@ export function ChatForm({
   drafts?: Map<number, string>;
 }) {
   const [body, setBody] = useState(() => (chat && drafts?.get(chat)) || "");
+  const [attachment, setAttachment] = useState<File>();
   const {
     state: voice,
     start,
@@ -51,7 +53,7 @@ export function ChatForm({
     resize();
     window.addEventListener("resize", resize);
     return () => window.removeEventListener("resize", resize);
-  }, [body, recording]);
+  }, [body, recording, attachment]);
   const send = useAction(
     async (content: string | Blob) => {
       const url = chat
@@ -60,21 +62,34 @@ export function ChatForm({
       if (typeof content === "string") {
         return {
           result: (await http.post<Chat>(url, { body: content.trim() })).data,
-          voice: false,
+          kind: "text",
         };
       }
       const data = new FormData();
-      data.append("voice", content, "voice.wav");
-      return { result: (await http.post<Chat>(url, data)).data, voice: true };
+      const kind = content instanceof File ? "attachment" : "voice";
+      if (content instanceof File) data.append("attachment", content);
+      else data.append("voice", content, "voice.wav");
+      return { result: (await http.post<Chat>(url, data)).data, kind };
     },
-    ({ result, voice }) => {
+    ({ result, kind }) => {
       // A send might finish after switching away and starting another draft.
-      if (voice) discard();
+      if (kind === "attachment") setAttachment(undefined);
+      else if (kind === "voice") discard();
       else if (!chat || !drafts || drafts.get(chat) === body) update("");
       if (!chat) openChat?.(result.id);
     },
     ["/conversations"],
   );
+  if (attachment) {
+    return (
+      <AttachmentPreview
+        file={attachment}
+        sending={send.isPending}
+        remove={() => setAttachment(undefined)}
+        send={() => send.mutate(attachment)}
+      />
+    );
+  }
   if (voice) {
     return (
       <div className="composer">
@@ -230,6 +245,7 @@ export function ChatForm({
             </Dropdown.Portal>
           </Dropdown.Root>
         )}
+        <AttachButton disabled={send.isPending} select={setAttachment} />
         {input}
         {body.length >= 2800 && (
           <span className="message-limit">{3000 - body.length}</span>
